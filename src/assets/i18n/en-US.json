@@ -71,6 +71,13 @@
       "balances": "Balances",
       "stats": "Stats",
       "settings": "Settings"
+    },
+    "me": {
+      "title": "Who are you?",
+      "text": "Sapik remembers your choice on this device: you will see your personal expenses, which others do not see.",
+      "who": "Who are you?",
+      "is": "I am {{name}}",
+      "none": "I am not in the list"
     }
   },
   "expense": {
@@ -110,7 +117,15 @@
       "deleted": "Expense deleted",
       "load-error": "Expense not found",
       "error": "Could not save the expense",
-      "rate-error": "No exchange rate found for this date: enter both amounts to set the rate yourself"
+      "rate-error": "No exchange rate found for this date: enter both amounts to set the rate yourself",
+      "no-alt-short": "None",
+      "date-time-placeholder": "dd/mm/yyyy hh:mm",
+      "date-placeholder": "dd/mm/yyyy",
+      "with-time": "Add the time",
+      "without-time": "Unknown time",
+      "time-hint": "Local time where the expense happened. Unknown time? Tap the clock.",
+      "no-time-hint": "No time: the exchange rate of the day is used.",
+      "personal-hint": "Personal expense: only {{name}} will see it, and it does not count in the group totals."
     },
     "rate": {
       "live": "live rate",
@@ -137,8 +152,11 @@
       "fill-hint": "tap a name to give them the rest"
     },
     "detail": {
-      "shares": "For"
-    }
+      "shares": "For",
+      "no-time": "unknown time",
+      "personal": "Personal expense, visible to you only"
+    },
+    "personal": "Personal"
   },
   "balance": {
     "title": "Balances",

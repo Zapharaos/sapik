@@ -5,7 +5,16 @@
  *
  * In the form, the wall-clock part is edited as a plain local Date and the
  * offset separately.
+ *
+ * When the time of an expense is unknown, only its day is stored ("2026-10-10").
  */
+
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Whether a stored date carries a time (false for a date alone). */
+export function hasTime(value: string): boolean {
+  return !DATE_ONLY.test(value);
+}
 
 const RFC3339 = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 
@@ -40,6 +49,12 @@ export function offsetLabel(minutes: number): string {
 
 /** Split a stored date into its wall-clock time (as a local Date) and its offset. */
 export function splitDate(value: string): {wall: Date, offset: number} {
+  const day = DATE_ONLY.exec(value);
+  if (day) {
+    const [, y, mo, d] = day;
+    const wall = new Date(+y, +mo - 1, +d, 12);
+    return {wall, offset: deviceOffsetMinutes(wall)};
+  }
   const m = RFC3339.exec(value);
   if (!m) {
     const now = new Date();
@@ -63,9 +78,9 @@ export function dayKey(value: string): string {
   return value.slice(0, 10);
 }
 
-/** Local time of a stored date ("20:00"). */
+/** Local time of a stored date ("20:00"), empty when the time is unknown. */
 export function timeLabel(value: string): string {
-  return value.slice(11, 16);
+  return hasTime(value) ? value.slice(11, 16) : '';
 }
 
 /** A local Date at noon for a day key, safe to format with the date pipe. */

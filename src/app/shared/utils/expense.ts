@@ -34,13 +34,13 @@ export function observedAltRate(expenses: Expense[], trip: Trip): number | null 
 }
 
 /**
- * Sum of the expenses (transfers excluded) in a currency.
+ * Sum of the shared expenses (transfers and personal expenses excluded) in a currency.
  */
 export function totalIn(expenses: Expense[], currency: string, trip: Trip): number | null {
   const rate = currency === trip.altCurrency ? observedAltRate(expenses, trip) : null;
   let total = 0;
   for (const e of expenses) {
-    if (e.type !== 'expense') continue;
+    if (e.type !== 'expense' || e.personal) continue;
     const value = amountIn(e, currency, trip, rate);
     if (value === null) return null;
     total += value;

@@ -9,7 +9,7 @@ import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.co
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
-import {offsetLabel, splitDate} from '@shared/utils/date';
+import {hasTime, offsetLabel, splitDate} from '@shared/utils/date';
 import {formatRate} from '@shared/utils/money';
 import {TripContextService} from '../../services/trip-context.service';
 
@@ -43,7 +43,7 @@ export class ExpenseDetailComponent {
     const e = this.expense();
     if (!e) return null;
     const {wall, offset} = splitDate(e.date);
-    return {wall, zone: offsetLabel(offset)};
+    return {wall, zone: offsetLabel(offset), withTime: hasTime(e.date)};
   });
 
   constructor() {

@@ -90,7 +90,7 @@ export interface Expense {
   type: ExpenseType;
   title: string;
   notes: string;
-  /** RFC 3339 date-time, keeping the offset it was entered with. */
+  /** RFC 3339 date-time keeping the offset it was entered with, or a date alone ("2026-10-25") when the time is unknown. */
   date: string;
   paidBy: string;
   currency: string;
@@ -106,6 +106,8 @@ export interface Expense {
   baseRate: number;
   splitMode: SplitMode;
   shares: Share[];
+  /** Paid by its only beneficiary: visible to them only, left out of the shared figures. */
+  personal: boolean;
   categoryIds: string[];
   images: ExpenseImage[];
   createdAt: string;
@@ -121,11 +123,13 @@ export interface ExpenseInput {
   type: ExpenseType;
   title: string;
   notes: string;
+  /** RFC 3339 date-time, or a date alone when the time is unknown. */
   date: string;
   paidBy: string;
   currency: string;
   /** Send amount and/or altAmount: with both the rate is derived, with one the other is converted. */
   amount: number | null;
+  /** Second currency, empty for none. */
   altCurrency: string;
   altAmount: number | null;
   splitMode: SplitMode;

@@ -23,6 +23,9 @@
         }
       </div>
       <h2 class="text-xl font-bold mb-3">{{ e.title }}</h2>
+      @if (e.personal) {
+        <p class="personal mb-3"><i class="pi pi-lock"></i> {{ 'expense.detail.personal' | translate }}</p>
+      }
       <div class="amount text-4xl font-extrabold">{{ e.amount | money:e.currency }}</div>
       @if (e.altCurrency) {
         <div class="amount text-xl text-light mt-1">{{ e.altAmount | money:e.altCurrency }}</div>
@@ -40,8 +43,13 @@
     <section class="card mb-4">
       <div class="fact">
         <i class="pi pi-calendar"></i>
-        <span class="flex-1">{{ when()!.wall | date:'EEEE d MMMM y, HH:mm' }}</span>
-        <span class="text-light text-sm">{{ when()!.zone }}</span>
+        @if (when()!.withTime) {
+          <span class="flex-1">{{ when()!.wall | date:'EEEE d MMMM y, HH:mm' }}</span>
+          <span class="text-light text-sm">{{ when()!.zone }}</span>
+        } @else {
+          <span class="flex-1">{{ when()!.wall | date:'EEEE d MMMM y' }}</span>
+          <span class="text-light text-sm">{{ 'expense.detail.no-time' | translate }}</span>
+        }
       </div>
       <div class="fact">
         <i class="pi pi-wallet"></i>

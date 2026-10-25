@@ -68,7 +68,7 @@ export class TripBalancesComponent {
           paidBy: s.from,
           currency: trip.currency,
           amount: s.amount,
-          altCurrency: '',
+          altCurrency: trip.altCurrency,
           altAmount: null,
           splitMode: 'equal',
           shares: [{participantId: s.to, value: 1}],

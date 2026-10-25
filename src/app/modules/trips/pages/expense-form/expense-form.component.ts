@@ -20,7 +20,7 @@ import {CurrencySelectComponent} from '@shared/components/currency-select/curren
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
-import {deviceOffsetMinutes, joinDate, OFFSETS, offsetLabel, splitDate} from '@shared/utils/date';
+import {deviceOffsetMinutes, hasTime, joinDate, OFFSETS, offsetLabel, splitDate, toDayKey} from '@shared/utils/date';
 import {formatRate, previewSplit, roundMoney} from '@shared/utils/money';
 import {TripContextService} from '../../services/trip-context.service';
 
@@ -66,8 +66,11 @@ export class ExpenseFormComponent implements OnDestroy {
   protected type: ExpenseType = 'expense';
   protected title = '';
   protected notes = '';
-  protected wall = new Date();
+  /** Day and time of the expense (wall-clock time of the place), null while the field is being typed. */
+  protected wall: Date | null = new Date();
   protected offset = deviceOffsetMinutes();
+  /** False when the time of the expense is unknown: only the day is saved. */
+  protected withTime = true;
   protected paidBy = '';
   protected transferTo = '';
 
@@ -78,6 +81,8 @@ export class ExpenseFormComponent implements OnDestroy {
   /** Whether each amount was typed (true) or converted from the other (false). */
   protected amountManual = false;
   protected altManual = false;
+  /** Set when the user removed the second currency, so that it is not brought back. */
+  private altCleared = false;
 
   protected splitMode: SplitMode = 'equal';
   protected shareValues: Record<string, number> = {};
@@ -160,7 +165,7 @@ export class ExpenseFormComponent implements OnDestroy {
       if (existing) {
         this.fromExpense(existing, trip);
       } else {
-        this.expenseService.getExpense(trip.id, expenseId).subscribe({
+        this.expenseService.getExpense(trip.id, expenseId, this.context.me()).subscribe({
           next: e => this.fromExpense(e, trip),
           error: err => {
             this.notify.showToastErrorWithTranslate('expense.form.load-error', err);
@@ -180,11 +185,14 @@ export class ExpenseFormComponent implements OnDestroy {
 
     this.currency = lastCurrency || trip.currency;
     this.altCurrency = this.defaultAlt(trip, this.currency);
-    this.paidBy = trip.participants.some(p => p.id === lastPayer) ? lastPayer! : (trip.participants[0]?.id ?? '');
+    const me = this.context.me();
+    this.paidBy = me ?? (trip.participants.some(p => p.id === lastPayer) ? lastPayer! : (trip.participants[0]?.id ?? ''));
     this.shareValues = Object.fromEntries(trip.participants.map(p => [p.id, 1]));
-    this.wall = new Date();
-    this.wall.setSeconds(0, 0);
+    const now = new Date();
+    now.setSeconds(0, 0);
+    this.wall = now;
     this.offset = deviceOffsetMinutes();
+    this.withTime = true;
     this.ready = true;
     this.requestRate();
   }
@@ -196,9 +204,11 @@ export class ExpenseFormComponent implements OnDestroy {
     const {wall, offset} = splitDate(e.date);
     this.wall = wall;
     this.offset = offset;
+    this.withTime = hasTime(e.date);
     this.paidBy = e.paidBy;
     this.currency = e.currency;
     this.altCurrency = e.altCurrency;
+    this.altCleared = !e.altCurrency;
     this.amount = e.amount;
     this.altAmount = e.altCurrency ? e.altAmount : null;
     this.amountManual = true;
@@ -239,21 +249,41 @@ export class ExpenseFormComponent implements OnDestroy {
 
   // ── Amounts and rate ─────────────────────────────────────────────────────
 
+  /** The date as sent to the API: with time and offset, or the day alone. */
   get dateValue(): string {
-    return joinDate(this.wall, this.offset);
+    if (!this.wall) return '';
+    return this.withTime ? joinDate(this.wall, this.offset) : toDayKey(this.wall);
+  }
+
+  /** Switches between a day and time, and a day alone when the time is unknown. */
+  toggleTime() {
+    this.withTime = !this.withTime;
+    if (this.withTime && this.wall) {
+      // Coming back from a day alone (stored at noon): start from the current time.
+      const now = new Date();
+      this.wall = new Date(this.wall.getFullYear(), this.wall.getMonth(), this.wall.getDate(), now.getHours(), now.getMinutes());
+    }
+    this.onDateChange();
   }
 
   onCurrencyChange(currency: string) {
     const trip = this.trip();
     if (!trip || !currency) return;
     this.currency = currency;
-    this.altCurrency = this.defaultAlt(trip, currency);
+    this.altCurrency = this.altCleared ? '' : this.defaultAlt(trip, currency);
     if (this.amount !== null) this.amount = roundMoney(this.amount, currency);
     this.onPairChange();
   }
 
   onAltCurrencyChange(alt: string) {
     this.altCurrency = alt === this.currency ? '' : alt;
+    this.altCleared = !this.altCurrency;
+    if (!this.altCurrency) {
+      // Without a second currency, the amount typed is the only one.
+      this.altManual = false;
+      this.altAmount = null;
+      this.amountManual = this.amount !== null;
+    }
     this.onPairChange();
   }
 
@@ -268,7 +298,7 @@ export class ExpenseFormComponent implements OnDestroy {
 
   onDateChange() {
     // A manual rate stays as typed; otherwise the rate of the new moment applies.
-    if (!(this.amountManual && this.altManual)) this.requestRate();
+    if (this.wall && !(this.amountManual && this.altManual)) this.requestRate();
   }
 
   onAmountInput(value: number | null) {
@@ -299,7 +329,7 @@ export class ExpenseFormComponent implements OnDestroy {
   }
 
   private requestRate() {
-    if (!this.altCurrency || !this.currency) {
+    if (!this.altCurrency || !this.currency || !this.dateValue) {
       this.rate = null;
       return;
     }
@@ -455,7 +485,13 @@ export class ExpenseFormComponent implements OnDestroy {
     const hasAmount = (this.amount ?? 0) > 0 || (this.altAmount ?? 0) > 0;
     const hasTitle = !!this.title.trim() || this.categoryIds.size > 0 || this.type === 'transfer';
     if (this.type === 'transfer' && (!this.transferTo || this.transferTo === this.paidBy)) return false;
-    return !this.saving && hasTitle && !!this.paidBy && !!this.currency && hasAmount && this.preview.valid;
+    return !this.saving && hasTitle && !!this.wall && !!this.paidBy && !!this.currency && hasAmount && this.preview.valid;
+  }
+
+  /** An expense paid by its only beneficiary: only that person will see it. */
+  get isPersonal(): boolean {
+    const shares = this.shares.filter(s => s.value > 0);
+    return this.type === 'expense' && shares.length === 1 && shares[0].participantId === this.paidBy;
   }
 
   private buildInput(): ExpenseInput {

@@ -43,8 +43,8 @@ export class TripStatsComponent {
 
   protected readonly shownCurrency = computed(() => this.currency() ?? this.context.trip()?.currency ?? 'EUR');
 
-  /** Expenses only (transfers move money, they are not spending). */
-  private readonly spending = computed(() => this.context.expenses().filter(e => e.type === 'expense'));
+  /** Shared expenses only (transfers move money; personal expenses are nobody else's business). */
+  private readonly spending = computed(() => this.context.sharedExpenses().filter(e => e.type === 'expense'));
 
   /** Value of each expense in the shown currency. */
   private readonly values = computed(() => {

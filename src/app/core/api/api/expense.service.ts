@@ -15,12 +15,20 @@ export class ExpenseService {
     return `${this.basePath}/api/v1/trips/${tripId}/expenses${path}`;
   }
 
-  listExpenses(tripId: string): Observable<Expense[]> {
-    return this.http.get<Expense[]>(this.url(tripId));
+  /**
+   * Expenses of a trip. Personal expenses are only listed for the participant
+   * passed as viewer (the one who paid them).
+   */
+  listExpenses(tripId: string, viewer?: string | null): Observable<Expense[]> {
+    return this.http.get<Expense[]>(this.url(tripId), {params: this.viewerParams(viewer)});
   }
 
-  getExpense(tripId: string, expenseId: string): Observable<Expense> {
-    return this.http.get<Expense>(this.url(tripId, `/${expenseId}`));
+  getExpense(tripId: string, expenseId: string, viewer?: string | null): Observable<Expense> {
+    return this.http.get<Expense>(this.url(tripId, `/${expenseId}`), {params: this.viewerParams(viewer)});
+  }
+
+  private viewerParams(viewer?: string | null): HttpParams {
+    return viewer ? new HttpParams().set('viewer', viewer) : new HttpParams();
   }
 
   createExpense(tripId: string, input: ExpenseInput): Observable<Expense> {

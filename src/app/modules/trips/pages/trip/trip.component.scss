@@ -50,3 +50,51 @@
     font-size: 1.05rem;
   }
 }
+
+.me-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .25rem .7rem .25rem .3rem;
+  border-radius: 999px;
+  border: 1px solid var(--card-border-color);
+  background: var(--card-hover-background);
+  color: var(--p-text-color);
+  font-weight: 700;
+  font-size: .85rem;
+  cursor: pointer;
+
+  > .pi-user {
+    padding-left: .35rem;
+  }
+}
+
+.me-option {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .6rem .8rem;
+  border-radius: 12px;
+  border: 2px solid var(--card-border-color);
+  background: var(--card-background);
+  color: var(--p-text-color);
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    background: var(--card-hover-background);
+  }
+}
+
+.me-option-active {
+  border-color: var(--p-primary-color);
+}
+
+.me-option-none {
+  color: var(--text-secondary-color);
+
+  .pi {
+    width: 32px;
+    text-align: center;
+  }
+}

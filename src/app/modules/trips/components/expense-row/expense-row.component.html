@@ -8,14 +8,21 @@
   </div>
 
   <div class="flex-1 min-w-0">
-    <div class="font-bold truncate">{{ e.title }}</div>
+    <div class="font-bold truncate">
+      @if (e.personal) {
+        <span class="personal-tag"><i class="pi pi-lock"></i> {{ 'expense.personal' | translate }}</span>
+      }
+      {{ e.title }}
+    </div>
     <div class="text-light text-sm truncate">
       @if (recipient(); as to) {
         {{ 'expense.row.transfer' | translate:{from: payer()?.name, to: to.name} }}
       } @else {
         {{ 'expense.row.paid-by' | translate:{name: payer()?.name} }}
       }
-      · {{ time() }}
+      @if (time()) {
+        · {{ time() }}
+      }
       @if (e.images.length) {
         · <i class="pi pi-image text-xs"></i> {{ e.images.length }}
       }

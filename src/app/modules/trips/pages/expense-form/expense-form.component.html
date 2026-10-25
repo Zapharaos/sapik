@@ -37,7 +37,8 @@
                              [minFractionDigits]="0" [maxFractionDigits]="decimals(altCurrency)" [min]="0" [locale]="locale"
                              [placeholder]="altCurrency ? '0' : ('expense.form.no-alt' | translate)" [disabled]="!altCurrency"
                              [class.auto]="!altManual && altAmount !== null" mode="decimal" inputmode="decimal"/>
-              <div class="currency-pick"><app-currency-select name="altCurrency" [ngModel]="altCurrency" (ngModelChange)="onAltCurrencyChange($event)" [clearable]="currency === trip.currency"/></div>
+              <div class="currency-pick"><app-currency-select name="altCurrency" [ngModel]="altCurrency" (ngModelChange)="onAltCurrencyChange($event)" [clearable]="true"
+                                                              [placeholder]="'expense.form.no-alt-short' | translate"/></div>
             </div>
           }
 
@@ -64,12 +65,26 @@
           }
         </section>
 
-        <!-- Date, time and time zone -->
-        <section class="grid grid-cols-[1fr_auto] gap-2">
-          <p-datepicker name="date" [(ngModel)]="wall" (ngModelChange)="onDateChange()" [showTime]="true" hourFormat="24"
-                        dateFormat="dd/mm/yy" [showIcon]="true" iconDisplay="input" appendTo="body" [readonlyInput]="true"/>
-          <p-select name="offset" [options]="offsetOptions" [(ngModel)]="offset" (ngModelChange)="onDateChange()" optionLabel="label" optionValue="value"
-                    appendTo="body" [pTooltip]="'expense.form.timezone-hint' | translate" tooltipPosition="top" styleClass="offset-select"/>
+        <!-- Date, optional time and time zone -->
+        <section class="flex flex-col gap-2">
+          <div class="date-row" [class.date-row-time]="withTime">
+            @if (withTime) {
+              <p-datepicker name="date" [(ngModel)]="wall" (ngModelChange)="onDateChange()" [showTime]="true" hourFormat="24"
+                            dateFormat="dd/mm/yy" [showIcon]="true" iconDisplay="input" appendTo="body" [placeholder]="'expense.form.date-time-placeholder' | translate"/>
+              <p-select name="offset" [options]="offsetOptions" [(ngModel)]="offset" (ngModelChange)="onDateChange()" optionLabel="label" optionValue="value"
+                        appendTo="body" [pTooltip]="'expense.form.timezone-hint' | translate" tooltipPosition="top" styleClass="offset-select"/>
+            } @else {
+              <p-datepicker name="day" [(ngModel)]="wall" (ngModelChange)="onDateChange()" dateFormat="dd/mm/yy"
+                            [showIcon]="true" iconDisplay="input" appendTo="body" [placeholder]="'expense.form.date-placeholder' | translate"/>
+            }
+            <p-button type="button" [icon]="withTime ? 'pi pi-clock' : 'pi pi-calendar'" [outlined]="!withTime" [text]="withTime"
+                      severity="secondary" (onClick)="toggleTime()"
+                      [pTooltip]="(withTime ? 'expense.form.without-time' : 'expense.form.with-time') | translate" tooltipPosition="top"
+                      [ariaLabel]="(withTime ? 'expense.form.without-time' : 'expense.form.with-time') | translate"/>
+          </div>
+          <small class="text-light px-1">
+            {{ (withTime ? 'expense.form.time-hint' : 'expense.form.no-time-hint') | translate }}
+          </small>
         </section>
 
         <!-- Payer -->
@@ -138,6 +153,12 @@
                 </div>
               }
             </div>
+            @if (isPersonal) {
+              <div class="personal-hint">
+                <i class="pi pi-lock"></i>
+                <span>{{ 'expense.form.personal-hint' | translate:{name: context.participant(paidBy)?.name} }}</span>
+              </div>
+            }
             @if (remaining !== null && remaining !== 0) {
               <small [class.text-negative]="remaining < 0" class="text-light px-1">
                 @if (splitMode === 'percent') {

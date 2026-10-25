@@ -206,3 +206,25 @@
   padding: .75rem 0 calc(.75rem + env(safe-area-inset-bottom));
   background: linear-gradient(to top, var(--ground-background) 70%, transparent);
 }
+
+.date-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .5rem;
+  align-items: center;
+
+  &.date-row-time {
+    grid-template-columns: 1fr auto auto;
+  }
+}
+
+.personal-hint {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .6rem .85rem;
+  border-radius: 12px;
+  font-size: .9rem;
+  background: color-mix(in srgb, var(--p-primary-color), transparent 85%);
+  color: var(--p-primary-100);
+}

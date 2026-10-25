@@ -25,6 +25,18 @@
           {{ 'trip.participant-count' | translate:{count: t.participants.length} }}
         </div>
       </div>
+      <div class="flex justify-end mt-3">
+        <button type="button" class="me-chip" (click)="showWhoAmI = true">
+          @if (me(); as p) {
+            <app-participant-avatar [participant]="p" [size]="22"/>
+            <span>{{ 'trip.me.is' | translate:{name: p.name} }}</span>
+          } @else {
+            <i class="pi pi-user"></i>
+            <span>{{ 'trip.me.who' | translate }}</span>
+          }
+          <i class="pi pi-chevron-down text-xs"></i>
+        </button>
+      </div>
     </section>
 
     <!-- Tabs -->
@@ -38,6 +50,24 @@
     </nav>
 
     <router-outlet/>
+
+    <!-- Who am I -->
+    <p-dialog [header]="'trip.me.title' | translate" [(visible)]="showWhoAmI" [modal]="true" [draggable]="false"
+              [dismissableMask]="true" [style]="{width: 'min(26rem, 94vw)'}">
+      <p class="text-light mb-4">{{ 'trip.me.text' | translate }}</p>
+      <div class="flex flex-col gap-2">
+        @for (p of t.participants; track p.id) {
+          <button type="button" class="me-option" [class.me-option-active]="me()?.id === p.id" (click)="chooseMe(p.id)">
+            <app-participant-avatar [participant]="p" [size]="32"/>
+            <span class="font-bold">{{ p.name }}</span>
+          </button>
+        }
+        <button type="button" class="me-option me-option-none" (click)="chooseMe(null)">
+          <i class="pi pi-eye-slash"></i>
+          <span>{{ 'trip.me.none' | translate }}</span>
+        </button>
+      </div>
+    </p-dialog>
   } @else {
     <p-skeleton height="10rem" borderRadius="14px" styleClass="mb-4"/>
     <p-skeleton height="3rem" borderRadius="999px" styleClass="mb-4"/>

@@ -50,7 +50,7 @@ export class TripExpensesComponent {
         groups.set(day, group);
       }
       group.expenses.push(e);
-      if (e.type === 'expense') group.total += e.baseAmount;
+      if (e.type === 'expense' && !e.personal) group.total += e.baseAmount;
     }
 
     // Expenses come sorted by instant; days are sorted by their local date.

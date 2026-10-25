@@ -71,6 +71,13 @@
       "balances": "Équilibres",
       "stats": "Stats",
       "settings": "Réglages"
+    },
+    "me": {
+      "title": "Qui êtes-vous ?",
+      "text": "Sapik retient votre choix sur cet appareil : vous verrez vos dépenses perso, que les autres ne voient pas.",
+      "who": "Qui êtes-vous ?",
+      "is": "Je suis {{name}}",
+      "none": "Je ne suis pas dans la liste"
     }
   },
   "expense": {
@@ -110,7 +117,15 @@
       "deleted": "Dépense supprimée",
       "load-error": "Dépense introuvable",
       "error": "Impossible d'enregistrer la dépense",
-      "rate-error": "Taux de change introuvable pour cette date : saisissez les deux montants pour fixer le taux vous-même"
+      "rate-error": "Taux de change introuvable pour cette date : saisissez les deux montants pour fixer le taux vous-même",
+      "no-alt-short": "Aucune",
+      "date-time-placeholder": "jj/mm/aaaa hh:mm",
+      "date-placeholder": "jj/mm/aaaa",
+      "with-time": "Indiquer l'heure",
+      "without-time": "Heure inconnue",
+      "time-hint": "Heure locale du lieu de la dépense. Heure inconnue ? Touchez l'horloge.",
+      "no-time-hint": "Sans heure : le taux de change du jour est utilisé.",
+      "personal-hint": "Dépense perso : seul·e {{name}} la verra, et elle ne compte pas dans les totaux du groupe."
     },
     "rate": {
       "live": "taux en direct",
@@ -137,8 +152,11 @@
       "fill-hint": "touchez un nom pour lui attribuer le reste"
     },
     "detail": {
-      "shares": "Pour"
-    }
+      "shares": "Pour",
+      "no-time": "heure inconnue",
+      "personal": "Dépense perso, visible par vous seul·e"
+    },
+    "personal": "Perso"
   },
   "balance": {
     "title": "Équilibres",
@@ -191,11 +209,61 @@
     }
   },
   "primeng": {
-    "dayNames": ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
-    "dayNamesShort": ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"],
-    "dayNamesMin": ["D", "L", "M", "M", "J", "V", "S"],
-    "monthNames": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
-    "monthNamesShort": ["janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc"],
+    "dayNames": [
+      "dimanche",
+      "lundi",
+      "mardi",
+      "mercredi",
+      "jeudi",
+      "vendredi",
+      "samedi"
+    ],
+    "dayNamesShort": [
+      "dim",
+      "lun",
+      "mar",
+      "mer",
+      "jeu",
+      "ven",
+      "sam"
+    ],
+    "dayNamesMin": [
+      "D",
+      "L",
+      "M",
+      "M",
+      "J",
+      "V",
+      "S"
+    ],
+    "monthNames": [
+      "janvier",
+      "février",
+      "mars",
+      "avril",
+      "mai",
+      "juin",
+      "juillet",
+      "août",
+      "septembre",
+      "octobre",
+      "novembre",
+      "décembre"
+    ],
+    "monthNamesShort": [
+      "janv",
+      "févr",
+      "mars",
+      "avr",
+      "mai",
+      "juin",
+      "juil",
+      "août",
+      "sept",
+      "oct",
+      "nov",
+      "déc"
+    ],
     "firstDayOfWeek": 1,
     "today": "Aujourd'hui",
     "clear": "Effacer",

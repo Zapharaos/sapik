@@ -1,9 +1,11 @@
 import {Component, computed, effect, inject, input} from '@angular/core';
 import {Router, RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
 import {SkeletonModule} from 'primeng/skeleton';
+import {DialogModule} from 'primeng/dialog';
 import {TranslateModule} from '@ngx-translate/core';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
+import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
 import {totalIn} from '@shared/utils/expense';
 import {TripContextService} from '../../services/trip-context.service';
@@ -11,7 +13,7 @@ import {TripContextService} from '../../services/trip-context.service';
 @Component({
   selector: 'app-trip',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, SkeletonModule, TranslateModule, BasicLayoutComponent, MoneyPipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, SkeletonModule, DialogModule, TranslateModule, BasicLayoutComponent, MoneyPipe, ParticipantAvatarComponent],
   templateUrl: './trip.component.html',
   styleUrl: './trip.component.scss',
 })
@@ -24,6 +26,14 @@ export class TripComponent {
   private readonly notify = inject(NotificationUtilsService);
 
   protected readonly trip = this.context.trip;
+  protected readonly me = computed(() => {
+    const id = this.context.me();
+    return id ? this.context.participant(id) : undefined;
+  });
+
+  /** "Who are you?" dialog, opened on the first visit of a trip from this device. */
+  protected showWhoAmI = false;
+  private askedFor: string | null = null;
 
   protected readonly altTotal = computed(() => {
     const t = this.trip();
@@ -42,11 +52,27 @@ export class TripComponent {
     effect(() => {
       const id = this.tripId();
       this.context.load(id).subscribe({
+        next: () => {
+          const trip = this.trip();
+          if (trip && !this.context.me() && trip.participants.length && this.askedFor !== trip.id) {
+            this.askedFor = trip.id;
+            this.showWhoAmI = true;
+          }
+        },
         error: err => {
           this.notify.showToastErrorWithTranslate('trip.load-error', err);
           this.router.navigate(['/']);
         }
       });
+    });
+  }
+
+  chooseMe(participantId: string | null) {
+    const trip = this.trip();
+    if (!trip) return;
+    this.showWhoAmI = false;
+    this.context.setMe(trip.id, participantId).subscribe({
+      error: err => this.notify.showToastErrorWithTranslate('trip.load-error', err),
     });
   }
 }
