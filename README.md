@@ -15,6 +15,7 @@
   - type both amounts and the exchange rate is derived from them (`manual`)
   - type one amount and the other one is converted at the rate of the expense date and time
 - **Balances** and the minimal set of reimbursements to settle them
+- **Export** of a trip with [go-spit](https://github.com/Zapharaos/go-spit): an Excel workbook (expenses with both currencies and each one's share, balances, reimbursements) or a CSV of the expenses
 - **Brands**: ~115 built-in merchants (Airbnb, 7-Eleven, GS25, Grab...) whose logo is fetched from free icon services (Google, DuckDuckGo) on first use and cached, plus custom brands with an uploaded logo
 
 ## 💱 Exchange rates
@@ -33,6 +34,7 @@ No API key is needed. Every rate is cached in the database.
 ## 🛠️ Technologies
 
 - **Go 1.26**, **Chi** (router), **Viper** (configuration), **Zap** (logging)
+- **go-spit** for Excel and CSV exports
 - **SQLite** through [modernc.org/sqlite](https://modernc.org/sqlite) (pure Go, `CGO_ENABLED=0` friendly), embedded migrations
 - **Docker**
 
@@ -71,6 +73,8 @@ Everything lives in [`config/config.yaml`](config/config.yaml) and can be overri
 | POST   | `/api/v1/trips`                                         | Create a trip (+ first participants, default categories) |
 | GET/PUT/DELETE | `/api/v1/trips/{tripID}`                        | Read, update, delete a trip         |
 | GET    | `/api/v1/trips/{tripID}/balances`                       | Balances and reimbursements         |
+| GET    | `/api/v1/trips/{tripID}/export?format=xlsx|csv&lang=fr|en&viewer` | Export the trip (Excel or CSV)      |
+| POST   | `/api/v1/trips/{tripID}/archive`, `/duplicate`          | Archive / restore, duplicate a trip |
 | POST, PUT/DELETE | `/api/v1/trips/{tripID}/participants[/{id}]`  | Manage participants                 |
 | POST, PUT/DELETE | `/api/v1/trips/{tripID}/categories[/{id}]`    | Manage categories                   |
 | GET/POST | `/api/v1/trips/{tripID}/expenses`                     | List, create expenses               |
