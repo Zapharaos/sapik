@@ -20,10 +20,14 @@ import (
 
 // ListExpenses handles GET /api/v1/trips/{tripID}/expenses
 //
+// Personal expenses (paid by their only beneficiary) are listed for the
+// participant passed as viewer only.
+//
 //	@Summary	List the expenses of a trip, most recent first
 //	@Tags		expenses
 //	@Produce	json
 //	@Param		tripID	path	string	true	"Trip ID"
+//	@Param		viewer	query	string	false	"Participant viewing the trip"
 //	@Success	200		{array}	expense.Expense
 //	@Router		/api/v1/trips/{tripID}/expenses [get]
 func (h *Handler) ListExpenses(w http.ResponseWriter, r *http.Request) {
@@ -35,7 +39,11 @@ func (h *Handler) ListExpenses(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Get trip")
 		return
 	}
-	list, err := h.expenses.List(r.Context(), tripID)
+	viewer, ok := parseViewer(w, r)
+	if !ok {
+		return
+	}
+	list, err := h.expenses.List(r.Context(), tripID, expense.Visibility{Viewer: viewer})
 	if err != nil {
 		render.Error(w, r, err, "List expenses")
 		return
@@ -50,6 +58,7 @@ func (h *Handler) ListExpenses(w http.ResponseWriter, r *http.Request) {
 //	@Produce	json
 //	@Param		tripID		path		string	true	"Trip ID"
 //	@Param		expenseID	path		string	true	"Expense ID"
+//	@Param		viewer		query		string	false	"Participant viewing the trip"
 //	@Success	200			{object}	expense.Expense
 //	@Router		/api/v1/trips/{tripID}/expenses/{expenseID} [get]
 func (h *Handler) GetExpense(w http.ResponseWriter, r *http.Request) {
@@ -57,7 +66,14 @@ func (h *Handler) GetExpense(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	viewer, ok := parseViewer(w, r)
+	if !ok {
+		return
+	}
 	e, err := h.expenses.Get(r.Context(), tripID, id)
+	if err == nil && !(expense.Visibility{Viewer: viewer}).Visible(e) {
+		err = expense.ErrNotFound
+	}
 	if err != nil {
 		renderRepoError(w, r, err, "Get expense")
 		return
@@ -189,12 +205,27 @@ func (h *Handler) GetBalances(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Get trip")
 		return
 	}
-	list, err := h.expenses.List(r.Context(), tripID)
+	// Personal expenses net to zero and stay out of the shared figures.
+	list, err := h.expenses.List(r.Context(), tripID, expense.Shared)
 	if err != nil {
 		render.Error(w, r, err, "List expenses")
 		return
 	}
 	render.JSON(w, r, expense.ComputeBalances(participantIDs(t), list, t.Currency))
+}
+
+// parseViewer reads the optional "viewer" query parameter (a participant ID).
+func parseViewer(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
+	raw := r.URL.Query().Get("viewer")
+	if raw == "" {
+		return uuid.Nil, true
+	}
+	id, err := uuid.Parse(raw)
+	if err != nil {
+		render.BadRequest(w, r, errors.New("viewer must be a participant ID"))
+		return uuid.Nil, false
+	}
+	return id, true
 }
 
 func participantIDs(t trip.Trip) []uuid.UUID {

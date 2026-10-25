@@ -22,7 +22,7 @@ func NewRepository(db *sql.DB) *Repository {
 }
 
 const expenseColumns = `id, trip_id, type, title, notes, date, paid_by, currency, amount, alt_currency, alt_amount,
-	rate, rate_source, rate_date, base_amount, base_rate, split_mode, created_at, updated_at`
+	rate, rate_source, rate_date, base_amount, base_rate, split_mode, personal, created_at, updated_at`
 
 type scanner interface {
 	Scan(dest ...any) error
@@ -32,7 +32,7 @@ func scanExpense(row scanner) (Expense, error) {
 	var e Expense
 	var id, tripID, paidBy, rateSource, createdAt, updatedAt string
 	err := row.Scan(&id, &tripID, &e.Type, &e.Title, &e.Notes, &e.Date, &paidBy, &e.Currency, &e.Amount, &e.AltCurrency, &e.AltAmount,
-		&e.Rate, &rateSource, &e.RateDate, &e.BaseAmount, &e.BaseRate, &e.SplitMode, &createdAt, &updatedAt)
+		&e.Rate, &rateSource, &e.RateDate, &e.BaseAmount, &e.BaseRate, &e.SplitMode, &e.Personal, &createdAt, &updatedAt)
 	if err != nil {
 		return Expense{}, err
 	}
@@ -48,10 +48,28 @@ func scanExpense(row scanner) (Expense, error) {
 	return e, nil
 }
 
-// List returns the expenses of a trip, most recent first.
-func (r *Repository) List(ctx context.Context, tripID uuid.UUID) ([]Expense, error) {
+// Visibility tells which personal expenses a listing includes.
+type Visibility struct {
+	// All includes every personal expense (internal use: recomputing a trip).
+	All bool
+	// Viewer includes the personal expenses this participant paid. With
+	// uuid.Nil, no personal expense is listed.
+	Viewer uuid.UUID
+}
+
+// Shared lists the expenses shared by the group, without any personal one.
+var Shared = Visibility{}
+
+// Visible reports whether an expense is visible with this visibility.
+func (v Visibility) Visible(e Expense) bool {
+	return !e.Personal || v.All || (v.Viewer != uuid.Nil && e.PaidBy == v.Viewer)
+}
+
+// List returns the expenses of a trip visible with the given visibility, most recent first.
+func (r *Repository) List(ctx context.Context, tripID uuid.UUID, visibility Visibility) ([]Expense, error) {
 	rows, err := r.db.QueryContext(ctx, `SELECT `+expenseColumns+` FROM expenses WHERE trip_id = ?
-		ORDER BY datetime(date) DESC, created_at DESC`, tripID.String())
+		AND (personal = 0 OR ? OR paid_by = ?)
+		ORDER BY datetime(date) DESC, created_at DESC`, tripID.String(), visibility.All, visibility.Viewer.String())
 	if err != nil {
 		return nil, err
 	}
@@ -84,8 +102,11 @@ func (r *Repository) List(ctx context.Context, tripID uuid.UUID) ([]Expense, err
 			return err
 		}
 		s.ParticipantID = uuid.MustParse(participantID)
-		e := &list[index[uuid.MustParse(expenseID)]]
-		e.Shares = append(e.Shares, s)
+		i, ok := index[uuid.MustParse(expenseID)]
+		if !ok {
+			return nil
+		}
+		list[i].Shares = append(list[i].Shares, s)
 		return nil
 	}); err != nil {
 		return nil, err
@@ -98,8 +119,11 @@ func (r *Repository) List(ctx context.Context, tripID uuid.UUID) ([]Expense, err
 		if err := row.Scan(&expenseID, &categoryID); err != nil {
 			return err
 		}
-		e := &list[index[uuid.MustParse(expenseID)]]
-		e.CategoryIDs = append(e.CategoryIDs, uuid.MustParse(categoryID))
+		i, ok := index[uuid.MustParse(expenseID)]
+		if !ok {
+			return nil
+		}
+		list[i].CategoryIDs = append(list[i].CategoryIDs, uuid.MustParse(categoryID))
 		return nil
 	}); err != nil {
 		return nil, err
@@ -111,8 +135,11 @@ func (r *Repository) List(ctx context.Context, tripID uuid.UUID) ([]Expense, err
 		if err != nil {
 			return err
 		}
-		e := &list[index[img.ExpenseID]]
-		e.Images = append(e.Images, img)
+		i, ok := index[img.ExpenseID]
+		if !ok {
+			return nil
+		}
+		list[i].Images = append(list[i].Images, img)
 		return nil
 	}); err != nil {
 		return nil, err
@@ -196,16 +223,16 @@ func (r *Repository) Save(ctx context.Context, e Expense) (Expense, error) {
 
 	if e.ID == uuid.Nil {
 		e.ID = uuid.New()
-		_, err = tx.ExecContext(ctx, `INSERT INTO expenses (`+expenseColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		_, err = tx.ExecContext(ctx, `INSERT INTO expenses (`+expenseColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			e.ID.String(), e.TripID.String(), e.Type, e.Title, e.Notes, e.Date, e.PaidBy.String(), e.Currency, e.Amount, e.AltCurrency, e.AltAmount,
-			e.Rate, string(e.RateSource), e.RateDate, e.BaseAmount, e.BaseRate, e.SplitMode, now, now)
+			e.Rate, string(e.RateSource), e.RateDate, e.BaseAmount, e.BaseRate, e.SplitMode, e.Personal, now, now)
 	} else {
 		var res sql.Result
 		res, err = tx.ExecContext(ctx, `UPDATE expenses SET type = ?, title = ?, notes = ?, date = ?, paid_by = ?, currency = ?, amount = ?,
-			alt_currency = ?, alt_amount = ?, rate = ?, rate_source = ?, rate_date = ?, base_amount = ?, base_rate = ?, split_mode = ?, updated_at = ?
+			alt_currency = ?, alt_amount = ?, rate = ?, rate_source = ?, rate_date = ?, base_amount = ?, base_rate = ?, split_mode = ?, personal = ?, updated_at = ?
 			WHERE id = ? AND trip_id = ?`,
 			e.Type, e.Title, e.Notes, e.Date, e.PaidBy.String(), e.Currency, e.Amount, e.AltCurrency, e.AltAmount,
-			e.Rate, string(e.RateSource), e.RateDate, e.BaseAmount, e.BaseRate, e.SplitMode, now, e.ID.String(), e.TripID.String())
+			e.Rate, string(e.RateSource), e.RateDate, e.BaseAmount, e.BaseRate, e.SplitMode, e.Personal, now, e.ID.String(), e.TripID.String())
 		if err == nil {
 			if n, _ := res.RowsAffected(); n == 0 {
 				return Expense{}, ErrNotFound

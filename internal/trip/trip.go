@@ -33,7 +33,7 @@ type Trip struct {
 	CreatedAt    time.Time     `json:"createdAt"`
 	UpdatedAt    time.Time     `json:"updatedAt"`
 
-	// Summary, computed on reads.
+	// Summary of the shared expenses (personal ones excluded), computed on reads.
 	ExpenseCount int     `json:"expenseCount"`
 	Total        float64 `json:"total"`
 }
@@ -59,13 +59,13 @@ type Category struct {
 
 // Input is the editable part of a trip.
 type Input struct {
-	Name        string   `json:"name"`
-	Description string   `json:"description"`
-	Emoji       string   `json:"emoji"`
-	Currency    string   `json:"currency"`
-	AltCurrency string   `json:"altCurrency"`
-	StartDate   string   `json:"startDate"`
-	EndDate     string   `json:"endDate"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Emoji       string `json:"emoji"`
+	Currency    string `json:"currency"`
+	AltCurrency string `json:"altCurrency"`
+	StartDate   string `json:"startDate"`
+	EndDate     string `json:"endDate"`
 	// Participants is only read on creation: names of the first participants.
 	Participants []string `json:"participants,omitempty"`
 }

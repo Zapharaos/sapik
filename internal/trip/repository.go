@@ -21,8 +21,8 @@ func NewRepository(db *sql.DB) *Repository {
 }
 
 const tripColumns = `t.id, t.name, t.description, t.emoji, t.currency, t.alt_currency, t.start_date, t.end_date, t.created_at, t.updated_at,
-	(SELECT COUNT(*) FROM expenses e WHERE e.trip_id = t.id),
-	(SELECT COALESCE(SUM(e.base_amount), 0) FROM expenses e WHERE e.trip_id = t.id AND e.type = 'expense')`
+	(SELECT COUNT(*) FROM expenses e WHERE e.trip_id = t.id AND e.personal = 0),
+	(SELECT COALESCE(SUM(e.base_amount), 0) FROM expenses e WHERE e.trip_id = t.id AND e.type = 'expense' AND e.personal = 0)`
 
 type scanner interface {
 	Scan(dest ...any) error

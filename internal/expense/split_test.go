@@ -181,7 +181,7 @@ func ptr(v float64) *float64 { return &v }
 func TestBuildConvertsWithFetchedRate(t *testing.T) {
 	tr, a, b := testTrip()
 	in := Input{Title: "Ramen", Date: "2026-10-20T20:15:00+09:00", PaidBy: a, Currency: "JPY", Amount: ptr(3000),
-		Shares: []ShareInput{{a, 1}, {b, 1}}}
+		AltCurrency: "EUR", Shares: []ShareInput{{a, 1}, {b, 1}}}
 
 	e, err := Build(context.Background(), in, tr, fixedRates{"JPYEUR": 0.006})
 	if err != nil {
@@ -198,7 +198,7 @@ func TestBuildConvertsWithFetchedRate(t *testing.T) {
 func TestBuildDerivesManualRate(t *testing.T) {
 	tr, a, b := testTrip()
 	in := Input{Title: "Hotel", Date: "2026-10-20T10:00:00+09:00", PaidBy: a, Currency: "JPY", Amount: ptr(20000),
-		AltAmount: ptr(125), Shares: []ShareInput{{a, 1}, {b, 1}}}
+		AltCurrency: "EUR", AltAmount: ptr(125), Shares: []ShareInput{{a, 1}, {b, 1}}}
 
 	e, err := Build(context.Background(), in, tr, fixedRates{})
 	if err != nil {
@@ -212,7 +212,7 @@ func TestBuildDerivesManualRate(t *testing.T) {
 func TestBuildFromAltAmountOnly(t *testing.T) {
 	tr, a, b := testTrip()
 	in := Input{Title: "Taxi", Date: "2026-10-20T10:00:00+09:00", PaidBy: a, Currency: "JPY", AltAmount: ptr(12),
-		Shares: []ShareInput{{a, 1}, {b, 1}}}
+		AltCurrency: "EUR", Shares: []ShareInput{{a, 1}, {b, 1}}}
 
 	e, err := Build(context.Background(), in, tr, fixedRates{"JPYEUR": 0.006})
 	if err != nil {
@@ -226,7 +226,7 @@ func TestBuildFromAltAmountOnly(t *testing.T) {
 func TestBuildInTripCurrencyShowsSecondCurrency(t *testing.T) {
 	tr, a, b := testTrip()
 	in := Input{Title: "Train", Date: "2026-10-20T10:00:00+02:00", PaidBy: a, Amount: ptr(50),
-		Shares: []ShareInput{{a, 1}, {b, 1}}}
+		AltCurrency: "JPY", Shares: []ShareInput{{a, 1}, {b, 1}}}
 
 	e, err := Build(context.Background(), in, tr, fixedRates{"EURJPY": 160})
 	if err != nil {
@@ -248,5 +248,88 @@ func TestBuildThirdCurrency(t *testing.T) {
 	}
 	if e.AltAmount != 15000 || e.BaseAmount != 90 {
 		t.Fatalf("unexpected conversion %+v", e)
+	}
+}
+
+func TestBuildWithoutSecondCurrency(t *testing.T) {
+	tr, a, b := testTrip()
+	in := Input{Title: "Ramen", Date: "2026-10-20T20:15:00+09:00", PaidBy: a, Currency: "JPY", Amount: ptr(3000),
+		Shares: []ShareInput{{a, 1}, {b, 1}}}
+
+	e, err := Build(context.Background(), in, tr, fixedRates{"JPYEUR": 0.006})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.AltCurrency != "" || e.AltAmount != 0 || e.RateSource != "" {
+		t.Fatalf("no second currency was asked for: %+v", e)
+	}
+	if e.BaseAmount != 18 || e.BaseRate != 0.006 {
+		t.Fatalf("the trip currency amount is still needed for balances: %+v", e)
+	}
+}
+
+func TestBuildWithoutTime(t *testing.T) {
+	tr, a, b := testTrip()
+	in := Input{Title: "Museum", Date: "2026-10-20", PaidBy: a, Currency: "EUR", Amount: ptr(20),
+		Shares: []ShareInput{{a, 1}, {b, 1}}}
+
+	e, err := Build(context.Background(), in, tr, fixedRates{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Date != "2026-10-20" {
+		t.Fatalf("a date without time must stay a date: %q", e.Date)
+	}
+
+	in.Date = "20/10/2026"
+	if _, err := Build(context.Background(), in, tr, fixedRates{}); err == nil {
+		t.Fatal("expected an error for an invalid date")
+	}
+}
+
+func TestParseDateOnlyUsesNoonOrNow(t *testing.T) {
+	now := time.Date(2026, 10, 25, 18, 40, 0, 0, time.UTC)
+	if _, at, _ := parseDate("2026-10-20", now); !at.Equal(time.Date(2026, 10, 20, 12, 0, 0, 0, time.UTC)) {
+		t.Fatalf("past day should use noon, got %v", at)
+	}
+	if _, at, _ := parseDate("2026-10-25", now); !at.Equal(now) {
+		t.Fatalf("today should use now, got %v", at)
+	}
+}
+
+func TestBuildMarksPersonalExpenses(t *testing.T) {
+	tr, a, b := testTrip()
+	in := Input{Title: "Souvenir", Date: "2026-10-20", PaidBy: a, Amount: ptr(15), Shares: []ShareInput{{a, 1}, {b, 0}}}
+	e, err := Build(context.Background(), in, tr, fixedRates{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !e.Personal {
+		t.Fatal("an expense paid by its only beneficiary is personal")
+	}
+
+	in.Shares = []ShareInput{{b, 1}}
+	if e, _ = Build(context.Background(), in, tr, fixedRates{}); e.Personal {
+		t.Fatal("an expense paid for someone else is not personal")
+	}
+	in.Type, in.Shares = TypeTransfer, []ShareInput{{a, 1}}
+	if e, _ = Build(context.Background(), in, tr, fixedRates{}); e.Personal {
+		t.Fatal("a transfer is never personal")
+	}
+}
+
+func TestVisibility(t *testing.T) {
+	a, b := uuid.New(), uuid.New()
+	personal := Expense{PaidBy: a, Personal: true}
+	shared := Expense{PaidBy: a}
+
+	if !Shared.Visible(shared) || Shared.Visible(personal) {
+		t.Fatal("shared listings hide personal expenses")
+	}
+	if !(Visibility{Viewer: a}).Visible(personal) {
+		t.Fatal("the author sees their personal expense")
+	}
+	if (Visibility{Viewer: b}).Visible(personal) {
+		t.Fatal("others do not see a personal expense")
 	}
 }

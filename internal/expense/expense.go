@@ -46,7 +46,8 @@ type Expense struct {
 	Title  string    `json:"title"`
 	Notes  string    `json:"notes"`
 	// Date keeps the offset it was entered with, so the local time of the
-	// expense stays what it was on the spot.
+	// expense stays what it was on the spot. It is a date alone
+	// ("2006-01-02") when the time of the expense is unknown.
 	Date   string    `json:"date"`
 	PaidBy uuid.UUID `json:"paidBy"`
 
@@ -65,7 +66,10 @@ type Expense struct {
 	BaseAmount float64 `json:"baseAmount"`
 	BaseRate   float64 `json:"baseRate"`
 
-	SplitMode   SplitMode   `json:"splitMode"`
+	SplitMode SplitMode `json:"splitMode"`
+	// Personal is set on an expense paid by its only beneficiary: it is
+	// visible to that participant only and left out of the shared figures.
+	Personal    bool        `json:"personal"`
 	Shares      []Share     `json:"shares"`
 	CategoryIDs []uuid.UUID `json:"categoryIds"`
 	Images      []Image     `json:"images"`
@@ -142,9 +146,9 @@ func Build(ctx context.Context, in Input, t trip.Trip, rp RateProvider) (Expense
 	if in.Title == "" {
 		return Expense{}, errors.New("title is required")
 	}
-	at, err := time.Parse(time.RFC3339, in.Date)
+	date, at, err := parseDate(in.Date, time.Now())
 	if err != nil {
-		return Expense{}, errors.New("date must be an RFC 3339 date-time with offset")
+		return Expense{}, err
 	}
 	if in.Currency == "" {
 		in.Currency = t.Currency
@@ -186,7 +190,7 @@ func Build(ctx context.Context, in Input, t trip.Trip, rp RateProvider) (Expense
 		Type:        in.Type,
 		Title:       in.Title,
 		Notes:       in.Notes,
-		Date:        at.Format(time.RFC3339),
+		Date:        date,
 		PaidBy:      in.PaidBy,
 		Currency:    in.Currency,
 		SplitMode:   in.SplitMode,
@@ -202,21 +206,33 @@ func Build(ctx context.Context, in Input, t trip.Trip, rp RateProvider) (Expense
 	if err != nil {
 		return Expense{}, err
 	}
+	e.Personal = e.Type == TypeExpense && len(e.Shares) == 1 && e.Shares[0].ParticipantID == e.PaidBy
 	return e, nil
+}
+
+// parseDate accepts an RFC 3339 date-time, or a date alone when the time of
+// the expense is unknown. It returns the date as stored and the moment used to
+// look up exchange rates: the date at noon, or now for a date-only expense of today.
+func parseDate(value string, now time.Time) (string, time.Time, error) {
+	if at, err := time.Parse(time.RFC3339, value); err == nil {
+		return at.Format(time.RFC3339), at, nil
+	}
+	day, err := time.Parse(time.DateOnly, value)
+	if err != nil {
+		return "", time.Time{}, errors.New("date must be an RFC 3339 date-time with offset, or a YYYY-MM-DD date")
+	}
+	if day.Format(time.DateOnly) == now.Format(time.DateOnly) {
+		return value, now, nil
+	}
+	return value, day.Add(12 * time.Hour), nil
 }
 
 // resolveAmounts fills the amounts of both currencies, the rate between them
 // and the amount in the trip currency.
 func resolveAmounts(ctx context.Context, e *Expense, in Input, t trip.Trip, at time.Time, rp RateProvider) error {
-	// The second currency defaults to the trip currency, or to the trip's
-	// second currency when the expense is already in the trip currency.
+	// An empty second currency means none: the expense is shown in its own
+	// currency only (and still converted to the trip currency for balances).
 	alt := in.AltCurrency
-	if alt == "" {
-		alt = t.Currency
-		if in.Currency == t.Currency {
-			alt = t.AltCurrency
-		}
-	}
 	if alt == in.Currency {
 		alt = ""
 	}

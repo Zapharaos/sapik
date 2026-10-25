@@ -132,7 +132,7 @@ func (h *Handler) UpdateTrip(w http.ResponseWriter, r *http.Request) {
 // rebaseExpenses rebuilds every expense of a trip after a currency change,
 // keeping the amounts as they were entered.
 func (h *Handler) rebaseExpenses(r *http.Request, t trip.Trip) error {
-	list, err := h.expenses.List(r.Context(), t.ID)
+	list, err := h.expenses.List(r.Context(), t.ID, expense.Visibility{All: true})
 	if err != nil {
 		return err
 	}
