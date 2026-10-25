@@ -9,6 +9,7 @@ import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
 import {TripContextService} from '../../../services/trip-context.service';
 import {TripFormDialogComponent} from '../../../components/trip-form-dialog/trip-form-dialog.component';
+import {TripActionsService} from '../../../services/trip-actions.service';
 
 const COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#ec4899', '#64748b'];
 
@@ -25,6 +26,7 @@ export class TripSettingsComponent {
   private readonly notify = inject(NotificationUtilsService);
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
+  private readonly actions = inject(TripActionsService);
 
   protected readonly colors = COLORS;
   protected showEdit = false;
@@ -133,18 +135,23 @@ export class TripSettingsComponent {
 
   // ── Trip ─────────────────────────────────────────────────────────────────
 
+  toggleArchive() {
+    const trip = this.context.trip();
+    if (!trip) return;
+    this.actions.toggleArchive(trip).subscribe(updated => this.context.trip.set(updated));
+  }
+
+  duplicate() {
+    const trip = this.context.trip();
+    if (trip) this.actions.duplicate(trip);
+  }
+
   deleteTrip() {
     const trip = this.context.trip();
     if (!trip) return;
-    this.notify.showDeleteConfirmation(() => {
-      this.tripService.deleteTrip(trip.id).subscribe({
-        next: () => {
-          this.context.trip.set(null);
-          this.notify.showToastSuccessWithTranslate('settings.trip.deleted');
-          this.router.navigate(['/']);
-        },
-        error: this.fail('settings.trip.error'),
-      });
-    }, undefined, this.translate.instant('settings.trip.delete-confirm', {name: trip.name}));
+    this.actions.delete(trip).subscribe(() => {
+      this.context.trip.set(null);
+      this.router.navigate(['/']);
+    });
   }
 }

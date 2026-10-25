@@ -1,4 +1,4 @@
-<app-basic-layout [title]="trip()?.name ?? ''" back="/">
+<app-basic-layout [title]="trip()?.name ?? ''" back="/" [backToRoute]="true">
 
   @if (trip(); as t) {
     <!-- Summary -->
@@ -7,6 +7,9 @@
         <span class="text-4xl">{{ t.emoji || '🌍' }}</span>
         <div class="min-w-0">
           <h2 class="text-2xl font-extrabold tracking-tight truncate">{{ t.name }}</h2>
+          @if (t.archivedAt) {
+            <span class="archived-tag"><i class="pi pi-inbox"></i> {{ 'trip.actions.archived-tag' | translate }}</span>
+          }
           @if (t.description) {
             <p class="text-light text-sm truncate">{{ t.description }}</p>
           }

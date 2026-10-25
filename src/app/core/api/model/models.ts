@@ -43,6 +43,8 @@ export interface Trip {
   endDate: string;
   participants: Participant[];
   categories: Category[];
+  /** When the trip was archived (RFC 3339), empty while it is active. */
+  archivedAt: string;
   createdAt: string;
   updatedAt: string;
   expenseCount: number;

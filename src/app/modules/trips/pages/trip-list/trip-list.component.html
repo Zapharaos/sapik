@@ -14,7 +14,7 @@
         <p-skeleton height="7rem" borderRadius="14px"/>
       }
     </div>
-  } @else if (!trips.length) {
+  } @else if (!trips().length) {
     <!-- Empty state -->
     <div class="card empty flex flex-col items-center text-center gap-3 px-6 py-12">
       <span class="text-6xl">🌵</span>
@@ -24,7 +24,30 @@
     </div>
   } @else {
     <div class="flex flex-col gap-3">
-      @for (trip of trips; track trip.id) {
+      @for (trip of activeTrips(); track trip.id) {
+        <ng-container [ngTemplateOutlet]="tripCard" [ngTemplateOutletContext]="{$implicit: trip}"/>
+      } @empty {
+        <p class="text-light text-center py-6">{{ 'trip.list.all-archived' | translate }}</p>
+      }
+    </div>
+  }
+
+  @if (archivedTrips().length) {
+    <button type="button" class="archived-toggle" (click)="showArchived = !showArchived">
+      <i class="pi pi-inbox"></i>
+      <span>{{ 'trip.list.archived' | translate:{count: archivedTrips().length} }}</span>
+      <i [class]="showArchived ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"></i>
+    </button>
+    @if (showArchived) {
+      <div class="flex flex-col gap-3 archived">
+        @for (trip of archivedTrips(); track trip.id) {
+          <ng-container [ngTemplateOutlet]="tripCard" [ngTemplateOutletContext]="{$implicit: trip}"/>
+        }
+      </div>
+    }
+  }
+
+  <ng-template #tripCard let-trip>
         <div class="card card-clickable trip-card p-4 flex gap-4 items-center" role="link" tabindex="0"
              (click)="open(trip)" (keydown.enter)="open(trip)">
           <div class="trip-emoji">{{ trip.emoji || '🌍' }}</div>
@@ -59,10 +82,12 @@
               {{ trip.currency }}@if (trip.altCurrency) { · {{ trip.altCurrency }} }
             </div>
           </div>
+          <p-button icon="pi pi-ellipsis-v" [text]="true" [rounded]="true" severity="secondary" class="-mr-2"
+                    (onClick)="openMenu($event, trip, menu)" [ariaLabel]="'trip.actions.menu' | translate"/>
         </div>
-      }
-    </div>
-  }
+  </ng-template>
+
+  <p-menu #menu [model]="menuItems" [popup]="true" appendTo="body"/>
 
   <div class="fab sm:hidden">
     <p-button icon="pi pi-plus" [rounded]="true" (onClick)="showCreate = true" [ariaLabel]="'trip.list.new' | translate"/>

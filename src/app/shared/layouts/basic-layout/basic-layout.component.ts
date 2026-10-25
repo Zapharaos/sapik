@@ -1,6 +1,6 @@
 import {Component, inject, input} from '@angular/core';
 import {Location} from '@angular/common';
-import {RouterLink} from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
 import {MenuModule} from 'primeng/menu';
 import {MenuItem} from 'primeng/api';
@@ -19,8 +19,11 @@ export class BasicLayoutComponent {
   readonly title = input('');
   /** Shows a back button instead of the logo. */
   readonly back = input<string | null>(null);
+  /** Makes the back button go to its route rather than to the previous page. */
+  readonly backToRoute = input(false);
 
   private readonly location = inject(Location);
+  private readonly router = inject(Router);
   private readonly localeService = inject(LocaleService);
   private readonly translate = inject(TranslateService);
 
@@ -31,6 +34,10 @@ export class BasicLayoutComponent {
   }));
 
   goBack(fallback: string) {
+    if (this.backToRoute()) {
+      this.router.navigateByUrl(fallback);
+      return;
+    }
     // Prefer the browser history so scroll positions are kept; fall back to the
     // given route when the page was opened directly.
     if (window.history.length > 1) {

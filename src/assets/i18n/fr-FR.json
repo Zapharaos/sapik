@@ -37,7 +37,9 @@
       "empty-title": "Aucun voyage pour l'instant",
       "empty-text": "Créez un voyage, ajoutez vos compagnons de route, et Sapik fait les comptes, même en plusieurs devises.",
       "expense-count": "{{count}} dépense(s)",
-      "error": "Impossible de charger les voyages"
+      "error": "Impossible de charger les voyages",
+      "archived": "Voyages archivés ({{count}})",
+      "all-archived": "Tous vos voyages sont archivés."
     },
     "form": {
       "create-title": "Nouveau voyage",
@@ -78,6 +80,18 @@
       "who": "Qui êtes-vous ?",
       "is": "Je suis {{name}}",
       "none": "Je ne suis pas dans la liste"
+    },
+    "actions": {
+      "menu": "Actions du voyage",
+      "archive": "Archiver",
+      "restore": "Désarchiver",
+      "duplicate": "Dupliquer",
+      "archived": "Voyage archivé",
+      "restored": "Voyage désarchivé",
+      "duplicated": "Voyage dupliqué : même groupe, sans les dépenses",
+      "copy-name": "{{name}} (copie)",
+      "archived-tag": "Archivé",
+      "error": "Action impossible sur le voyage"
     }
   },
   "expense": {

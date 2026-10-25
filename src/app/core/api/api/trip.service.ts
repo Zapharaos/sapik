@@ -31,6 +31,16 @@ export class TripService {
     return this.http.put<Trip>(this.url(`/${tripId}`), input);
   }
 
+  /** Archives a trip, or makes it active again. */
+  archiveTrip(tripId: string, archived: boolean): Observable<Trip> {
+    return this.http.post<Trip>(this.url(`/${tripId}/archive`), {archived});
+  }
+
+  /** Copies a trip's settings, participants and categories into a new trip, without expenses. */
+  duplicateTrip(tripId: string, name: string): Observable<Trip> {
+    return this.http.post<Trip>(this.url(`/${tripId}/duplicate`), {name});
+  }
+
   deleteTrip(tripId: string): Observable<void> {
     return this.http.delete<void>(this.url(`/${tripId}`));
   }

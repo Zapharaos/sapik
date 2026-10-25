@@ -122,3 +122,9 @@ body {
     font-size: 1.4rem;
   }
 }
+
+/* Destructive entries of popup menus (appended to the body) */
+.menu-danger .p-menu-item-label,
+.menu-danger .p-menu-item-icon {
+  color: var(--negative-color);
+}

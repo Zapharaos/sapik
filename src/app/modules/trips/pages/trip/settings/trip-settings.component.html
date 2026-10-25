@@ -14,6 +14,14 @@
     <p-button [label]="'messages.edit' | translate" icon="pi pi-pencil" [outlined]="true" size="small" (onClick)="showEdit = true"/>
   </div>
 
+  <div class="grid grid-cols-2 gap-2 mb-6 -mt-3">
+    <p-button [label]="(trip.archivedAt ? 'trip.actions.restore' : 'trip.actions.archive') | translate"
+              [icon]="trip.archivedAt ? 'pi pi-replay' : 'pi pi-inbox'" severity="secondary" [outlined]="true"
+              styleClass="w-full" (onClick)="toggleArchive()"/>
+    <p-button [label]="'trip.actions.duplicate' | translate" icon="pi pi-copy" severity="secondary" [outlined]="true"
+              styleClass="w-full" (onClick)="duplicate()"/>
+  </div>
+
   <!-- Participants -->
   <h3 class="section-title px-1 mb-2">{{ 'settings.participants.title' | translate }}</h3>
   <div class="card mb-6">

@@ -37,7 +37,9 @@
       "empty-title": "No trip yet",
       "empty-text": "Create a trip, add your travel mates, and Sapik keeps the accounts, even across currencies.",
       "expense-count": "{{count}} expense(s)",
-      "error": "Could not load the trips"
+      "error": "Could not load the trips",
+      "archived": "Archived trips ({{count}})",
+      "all-archived": "All your trips are archived."
     },
     "form": {
       "create-title": "New trip",
@@ -78,6 +80,18 @@
       "who": "Who are you?",
       "is": "I am {{name}}",
       "none": "I am not in the list"
+    },
+    "actions": {
+      "menu": "Trip actions",
+      "archive": "Archive",
+      "restore": "Unarchive",
+      "duplicate": "Duplicate",
+      "archived": "Trip archived",
+      "restored": "Trip unarchived",
+      "duplicated": "Trip duplicated: same group, no expenses",
+      "copy-name": "{{name}} (copy)",
+      "archived-tag": "Archived",
+      "error": "Could not update the trip"
     }
   },
   "expense": {
