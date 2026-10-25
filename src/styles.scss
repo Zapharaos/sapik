@@ -1,0 +1,124 @@
+@use "assets/styles/buttons";
+
+@layer tailwind-base, primeng, tailwind-utilities;
+
+@layer tailwind-base {
+  @tailwind base;
+}
+
+@layer tailwind-utilities {
+  @tailwind components;
+  @tailwind utilities;
+}
+
+@import "primeicons/primeicons.css";
+
+/* Nunito Sans Font from Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&display=swap');
+
+:root {
+  --ground-background: #0c0a09;
+  --card-background: #1c1917;
+  --card-hover-background: #292524;
+  --card-border-color: #292524;
+
+  --text-secondary-color: var(--p-surface-400);
+  --text-secondary-hover-color: var(--p-surface-200);
+
+  --text-primary-color: var(--p-primary-color);
+
+  --positive-color: #4ade80;
+  --negative-color: #f87171;
+
+  --header-height: 60px;
+}
+
+.text-light {
+  color: var(--text-secondary-color);
+}
+
+.text-positive {
+  color: var(--positive-color);
+}
+
+.text-negative {
+  color: var(--negative-color);
+}
+
+html {
+  font-size: 14px;
+  overflow-y: hidden;
+}
+
+body {
+  font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background-color: var(--ground-background);
+  color: var(--p-text-color);
+  padding: 0;
+  margin: 0;
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  width: 100%;
+}
+
+/* Cards used across pages */
+.card {
+  background: var(--card-background);
+  border: 1px solid var(--card-border-color);
+  border-radius: 14px;
+}
+
+.card-clickable {
+  cursor: pointer;
+  transition: background .15s, transform .15s;
+
+  &:hover {
+    background: var(--card-hover-background);
+  }
+
+  &:active {
+    transform: scale(.995);
+  }
+}
+
+/* Section titles */
+.section-title {
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-secondary-color);
+}
+
+/* Tabular figures keep amounts aligned */
+.amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Full width form controls */
+.w-full-control .p-inputnumber,
+.w-full-control .p-select,
+.w-full-control .p-datepicker,
+.w-full-control .p-inputtext {
+  width: 100%;
+}
+
+/* Floating action button, above the mobile safe area */
+.fab {
+  position: fixed;
+  right: 1.25rem;
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  z-index: 20;
+}
+
+.fab .p-button {
+  width: 3.75rem;
+  height: 3.75rem;
+  box-shadow: 0 10px 25px -5px color-mix(in srgb, var(--p-primary-color), transparent 50%);
+
+  .p-button-icon {
+    font-size: 1.4rem;
+  }
+}

@@ -1,0 +1,52 @@
+.summary {
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--p-primary-color), transparent 78%), transparent 60%),
+    var(--card-background);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: .25rem;
+  padding: .25rem;
+  border-radius: 999px;
+  background: var(--card-background);
+  border: 1px solid var(--card-border-color);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  padding: .55rem .5rem;
+  border-radius: 999px;
+  color: var(--text-secondary-color);
+  font-weight: 700;
+  font-size: .9rem;
+  text-decoration: none;
+  transition: background .15s, color .15s;
+
+  &:hover {
+    color: var(--text-secondary-hover-color);
+  }
+
+  &.tab-active {
+    background: var(--p-primary-color);
+    color: var(--p-primary-contrast-color);
+  }
+
+  .pi {
+    font-size: .85rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .tab span {
+    display: none;
+  }
+
+  .tab .pi {
+    font-size: 1.05rem;
+  }
+}

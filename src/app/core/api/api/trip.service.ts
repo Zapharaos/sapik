@@ -1,0 +1,65 @@
+import {inject, Injectable} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
+import {Observable} from 'rxjs';
+import {BASE_PATH} from '../variables';
+import {Balances, Category, CategoryInput, Participant, ParticipantInput, Trip, TripInput} from '../model/models';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class TripService {
+  private readonly http = inject(HttpClient);
+  private readonly basePath = inject(BASE_PATH);
+
+  private url(path = ''): string {
+    return `${this.basePath}/api/v1/trips${path}`;
+  }
+
+  listTrips(): Observable<Trip[]> {
+    return this.http.get<Trip[]>(this.url());
+  }
+
+  getTrip(tripId: string): Observable<Trip> {
+    return this.http.get<Trip>(this.url(`/${tripId}`));
+  }
+
+  createTrip(input: TripInput): Observable<Trip> {
+    return this.http.post<Trip>(this.url(), input);
+  }
+
+  updateTrip(tripId: string, input: TripInput): Observable<Trip> {
+    return this.http.put<Trip>(this.url(`/${tripId}`), input);
+  }
+
+  deleteTrip(tripId: string): Observable<void> {
+    return this.http.delete<void>(this.url(`/${tripId}`));
+  }
+
+  getBalances(tripId: string): Observable<Balances> {
+    return this.http.get<Balances>(this.url(`/${tripId}/balances`));
+  }
+
+  addParticipant(tripId: string, input: ParticipantInput): Observable<Participant> {
+    return this.http.post<Participant>(this.url(`/${tripId}/participants`), input);
+  }
+
+  updateParticipant(tripId: string, participantId: string, input: ParticipantInput): Observable<Participant> {
+    return this.http.put<Participant>(this.url(`/${tripId}/participants/${participantId}`), input);
+  }
+
+  deleteParticipant(tripId: string, participantId: string): Observable<void> {
+    return this.http.delete<void>(this.url(`/${tripId}/participants/${participantId}`));
+  }
+
+  addCategory(tripId: string, input: CategoryInput): Observable<Category> {
+    return this.http.post<Category>(this.url(`/${tripId}/categories`), input);
+  }
+
+  updateCategory(tripId: string, categoryId: string, input: CategoryInput): Observable<Category> {
+    return this.http.put<Category>(this.url(`/${tripId}/categories/${categoryId}`), input);
+  }
+
+  deleteCategory(tripId: string, categoryId: string): Observable<void> {
+    return this.http.delete<void>(this.url(`/${tripId}/categories/${categoryId}`));
+  }
+}

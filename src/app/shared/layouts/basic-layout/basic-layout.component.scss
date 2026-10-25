@@ -1,0 +1,31 @@
+// Header
+header {
+  background-color: color-mix(in srgb, var(--ground-background), transparent 12%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--card-border-color);
+  padding-top: env(safe-area-inset-top);
+}
+
+header > div > div {
+  height: var(--header-height);
+}
+
+header .logo {
+  border-radius: 9px;
+}
+
+.text-inherit {
+  color: inherit;
+}
+
+.tagline {
+  margin-left: .25rem;
+  color: var(--text-secondary-color);
+  font-size: .85rem;
+  font-style: italic;
+}
+
+::ng-deep header .p-button {
+  border-color: transparent;
+}

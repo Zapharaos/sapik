@@ -1,0 +1,539 @@
+import {Component, computed, DestroyRef, effect, inject, input, LOCALE_ID, OnDestroy, signal} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {FormsModule} from '@angular/forms';
+import {Router} from '@angular/router';
+import {debounceTime, forkJoin, Observable, of, Subject, switchMap, catchError, map} from 'rxjs';
+import {ButtonModule} from 'primeng/button';
+import {InputTextModule} from 'primeng/inputtext';
+import {InputNumberModule} from 'primeng/inputnumber';
+import {TextareaModule} from 'primeng/textarea';
+import {DatePickerModule} from 'primeng/datepicker';
+import {SelectModule} from 'primeng/select';
+import {SelectButtonModule} from 'primeng/selectbutton';
+import {CheckboxModule} from 'primeng/checkbox';
+import {TooltipModule} from 'primeng/tooltip';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {Expense, ExpenseImage, ExpenseInput, ExpenseService, ExpenseType, Rate, ShareInput, SplitMode, Trip} from '@core/api';
+import {currencyDecimals} from '@core/config/currencies.config';
+import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
+import {CurrencySelectComponent} from '@shared/components/currency-select/currency-select.component';
+import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
+import {MoneyPipe} from '@shared/pipes/money.pipe';
+import {NotificationUtilsService} from '@shared/services/notification-utils.service';
+import {deviceOffsetMinutes, joinDate, OFFSETS, offsetLabel, splitDate} from '@shared/utils/date';
+import {formatRate, previewSplit, roundMoney} from '@shared/utils/money';
+import {TripContextService} from '../../services/trip-context.service';
+
+interface PendingImage {
+  file: File;
+  url: string;
+}
+
+const LAST_CURRENCY_KEY = 'sapik.lastCurrency.';
+const LAST_PAYER_KEY = 'sapik.lastPayer.';
+
+@Component({
+  selector: 'app-expense-form',
+  standalone: true,
+  imports: [
+    FormsModule, ButtonModule, InputTextModule, InputNumberModule, TextareaModule, DatePickerModule, SelectModule,
+    SelectButtonModule, CheckboxModule, TooltipModule, TranslateModule,
+    BasicLayoutComponent, CurrencySelectComponent, ParticipantAvatarComponent, MoneyPipe,
+  ],
+  templateUrl: './expense-form.component.html',
+  styleUrl: './expense-form.component.scss',
+})
+export class ExpenseFormComponent implements OnDestroy {
+  /** Route parameters, bound by the router. */
+  readonly tripId = input.required<string>();
+  readonly expenseId = input<string | undefined>(undefined);
+
+  protected readonly context = inject(TripContextService);
+  private readonly expenseService = inject(ExpenseService);
+  private readonly notify = inject(NotificationUtilsService);
+  private readonly translate = inject(TranslateService);
+  private readonly router = inject(Router);
+  protected readonly locale = inject(LOCALE_ID);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly trip = this.context.trip;
+  protected ready = false;
+  protected saving = false;
+  private initializedFor: string | null = null;
+
+  // ── Form state ───────────────────────────────────────────────────────────
+
+  protected type: ExpenseType = 'expense';
+  protected title = '';
+  protected notes = '';
+  protected wall = new Date();
+  protected offset = deviceOffsetMinutes();
+  protected paidBy = '';
+  protected transferTo = '';
+
+  protected currency = '';
+  protected altCurrency = '';
+  protected amount: number | null = null;
+  protected altAmount: number | null = null;
+  /** Whether each amount was typed (true) or converted from the other (false). */
+  protected amountManual = false;
+  protected altManual = false;
+
+  protected splitMode: SplitMode = 'equal';
+  protected shareValues: Record<string, number> = {};
+  protected categoryIds = new Set<string>();
+
+  protected images: ExpenseImage[] = [];
+  protected removedImages = new Set<string>();
+  protected pending: PendingImage[] = [];
+
+  // ── Exchange rate ────────────────────────────────────────────────────────
+
+  protected rate: Rate | null = null;
+  protected rateLoading = false;
+  protected rateError = false;
+  private readonly rateRequests = new Subject<{from: string, to: string, at: string}>();
+
+  protected readonly typeOptions = [
+    {value: 'expense', label: 'expense.form.type-expense', icon: 'pi pi-shopping-bag'},
+    {value: 'transfer', label: 'expense.form.type-transfer', icon: 'pi pi-arrow-right-arrow-left'},
+  ];
+  protected readonly splitOptions = [
+    {value: 'equal', label: 'expense.split.equal'},
+    {value: 'shares', label: 'expense.split.shares'},
+    {value: 'percent', label: 'expense.split.percent'},
+    {value: 'amounts', label: 'expense.split.amounts'},
+  ];
+  protected readonly offsetOptions = OFFSETS.map(o => ({value: o, label: offsetLabel(o)}));
+
+  protected readonly isEdit = computed(() => !!this.expenseId());
+
+  constructor() {
+    this.rateRequests.pipe(
+      debounceTime(250),
+      switchMap(req => {
+        this.rateLoading = true;
+        this.rateError = false;
+        return this.expenseService.getRate(req.from, req.to, req.at).pipe(
+          map(rate => ({rate, req})),
+          catchError(() => of({rate: null, req})),
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(({rate, req}) => {
+      // Ignore answers for a pair the form no longer shows.
+      if (req.from !== this.currency || req.to !== this.altCurrency) return;
+      this.rateLoading = false;
+      this.rate = rate;
+      this.rateError = !rate;
+      this.recompute();
+    });
+
+    effect(() => {
+      const tripId = this.tripId();
+      const expenseId = this.expenseId();
+      this.context.load(tripId).subscribe({
+        next: () => this.init(expenseId),
+        error: err => {
+          this.notify.showToastErrorWithTranslate('trip.load-error', err);
+          this.router.navigate(['/']);
+        },
+      });
+    });
+  }
+
+  ngOnDestroy() {
+    this.pending.forEach(p => URL.revokeObjectURL(p.url));
+  }
+
+  // ── Initialization ───────────────────────────────────────────────────────
+
+  private init(expenseId: string | undefined) {
+    const trip = this.trip();
+    if (!trip) return;
+    const key = `${trip.id}/${expenseId ?? 'new'}`;
+    if (this.initializedFor === key) return;
+    this.initializedFor = key;
+
+    if (expenseId) {
+      const existing = this.context.expenses().find(e => e.id === expenseId);
+      if (existing) {
+        this.fromExpense(existing, trip);
+      } else {
+        this.expenseService.getExpense(trip.id, expenseId).subscribe({
+          next: e => this.fromExpense(e, trip),
+          error: err => {
+            this.notify.showToastErrorWithTranslate('expense.form.load-error', err);
+            this.router.navigate(['/trips', trip.id]);
+          },
+        });
+        return;
+      }
+    } else {
+      this.fromDefaults(trip);
+    }
+  }
+
+  private fromDefaults(trip: Trip) {
+    const lastCurrency = this.read(LAST_CURRENCY_KEY + trip.id);
+    const lastPayer = this.read(LAST_PAYER_KEY + trip.id);
+
+    this.currency = lastCurrency || trip.currency;
+    this.altCurrency = this.defaultAlt(trip, this.currency);
+    this.paidBy = trip.participants.some(p => p.id === lastPayer) ? lastPayer! : (trip.participants[0]?.id ?? '');
+    this.shareValues = Object.fromEntries(trip.participants.map(p => [p.id, 1]));
+    this.wall = new Date();
+    this.wall.setSeconds(0, 0);
+    this.offset = deviceOffsetMinutes();
+    this.ready = true;
+    this.requestRate();
+  }
+
+  private fromExpense(e: Expense, trip: Trip) {
+    this.type = e.type;
+    this.title = e.title;
+    this.notes = e.notes;
+    const {wall, offset} = splitDate(e.date);
+    this.wall = wall;
+    this.offset = offset;
+    this.paidBy = e.paidBy;
+    this.currency = e.currency;
+    this.altCurrency = e.altCurrency;
+    this.amount = e.amount;
+    this.altAmount = e.altCurrency ? e.altAmount : null;
+    this.amountManual = true;
+    this.altManual = e.rateSource === 'manual';
+    this.splitMode = e.splitMode;
+    this.shareValues = Object.fromEntries(trip.participants.map(p => [p.id, 0]));
+    e.shares.forEach(s => this.shareValues[s.participantId] = s.value);
+    if (e.type === 'transfer') this.transferTo = e.shares[0]?.participantId ?? '';
+    this.categoryIds = new Set(e.categoryIds);
+    this.images = [...e.images];
+    this.rate = e.altCurrency && e.rateSource !== 'manual'
+      ? {base: e.currency, quote: e.altCurrency, rate: e.rate, source: e.rateSource, date: e.rateDate}
+      : null;
+    this.ready = true;
+  }
+
+  private read(key: string): string | null {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  private write(key: string, value: string) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Remembering defaults is a convenience only.
+    }
+  }
+
+  /** Second currency of an expense: the trip currency, or the trip's second one when paying in the trip currency. */
+  private defaultAlt(trip: Trip, currency: string): string {
+    const alt = currency !== trip.currency ? trip.currency : trip.altCurrency;
+    return alt === currency ? '' : alt;
+  }
+
+  // ── Amounts and rate ─────────────────────────────────────────────────────
+
+  get dateValue(): string {
+    return joinDate(this.wall, this.offset);
+  }
+
+  onCurrencyChange(currency: string) {
+    const trip = this.trip();
+    if (!trip || !currency) return;
+    this.currency = currency;
+    this.altCurrency = this.defaultAlt(trip, currency);
+    if (this.amount !== null) this.amount = roundMoney(this.amount, currency);
+    this.onPairChange();
+  }
+
+  onAltCurrencyChange(alt: string) {
+    this.altCurrency = alt === this.currency ? '' : alt;
+    this.onPairChange();
+  }
+
+  /** A currency changed: typed amounts in the old pair no longer derive a rate. */
+  private onPairChange() {
+    if (this.amountManual && this.altManual) this.altManual = false;
+    if (!this.amountManual && !this.altManual) this.amount = null;
+    this.rate = null;
+    this.requestRate();
+    this.recompute();
+  }
+
+  onDateChange() {
+    // A manual rate stays as typed; otherwise the rate of the new moment applies.
+    if (!(this.amountManual && this.altManual)) this.requestRate();
+  }
+
+  onAmountInput(value: number | null) {
+    this.amount = value;
+    this.amountManual = value !== null;
+    if (!this.altManual) this.recompute();
+  }
+
+  onAltInput(value: number | null) {
+    this.altAmount = value;
+    this.altManual = value !== null;
+    if (!this.amountManual) this.recompute();
+  }
+
+  /** Goes back to converting the second amount from the first one. */
+  resetAlt() {
+    this.altManual = false;
+    this.amountManual = this.amount !== null;
+    this.requestRate();
+    this.recompute();
+  }
+
+  /** Goes back to converting the first amount from the second one. */
+  resetAmount() {
+    this.amountManual = false;
+    this.requestRate();
+    this.recompute();
+  }
+
+  private requestRate() {
+    if (!this.altCurrency || !this.currency) {
+      this.rate = null;
+      return;
+    }
+    this.rateRequests.next({from: this.currency, to: this.altCurrency, at: this.dateValue});
+  }
+
+  /** Fills the converted amount from the typed one. */
+  private recompute() {
+    if (!this.altCurrency) {
+      this.altAmount = null;
+      return;
+    }
+    const rate = this.rate?.rate;
+    if (this.amountManual && !this.altManual) {
+      this.altAmount = rate && this.amount !== null ? roundMoney(this.amount * rate, this.altCurrency) : null;
+    } else if (this.altManual && !this.amountManual) {
+      this.amount = rate && this.altAmount !== null ? roundMoney(this.altAmount / rate, this.currency) : null;
+    }
+  }
+
+  /** Rate shown under the amounts: derived from both typed amounts, or the fetched one. */
+  get shownRate(): number | null {
+    if (this.amountManual && this.altManual) {
+      return this.amount && this.altAmount ? this.altAmount / this.amount : null;
+    }
+    return this.rate?.rate ?? null;
+  }
+
+  get rateLabel(): string {
+    if (this.amountManual && this.altManual) return this.translate.instant('expense.rate.derived');
+    const r = this.rate;
+    if (!r) return '';
+    switch (r.source) {
+      case 'live':
+        return this.translate.instant('expense.rate.live');
+      case 'hourly':
+        return this.translate.instant('expense.rate.hourly', {hour: r.date.slice(11, 13)});
+      case 'daily':
+        return this.translate.instant('expense.rate.daily', {date: r.date.split('-').reverse().join('/')});
+      default:
+        return '';
+    }
+  }
+
+  formatRate(rate: number): string {
+    return formatRate(rate, this.locale);
+  }
+
+  decimals(currency: string): number {
+    return currencyDecimals(currency);
+  }
+
+  // ── Split ────────────────────────────────────────────────────────────────
+
+  get total(): number {
+    return this.amount ?? 0;
+  }
+
+  get shares(): ShareInput[] {
+    if (this.type === 'transfer') {
+      return this.transferTo ? [{participantId: this.transferTo, value: 1}] : [];
+    }
+    return (this.trip()?.participants ?? []).map(p => ({participantId: p.id, value: this.shareValues[p.id] ?? 0}));
+  }
+
+  get preview() {
+    return previewSplit(this.type === 'transfer' ? 'equal' : this.splitMode, this.total, this.currency, this.shares);
+  }
+
+  /** Remaining percent or amount to assign, for the percent and amounts modes. */
+  get remaining(): number | null {
+    const p = this.preview;
+    if (this.splitMode === 'percent') return Math.round((100 - p.sum) * 100) / 100;
+    if (this.splitMode === 'amounts') return roundMoney(this.total - p.sum, this.currency);
+    return null;
+  }
+
+  onSplitModeChange(mode: SplitMode) {
+    const participants = this.trip()?.participants ?? [];
+    const selected = participants.filter(p => (this.shareValues[p.id] ?? 0) > 0);
+    const ids = (selected.length ? selected : participants).map(p => p.id);
+    const values: Record<string, number> = Object.fromEntries(participants.map(p => [p.id, 0]));
+
+    switch (mode) {
+      case 'equal':
+      case 'shares':
+        ids.forEach(id => values[id] = 1);
+        break;
+      case 'percent': {
+        const each = Math.floor(10000 / ids.length) / 100;
+        ids.forEach((id, i) => values[id] = i === 0 ? Math.round((100 - each * (ids.length - 1)) * 100) / 100 : each);
+        break;
+      }
+      case 'amounts': {
+        const owed = previewSplit('equal', this.total, this.currency, ids.map(id => ({participantId: id, value: 1}))).owed;
+        ids.forEach(id => values[id] = owed.get(id) ?? 0);
+        break;
+      }
+    }
+    this.splitMode = mode;
+    this.shareValues = values;
+  }
+
+  toggleParticipant(id: string) {
+    this.shareValues = {...this.shareValues, [id]: (this.shareValues[id] ?? 0) > 0 ? 0 : 1};
+  }
+
+  selectAll(select: boolean) {
+    const participants = this.trip()?.participants ?? [];
+    this.shareValues = Object.fromEntries(participants.map(p => [p.id, select ? 1 : 0]));
+  }
+
+  /** In percent/amounts mode, gives what is left to a participant. */
+  fillRemaining(id: string) {
+    const remaining = this.remaining;
+    if (remaining === null) return;
+    this.shareValues = {...this.shareValues, [id]: Math.max(0, roundMoney((this.shareValues[id] ?? 0) + remaining, this.currency))};
+  }
+
+  // ── Categories & images ──────────────────────────────────────────────────
+
+  toggleCategory(id: string) {
+    const next = new Set(this.categoryIds);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    this.categoryIds = next;
+  }
+
+  onFiles(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    this.pending = [...this.pending, ...files.map(file => ({file, url: URL.createObjectURL(file)}))];
+    input.value = '';
+  }
+
+  removePending(p: PendingImage) {
+    URL.revokeObjectURL(p.url);
+    this.pending = this.pending.filter(x => x !== p);
+  }
+
+  toggleRemoveImage(img: ExpenseImage) {
+    const next = new Set(this.removedImages);
+    if (next.has(img.id)) next.delete(img.id); else next.add(img.id);
+    this.removedImages = next;
+  }
+
+  imageUrl(img: ExpenseImage): string {
+    return this.expenseService.imageUrl(img.id);
+  }
+
+  // ── Save ─────────────────────────────────────────────────────────────────
+
+  get canSave(): boolean {
+    const hasAmount = (this.amount ?? 0) > 0 || (this.altAmount ?? 0) > 0;
+    const hasTitle = !!this.title.trim() || this.categoryIds.size > 0 || this.type === 'transfer';
+    if (this.type === 'transfer' && (!this.transferTo || this.transferTo === this.paidBy)) return false;
+    return !this.saving && hasTitle && !!this.paidBy && !!this.currency && hasAmount && this.preview.valid;
+  }
+
+  private buildInput(): ExpenseInput {
+    const trip = this.trip()!;
+    let title = this.title.trim();
+    if (!title && this.type === 'transfer') {
+      const from = this.context.participant(this.paidBy)?.name;
+      const to = this.context.participant(this.transferTo)?.name;
+      title = this.translate.instant('balance.settle-expense-title', {from, to});
+    }
+    if (!title) {
+      title = trip.categories.find(c => this.categoryIds.has(c.id))?.name ?? '';
+    }
+
+    return {
+      type: this.type,
+      title,
+      notes: this.notes.trim(),
+      date: this.dateValue,
+      paidBy: this.paidBy,
+      currency: this.currency,
+      amount: this.amountManual || !this.altManual ? this.amount : null,
+      altCurrency: this.altCurrency,
+      altAmount: this.altManual ? this.altAmount : null,
+      splitMode: this.type === 'transfer' ? 'equal' : this.splitMode,
+      shares: this.shares.filter(s => s.value > 0),
+      categoryIds: this.type === 'transfer' ? [] : trip.categories.filter(c => this.categoryIds.has(c.id)).map(c => c.id),
+    };
+  }
+
+  save() {
+    const trip = this.trip();
+    if (!trip || !this.canSave) return;
+    this.saving = true;
+
+    const input = this.buildInput();
+    const id = this.expenseId();
+    const request = id ? this.expenseService.updateExpense(trip.id, id, input) : this.expenseService.createExpense(trip.id, input);
+
+    request.pipe(
+      switchMap(saved => {
+        const steps: Observable<unknown>[] = [...this.removedImages].map(imageId => this.expenseService.deleteImage(imageId));
+        if (this.pending.length) {
+          steps.push(this.expenseService.uploadImages(trip.id, saved.id, this.pending.map(p => p.file)));
+        }
+        const done$: Observable<unknown> = steps.length ? forkJoin(steps) : of(null);
+        return done$.pipe(map(() => saved));
+      }),
+      switchMap(saved => this.context.refresh().pipe(map(() => saved))),
+    ).subscribe({
+      next: saved => {
+        this.saving = false;
+        this.write(LAST_CURRENCY_KEY + trip.id, saved.currency);
+        this.write(LAST_PAYER_KEY + trip.id, saved.paidBy);
+        this.notify.showToastSuccessWithTranslate(id ? 'expense.form.updated' : 'expense.form.created');
+        this.router.navigate(['/trips', trip.id, 'expenses'], {replaceUrl: true});
+      },
+      error: err => {
+        this.saving = false;
+        this.notify.showToastErrorWithTranslate(err?.status === 502 ? 'expense.form.rate-error' : 'expense.form.error', err, 6000);
+      },
+    });
+  }
+
+  delete() {
+    const trip = this.trip();
+    const id = this.expenseId();
+    if (!trip || !id) return;
+    this.notify.showDeleteConfirmation(() => {
+      this.expenseService.deleteExpense(trip.id, id).pipe(
+        switchMap(() => this.context.refresh()),
+      ).subscribe({
+        next: () => {
+          this.notify.showToastSuccessWithTranslate('expense.form.deleted');
+          this.router.navigate(['/trips', trip.id, 'expenses'], {replaceUrl: true});
+        },
+        error: err => this.notify.showToastErrorWithTranslate('expense.form.error', err),
+      });
+    });
+  }
+}

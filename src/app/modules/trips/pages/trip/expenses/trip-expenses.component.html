@@ -1,0 +1,59 @@
+@if (context.trip(); as trip) {
+
+  @if (context.expenses().length) {
+    <!-- Search & filters -->
+    <div class="flex flex-col gap-3 mb-4">
+      <p-iconfield styleClass="w-full">
+        <p-inputicon styleClass="pi pi-search"/>
+        <input pInputText type="search" class="w-full" [ngModel]="search()" (ngModelChange)="search.set($event)"
+               [placeholder]="'expense.list.search' | translate"/>
+      </p-iconfield>
+
+      <div class="chips">
+        @for (c of trip.categories; track c.id) {
+          <button type="button" class="chip" [class.chip-active]="categoryFilter() === c.id"
+                  [style.--chip-color]="c.color" (click)="toggleCategory(c.id)">
+            <span>{{ c.icon }}</span>{{ c.name }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @for (group of groups(); track group.day) {
+      <section class="mb-5">
+        <div class="flex items-baseline justify-between px-1 mb-2">
+          <h3 class="section-title">{{ group.date | date:'EEEE d MMMM y' }}</h3>
+          @if (group.total) {
+            <span class="amount text-light text-sm">{{ group.total | money:trip.currency }}</span>
+          }
+        </div>
+        <div class="card overflow-hidden">
+          @for (e of group.expenses; track e.id) {
+            <app-expense-row [expense]="e" [trip]="trip" (click)="open(e)" (keydown.enter)="open(e)"/>
+          }
+        </div>
+      </section>
+    } @empty {
+      <p class="text-light text-center py-10">{{ 'expense.list.no-match' | translate }}</p>
+    }
+  } @else {
+    <!-- Empty state -->
+    <div class="card empty flex flex-col items-center text-center gap-3 px-6 py-12">
+      <span class="text-6xl">🧾</span>
+      <h3 class="text-xl font-bold">{{ 'expense.list.empty-title' | translate }}</h3>
+      @if (trip.participants.length) {
+        <p class="text-light max-w-sm">{{ 'expense.list.empty-text' | translate }}</p>
+        <p-button [label]="'expense.list.add' | translate" icon="pi pi-plus" routerLink="../expenses/new" class="mt-2"/>
+      } @else {
+        <p class="text-light max-w-sm">{{ 'expense.list.no-participant' | translate }}</p>
+        <p-button [label]="'expense.list.add-participants' | translate" icon="pi pi-users" routerLink="../settings" class="mt-2"/>
+      }
+    </div>
+  }
+
+  @if (trip.participants.length) {
+    <div class="fab">
+      <p-button icon="pi pi-plus" [rounded]="true" routerLink="../expenses/new" [ariaLabel]="'expense.list.add' | translate"/>
+    </div>
+  }
+}

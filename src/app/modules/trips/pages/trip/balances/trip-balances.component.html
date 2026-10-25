@@ -1,0 +1,64 @@
+@if (context.trip(); as trip) {
+  @if (context.balances(); as b) {
+
+    <!-- Balances -->
+    <h3 class="section-title px-1 mb-2">{{ 'balance.title' | translate }}</h3>
+    <div class="card p-2 mb-6">
+      @for (balance of b.balances; track balance.participantId) {
+        @let p = context.participant(balance.participantId);
+        <div class="balance-row">
+          <app-participant-avatar [participant]="p" [size]="36"/>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="font-bold truncate">{{ p?.name }}</span>
+              <span class="amount font-extrabold" [class.text-positive]="balance.balance > 0" [class.text-negative]="balance.balance < 0">
+                {{ balance.balance | money:b.currency:true }}
+              </span>
+            </div>
+            <div class="bar-track">
+              <div class="bar" [class.bar-positive]="balance.balance >= 0" [class.bar-negative]="balance.balance < 0"
+                   [style.width.%]="barWidth(balance.balance)"></div>
+            </div>
+            <div class="text-light text-xs mt-1 flex justify-between gap-2">
+              <span>{{ 'balance.paid' | translate }} {{ balance.paid | money:b.currency }}</span>
+              <span>{{ 'balance.owed' | translate }} {{ balance.owed | money:b.currency }}</span>
+            </div>
+          </div>
+        </div>
+      } @empty {
+        <p class="text-light text-center py-6">{{ 'balance.no-participant' | translate }}</p>
+      }
+    </div>
+
+    <!-- Settlements -->
+    <h3 class="section-title px-1 mb-2">{{ 'balance.settlements' | translate }}</h3>
+    @if (b.settlements.length) {
+      <div class="flex flex-col gap-2">
+        @for (s of b.settlements; track s.from + s.to) {
+          @let from = context.participant(s.from);
+          @let to = context.participant(s.to);
+          <div class="card p-4 flex items-center gap-3">
+            <app-participant-avatar [participant]="from" [size]="34"/>
+            <div class="flex-1 min-w-0">
+              <div class="truncate">
+                <b>{{ from?.name }}</b><span class="text-light"> {{ 'balance.owes' | translate }} </span><b>{{ to?.name }}</b>
+              </div>
+              <div class="amount text-xl font-extrabold">{{ s.amount | money:b.currency }}</div>
+              @if (toAlt(s.amount); as alt) {
+                <div class="amount text-light text-sm">≈ {{ alt | money:trip.altCurrency }}</div>
+              }
+            </div>
+            <app-participant-avatar [participant]="to" [size]="34" class="hidden sm:inline-flex"/>
+            <p-button [label]="'balance.settle' | translate" icon="pi pi-check" size="small" [outlined]="true"
+                      [loading]="settling === s" (onClick)="settle(s)"/>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="card p-6 text-center">
+        <div class="text-4xl mb-2">🎉</div>
+        <p class="font-bold">{{ 'balance.all-settled' | translate }}</p>
+      </div>
+    }
+  }
+}

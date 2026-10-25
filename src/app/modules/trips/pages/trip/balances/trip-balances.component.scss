@@ -1,0 +1,32 @@
+.balance-row {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  padding: .75rem;
+
+  & + & {
+    border-top: 1px solid var(--card-border-color);
+  }
+}
+
+.bar-track {
+  height: 6px;
+  margin-top: .4rem;
+  border-radius: 999px;
+  background: var(--card-hover-background);
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  border-radius: 999px;
+  transition: width .3s ease;
+}
+
+.bar-positive {
+  background: var(--positive-color);
+}
+
+.bar-negative {
+  background: var(--negative-color);
+}

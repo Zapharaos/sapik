@@ -1,0 +1,61 @@
+.stack {
+  display: flex;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.stack-part {
+  min-width: 3px;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .45rem 0;
+}
+
+.bar-track {
+  height: 6px;
+  margin-top: .35rem;
+  border-radius: 999px;
+  background: var(--card-hover-background);
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.days {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 120px;
+  overflow-x: auto;
+}
+
+.day {
+  flex: 1 0 18px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+
+.day-bar {
+  width: 100%;
+  max-width: 28px;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--p-primary-color);
+}
+
+.day-label {
+  font-size: .7rem;
+  color: var(--text-secondary-color);
+}

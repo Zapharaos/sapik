@@ -1,0 +1,90 @@
+import {Component, computed, effect, inject, input, LOCALE_ID} from '@angular/core';
+import {DatePipe} from '@angular/common';
+import {Router, RouterLink} from '@angular/router';
+import {ButtonModule} from 'primeng/button';
+import {ImageModule} from 'primeng/image';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {Category, Expense, ExpenseService} from '@core/api';
+import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
+import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
+import {MoneyPipe} from '@shared/pipes/money.pipe';
+import {NotificationUtilsService} from '@shared/services/notification-utils.service';
+import {offsetLabel, splitDate} from '@shared/utils/date';
+import {formatRate} from '@shared/utils/money';
+import {TripContextService} from '../../services/trip-context.service';
+
+@Component({
+  selector: 'app-expense-detail',
+  standalone: true,
+  imports: [DatePipe, RouterLink, ButtonModule, ImageModule, TranslateModule, BasicLayoutComponent, ParticipantAvatarComponent, MoneyPipe],
+  templateUrl: './expense-detail.component.html',
+  styleUrl: './expense-detail.component.scss',
+})
+export class ExpenseDetailComponent {
+  /** Route parameters, bound by the router. */
+  readonly tripId = input.required<string>();
+  readonly expenseId = input.required<string>();
+
+  protected readonly context = inject(TripContextService);
+  private readonly expenseService = inject(ExpenseService);
+  private readonly notify = inject(NotificationUtilsService);
+  private readonly translate = inject(TranslateService);
+  private readonly router = inject(Router);
+  private readonly locale = inject(LOCALE_ID);
+
+  protected readonly expense = computed<Expense | undefined>(() =>
+    this.context.expenses().find(e => e.id === this.expenseId()));
+
+  protected readonly categories = computed<Category[]>(() =>
+    (this.expense()?.categoryIds ?? []).map(id => this.context.category(id)).filter((c): c is Category => !!c));
+
+  /** Wall-clock time of the expense, as a local Date for the date pipe, and its offset. */
+  protected readonly when = computed(() => {
+    const e = this.expense();
+    if (!e) return null;
+    const {wall, offset} = splitDate(e.date);
+    return {wall, zone: offsetLabel(offset)};
+  });
+
+  constructor() {
+    effect(() => {
+      this.context.load(this.tripId()).subscribe({
+        next: () => {
+          if (!this.expense()) {
+            this.notify.showToastErrorWithTranslate('expense.form.load-error');
+            this.router.navigate(['/trips', this.tripId()]);
+          }
+        },
+        error: err => {
+          this.notify.showToastErrorWithTranslate('trip.load-error', err);
+          this.router.navigate(['/']);
+        },
+      });
+    });
+  }
+
+  imageUrl(id: string): string {
+    return this.expenseService.imageUrl(id);
+  }
+
+  formatRate(rate: number): string {
+    return formatRate(rate, this.locale);
+  }
+
+  get rateLabel(): string {
+    const e = this.expense();
+    if (!e) return '';
+    switch (e.rateSource) {
+      case 'manual':
+        return this.translate.instant('expense.rate.derived');
+      case 'live':
+        return this.translate.instant('expense.rate.live-at', {date: e.rateDate.slice(0, 10).split('-').reverse().join('/'), hour: e.rateDate.slice(11, 13)});
+      case 'hourly':
+        return this.translate.instant('expense.rate.hourly', {hour: e.rateDate.slice(11, 13)});
+      case 'daily':
+        return this.translate.instant('expense.rate.daily', {date: e.rateDate.split('-').reverse().join('/')});
+      default:
+        return '';
+    }
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "app": {
+    "title": "Sapik",
+    "tagline": "les comptes qui piquent (un peu)"
+  },
+  "layout": {
+    "back": "Retour",
+    "language": "Langue"
+  },
+  "shared": {
+    "not-found": {
+      "message": "Cette page s'est perdue en voyage",
+      "button": "Retour à l'accueil"
+    }
+  },
+  "messages": {
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "yes": "Oui",
+    "no": "Non"
+  },
+  "modal": {
+    "delete": {
+      "title": "Supprimer",
+      "message": "Cette action est définitive. Continuer ?",
+      "confirm": "Supprimer",
+      "cancel": "Annuler"
+    }
+  },
+  "trip": {
+    "list": {
+      "title": "Mes voyages",
+      "subtitle": "Qui a payé quoi, et combien ça pique.",
+      "new": "Nouveau voyage",
+      "empty-title": "Aucun voyage pour l'instant",
+      "empty-text": "Créez un voyage, ajoutez vos compagnons de route, et Sapik fait les comptes, même en plusieurs devises.",
+      "expense-count": "{{count}} dépense(s)",
+      "error": "Impossible de charger les voyages"
+    },
+    "form": {
+      "create-title": "Nouveau voyage",
+      "edit-title": "Modifier le voyage",
+      "emoji": "Icône",
+      "name": "Nom",
+      "name-placeholder": "Japon 2026, Week-end à Lisbonne…",
+      "currency": "Devise principale",
+      "currency-hint": "Celle des équilibres",
+      "alt-currency": "Deuxième devise",
+      "alt-currency-hint": "Affichée à côté des montants",
+      "none": "Aucune",
+      "dates": "Dates",
+      "optional": "Facultatif",
+      "description": "Description",
+      "participants": "Participants",
+      "participant-placeholder": "Prénom",
+      "participants-hint": "Vous pourrez en ajouter plus tard.",
+      "add": "Ajouter",
+      "remove": "Retirer",
+      "create": "Créer le voyage",
+      "created": "Voyage créé, bon voyage !",
+      "updated": "Voyage mis à jour",
+      "error": "Impossible d'enregistrer le voyage"
+    },
+    "total": "Total dépensé",
+    "participant-count": "{{count}} participant(s)",
+    "load-error": "Impossible de charger le voyage",
+    "tabs": {
+      "expenses": "Dépenses",
+      "balances": "Équilibres",
+      "stats": "Stats",
+      "settings": "Réglages"
+    }
+  },
+  "expense": {
+    "list": {
+      "search": "Rechercher une dépense, une personne, une catégorie…",
+      "no-match": "Aucune dépense ne correspond.",
+      "empty-title": "Pas encore de dépense",
+      "empty-text": "Le premier café, le premier taxi… tout commence ici.",
+      "add": "Ajouter une dépense",
+      "no-participant": "Ajoutez d'abord les participants du voyage.",
+      "add-participants": "Ajouter des participants"
+    },
+    "row": {
+      "paid-by": "Payé par {{name}}",
+      "transfer": "{{from}} → {{to}}"
+    },
+    "form": {
+      "new-title": "Nouvelle dépense",
+      "edit-title": "Modifier la dépense",
+      "type-expense": "Dépense",
+      "type-transfer": "Remboursement",
+      "title-placeholder": "Ramen, taxi, musée…",
+      "title-transfer-placeholder": "Remboursement (facultatif)",
+      "no-alt": "Pas de 2ᵉ devise",
+      "timezone-hint": "Fuseau horaire de l'heure indiquée, utilisé pour trouver le taux de change",
+      "paid-by": "Payé par",
+      "from": "De",
+      "to": "À",
+      "split": "Répartition",
+      "categories": "Catégories",
+      "pictures": "Photos",
+      "add-picture": "Ajouter",
+      "notes": "Notes",
+      "add": "Ajouter la dépense",
+      "created": "Dépense ajoutée",
+      "updated": "Dépense mise à jour",
+      "deleted": "Dépense supprimée",
+      "load-error": "Dépense introuvable",
+      "error": "Impossible d'enregistrer la dépense",
+      "rate-error": "Taux de change introuvable pour cette date : saisissez les deux montants pour fixer le taux vous-même"
+    },
+    "rate": {
+      "live": "taux en direct",
+      "live-at": "taux en direct du {{date}} à {{hour}}h UTC",
+      "hourly": "taux de {{hour}}h UTC",
+      "daily": "taux de référence du {{date}}",
+      "derived": "taux déduit de vos montants",
+      "manual": "Montant saisi à la main",
+      "converted": "Calculé depuis le 2ᵉ montant",
+      "loading": "Recherche du taux…",
+      "error": "Taux indisponible, saisissez les deux montants",
+      "auto": "Taux auto",
+      "hint": "Saisissez un montant, l'autre est converti. Saisissez les deux pour fixer le taux."
+    },
+    "split": {
+      "equal": "Égal",
+      "shares": "Parts",
+      "percent": "%",
+      "amounts": "Montants",
+      "all": "Tous",
+      "none": "Aucun",
+      "remaining-percent": "Reste {{value}} % à répartir",
+      "remaining-amount": "Reste {{value}} à répartir",
+      "fill-hint": "touchez un nom pour lui attribuer le reste"
+    },
+    "detail": {
+      "shares": "Pour"
+    }
+  },
+  "balance": {
+    "title": "Équilibres",
+    "paid": "A payé",
+    "owed": "Sa part",
+    "no-participant": "Aucun participant",
+    "settlements": "Remboursements suggérés",
+    "owes": "doit à",
+    "settle": "Remboursé",
+    "all-settled": "Tout le monde est quitte !",
+    "settle-title": "Enregistrer le remboursement",
+    "settle-confirm": "{{from}} a remboursé {{amount}} à {{to}} ?",
+    "settle-expense-title": "Remboursement {{from}} → {{to}}",
+    "settled": "Remboursement enregistré",
+    "settle-error": "Impossible d'enregistrer le remboursement"
+  },
+  "stats": {
+    "total": "Total",
+    "per-day": "Par jour",
+    "per-person": "Par personne",
+    "by-category": "Par catégorie",
+    "by-day": "Par jour",
+    "by-consumer": "Part de chacun",
+    "by-payer": "Payé par chacun",
+    "uncategorized": "Sans catégorie",
+    "empty": "Ajoutez des dépenses pour voir les stats."
+  },
+  "settings": {
+    "trip": {
+      "title": "Voyage",
+      "currencies": "Devises",
+      "delete": "Supprimer le voyage",
+      "delete-hint": "Dépenses et photos comprises.",
+      "delete-confirm": "Supprimer « {{name}} » avec toutes ses dépenses et photos ?",
+      "deleted": "Voyage supprimé",
+      "error": "Impossible de supprimer le voyage"
+    },
+    "participants": {
+      "title": "Participants",
+      "add-placeholder": "Ajouter un participant",
+      "error": "Impossible d'enregistrer le participant",
+      "in-use": "Ce participant a des dépenses : supprimez-les ou réattribuez-les d'abord.",
+      "delete-confirm": "Retirer {{name}} du voyage ?"
+    },
+    "categories": {
+      "title": "Catégories",
+      "add-placeholder": "Nouvelle catégorie",
+      "error": "Impossible d'enregistrer la catégorie",
+      "delete-confirm": "Supprimer la catégorie « {{name}} » ? Les dépenses sont conservées."
+    }
+  },
+  "primeng": {
+    "dayNames": ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
+    "dayNamesShort": ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"],
+    "dayNamesMin": ["D", "L", "M", "M", "J", "V", "S"],
+    "monthNames": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+    "monthNamesShort": ["janv", "févr", "mars", "avr", "mai", "juin", "juil", "août", "sept", "oct", "nov", "déc"],
+    "firstDayOfWeek": 1,
+    "today": "Aujourd'hui",
+    "clear": "Effacer",
+    "weekHeader": "Sem",
+    "dateFormat": "dd/mm/yy",
+    "accept": "Oui",
+    "reject": "Non",
+    "choose": "Choisir",
+    "upload": "Envoyer",
+    "cancel": "Annuler",
+    "emptyMessage": "Aucun résultat",
+    "emptyFilterMessage": "Aucun résultat",
+    "searchMessage": "{0} résultats disponibles",
+    "selectionMessage": "{0} éléments sélectionnés"
+  }
+}

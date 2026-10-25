@@ -1,0 +1,52 @@
+import {Component, computed, effect, inject, input} from '@angular/core';
+import {Router, RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
+import {SkeletonModule} from 'primeng/skeleton';
+import {TranslateModule} from '@ngx-translate/core';
+import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
+import {MoneyPipe} from '@shared/pipes/money.pipe';
+import {NotificationUtilsService} from '@shared/services/notification-utils.service';
+import {totalIn} from '@shared/utils/expense';
+import {TripContextService} from '../../services/trip-context.service';
+
+@Component({
+  selector: 'app-trip',
+  standalone: true,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, SkeletonModule, TranslateModule, BasicLayoutComponent, MoneyPipe],
+  templateUrl: './trip.component.html',
+  styleUrl: './trip.component.scss',
+})
+export class TripComponent {
+  /** Route parameter, bound by the router. */
+  readonly tripId = input.required<string>();
+
+  protected readonly context = inject(TripContextService);
+  private readonly router = inject(Router);
+  private readonly notify = inject(NotificationUtilsService);
+
+  protected readonly trip = this.context.trip;
+
+  protected readonly altTotal = computed(() => {
+    const t = this.trip();
+    if (!t?.altCurrency) return null;
+    return totalIn(this.context.expenses(), t.altCurrency, t);
+  });
+
+  protected readonly tabs = [
+    {path: 'expenses', icon: 'pi pi-list', label: 'trip.tabs.expenses'},
+    {path: 'balances', icon: 'pi pi-arrow-right-arrow-left', label: 'trip.tabs.balances'},
+    {path: 'stats', icon: 'pi pi-chart-pie', label: 'trip.tabs.stats'},
+    {path: 'settings', icon: 'pi pi-cog', label: 'trip.tabs.settings'},
+  ];
+
+  constructor() {
+    effect(() => {
+      const id = this.tripId();
+      this.context.load(id).subscribe({
+        error: err => {
+          this.notify.showToastErrorWithTranslate('trip.load-error', err);
+          this.router.navigate(['/']);
+        }
+      });
+    });
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "app": {
+    "title": "Sapik",
+    "tagline": "travel money, minus the sting"
+  },
+  "layout": {
+    "back": "Back",
+    "language": "Language"
+  },
+  "shared": {
+    "not-found": {
+      "message": "This page got lost on the road",
+      "button": "Back to home"
+    }
+  },
+  "messages": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "edit": "Edit",
+    "delete": "Delete",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "modal": {
+    "delete": {
+      "title": "Delete",
+      "message": "This cannot be undone. Continue?",
+      "confirm": "Delete",
+      "cancel": "Cancel"
+    }
+  },
+  "trip": {
+    "list": {
+      "title": "My trips",
+      "subtitle": "Who paid what, and how much it stings.",
+      "new": "New trip",
+      "empty-title": "No trip yet",
+      "empty-text": "Create a trip, add your travel mates, and Sapik keeps the accounts, even across currencies.",
+      "expense-count": "{{count}} expense(s)",
+      "error": "Could not load the trips"
+    },
+    "form": {
+      "create-title": "New trip",
+      "edit-title": "Edit trip",
+      "emoji": "Icon",
+      "name": "Name",
+      "name-placeholder": "Japan 2026, Weekend in Lisbon…",
+      "currency": "Main currency",
+      "currency-hint": "Used for balances",
+      "alt-currency": "Second currency",
+      "alt-currency-hint": "Shown next to amounts",
+      "none": "None",
+      "dates": "Dates",
+      "optional": "Optional",
+      "description": "Description",
+      "participants": "Participants",
+      "participant-placeholder": "Name",
+      "participants-hint": "You can add more later.",
+      "add": "Add",
+      "remove": "Remove",
+      "create": "Create trip",
+      "created": "Trip created, have a good one!",
+      "updated": "Trip updated",
+      "error": "Could not save the trip"
+    },
+    "total": "Total spent",
+    "participant-count": "{{count}} participant(s)",
+    "load-error": "Could not load the trip",
+    "tabs": {
+      "expenses": "Expenses",
+      "balances": "Balances",
+      "stats": "Stats",
+      "settings": "Settings"
+    }
+  },
+  "expense": {
+    "list": {
+      "search": "Search an expense, a person, a category…",
+      "no-match": "No expense matches.",
+      "empty-title": "No expense yet",
+      "empty-text": "The first coffee, the first cab… it all starts here.",
+      "add": "Add an expense",
+      "no-participant": "Add the participants of the trip first.",
+      "add-participants": "Add participants"
+    },
+    "row": {
+      "paid-by": "Paid by {{name}}",
+      "transfer": "{{from}} → {{to}}"
+    },
+    "form": {
+      "new-title": "New expense",
+      "edit-title": "Edit expense",
+      "type-expense": "Expense",
+      "type-transfer": "Reimbursement",
+      "title-placeholder": "Ramen, cab, museum…",
+      "title-transfer-placeholder": "Reimbursement (optional)",
+      "no-alt": "No second currency",
+      "timezone-hint": "Time zone of the time entered, used to find the exchange rate",
+      "paid-by": "Paid by",
+      "from": "From",
+      "to": "To",
+      "split": "Split",
+      "categories": "Categories",
+      "pictures": "Pictures",
+      "add-picture": "Add",
+      "notes": "Notes",
+      "add": "Add expense",
+      "created": "Expense added",
+      "updated": "Expense updated",
+      "deleted": "Expense deleted",
+      "load-error": "Expense not found",
+      "error": "Could not save the expense",
+      "rate-error": "No exchange rate found for this date: enter both amounts to set the rate yourself"
+    },
+    "rate": {
+      "live": "live rate",
+      "live-at": "live rate of {{date}} at {{hour}}:00 UTC",
+      "hourly": "rate of {{hour}}:00 UTC",
+      "daily": "reference rate of {{date}}",
+      "derived": "rate derived from your amounts",
+      "manual": "Amount typed by hand",
+      "converted": "Converted from the second amount",
+      "loading": "Looking up the rate…",
+      "error": "Rate unavailable, enter both amounts",
+      "auto": "Auto rate",
+      "hint": "Enter one amount and the other is converted. Enter both to set the rate."
+    },
+    "split": {
+      "equal": "Equal",
+      "shares": "Shares",
+      "percent": "%",
+      "amounts": "Amounts",
+      "all": "All",
+      "none": "None",
+      "remaining-percent": "{{value}} % left to assign",
+      "remaining-amount": "{{value}} left to assign",
+      "fill-hint": "tap a name to give them the rest"
+    },
+    "detail": {
+      "shares": "For"
+    }
+  },
+  "balance": {
+    "title": "Balances",
+    "paid": "Paid",
+    "owed": "Share",
+    "no-participant": "No participant",
+    "settlements": "Suggested reimbursements",
+    "owes": "owes",
+    "settle": "Paid back",
+    "all-settled": "Everyone is square!",
+    "settle-title": "Record the reimbursement",
+    "settle-confirm": "Did {{from}} pay back {{amount}} to {{to}}?",
+    "settle-expense-title": "Reimbursement {{from}} → {{to}}",
+    "settled": "Reimbursement recorded",
+    "settle-error": "Could not record the reimbursement"
+  },
+  "stats": {
+    "total": "Total",
+    "per-day": "Per day",
+    "per-person": "Per person",
+    "by-category": "By category",
+    "by-day": "By day",
+    "by-consumer": "Each one's share",
+    "by-payer": "Paid by each",
+    "uncategorized": "Uncategorized",
+    "empty": "Add expenses to see the stats."
+  },
+  "settings": {
+    "trip": {
+      "title": "Trip",
+      "currencies": "Currencies",
+      "delete": "Delete the trip",
+      "delete-hint": "Including expenses and pictures.",
+      "delete-confirm": "Delete \"{{name}}\" with all its expenses and pictures?",
+      "deleted": "Trip deleted",
+      "error": "Could not delete the trip"
+    },
+    "participants": {
+      "title": "Participants",
+      "add-placeholder": "Add a participant",
+      "error": "Could not save the participant",
+      "in-use": "This participant has expenses: delete or reassign them first.",
+      "delete-confirm": "Remove {{name}} from the trip?"
+    },
+    "categories": {
+      "title": "Categories",
+      "add-placeholder": "New category",
+      "error": "Could not save the category",
+      "delete-confirm": "Delete the \"{{name}}\" category? Expenses are kept."
+    }
+  },
+  "primeng": {
+    "firstDayOfWeek": 1,
+    "today": "Today",
+    "clear": "Clear",
+    "accept": "Yes",
+    "reject": "No",
+    "emptyMessage": "No results found",
+    "emptyFilterMessage": "No results found"
+  }
+}

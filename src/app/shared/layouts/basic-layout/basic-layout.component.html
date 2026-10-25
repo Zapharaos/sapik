@@ -1,0 +1,37 @@
+<div class="flex flex-col h-dvh overflow-y-auto" id="scroll-container">
+  <!-- Header -->
+  <header class="sticky top-0 z-10">
+    <div class="container mx-auto max-w-3xl px-4">
+      <div class="flex justify-between items-center gap-3">
+
+        <!-- Left side -->
+        @if (back(); as fallback) {
+          <div class="flex items-center gap-1 min-w-0">
+            <p-button icon="pi pi-arrow-left" [text]="true" [rounded]="true" severity="contrast"
+                      [ariaLabel]="'layout.back' | translate" (onClick)="goBack(fallback)"/>
+            <h1 class="text-lg font-bold truncate">{{ title() }}</h1>
+          </div>
+        } @else {
+          <a routerLink="/" class="flex items-center gap-2 no-underline text-inherit">
+            <img src="favicon.svg" alt="Sapik" width="34" height="34" class="logo"/>
+            <h1 class="text-2xl font-extrabold tracking-tight">{{ "app.title" | translate }}</h1>
+            <span class="tagline hidden sm:inline">{{ "app.tagline" | translate }}</span>
+          </a>
+        }
+
+        <!-- Right side -->
+        <div class="flex items-center gap-1 shrink-0">
+          <ng-content select="[header-actions]"></ng-content>
+          <p-button icon="pi pi-language" [text]="true" [rounded]="true" severity="contrast"
+                    [ariaLabel]="languageLabel" (onClick)="menu.toggle($event)"/>
+          <p-menu #menu [model]="languages" [popup]="true" appendTo="body"/>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 container mx-auto max-w-3xl px-4 pt-4 pb-28">
+    <ng-content></ng-content>
+  </main>
+</div>

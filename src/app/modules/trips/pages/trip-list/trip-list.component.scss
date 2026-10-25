@@ -1,0 +1,19 @@
+.trip-emoji {
+  width: 3.5rem;
+  height: 3.5rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--p-primary-color), transparent 85%);
+}
+
+.avatars app-participant-avatar + app-participant-avatar {
+  margin-left: -6px;
+}
+
+.empty {
+  border-style: dashed;
+}

@@ -1,0 +1,168 @@
+/**
+ * Models of the Sapik API (sapik-backend).
+ */
+
+export interface Participant {
+  id: string;
+  tripId: string;
+  name: string;
+  color: string;
+  position: number;
+}
+
+export interface Category {
+  id: string;
+  tripId: string;
+  name: string;
+  icon: string;
+  color: string;
+  position: number;
+}
+
+export interface Trip {
+  id: string;
+  name: string;
+  description: string;
+  emoji: string;
+  /** Base currency in which balances are settled. */
+  currency: string;
+  /** Second currency shown next to every amount ('' when none). */
+  altCurrency: string;
+  startDate: string;
+  endDate: string;
+  participants: Participant[];
+  categories: Category[];
+  createdAt: string;
+  updatedAt: string;
+  expenseCount: number;
+  total: number;
+}
+
+export interface TripInput {
+  name: string;
+  description: string;
+  emoji: string;
+  currency: string;
+  altCurrency: string;
+  startDate: string;
+  endDate: string;
+  /** Names of the first participants, only read on creation. */
+  participants?: string[];
+}
+
+export interface ParticipantInput {
+  name: string;
+  color?: string;
+  position?: number;
+}
+
+export interface CategoryInput {
+  name: string;
+  icon: string;
+  color: string;
+  position?: number;
+}
+
+export type ExpenseType = 'expense' | 'transfer';
+export type SplitMode = 'equal' | 'shares' | 'percent' | 'amounts';
+export type RateSource = '' | 'identity' | 'live' | 'hourly' | 'daily' | 'manual';
+
+export interface Share {
+  participantId: string;
+  /** Value entered for the split mode (1, parts, percent or amount). */
+  value: number;
+  /** Resulting amount, in the expense currency. */
+  owed: number;
+}
+
+export interface ExpenseImage {
+  id: string;
+  expenseId: string;
+  filename: string;
+  contentType: string;
+  size: number;
+  createdAt: string;
+}
+
+export interface Expense {
+  id: string;
+  tripId: string;
+  type: ExpenseType;
+  title: string;
+  notes: string;
+  /** RFC 3339 date-time, keeping the offset it was entered with. */
+  date: string;
+  paidBy: string;
+  currency: string;
+  amount: number;
+  altCurrency: string;
+  altAmount: number;
+  /** Value of 1 currency in altCurrency. */
+  rate: number;
+  rateSource: RateSource;
+  rateDate: string;
+  /** Amount in the trip currency. */
+  baseAmount: number;
+  baseRate: number;
+  splitMode: SplitMode;
+  shares: Share[];
+  categoryIds: string[];
+  images: ExpenseImage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShareInput {
+  participantId: string;
+  value: number;
+}
+
+export interface ExpenseInput {
+  type: ExpenseType;
+  title: string;
+  notes: string;
+  date: string;
+  paidBy: string;
+  currency: string;
+  /** Send amount and/or altAmount: with both the rate is derived, with one the other is converted. */
+  amount: number | null;
+  altCurrency: string;
+  altAmount: number | null;
+  splitMode: SplitMode;
+  shares: ShareInput[];
+  categoryIds: string[];
+}
+
+export interface Balance {
+  participantId: string;
+  paid: number;
+  owed: number;
+  /** Positive when the participant must receive money. */
+  balance: number;
+}
+
+export interface Settlement {
+  from: string;
+  to: string;
+  amount: number;
+}
+
+export interface Balances {
+  currency: string;
+  balances: Balance[];
+  settlements: Settlement[];
+}
+
+export interface Rate {
+  base: string;
+  quote: string;
+  rate: number;
+  source: RateSource;
+  /** Day ('2026-10-25') or UTC hour ('2026-10-25T14') of the rate. */
+  date: string;
+}
+
+export interface ErrorResponse {
+  title: string;
+  message: string;
+}
