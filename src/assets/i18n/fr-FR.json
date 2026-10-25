@@ -229,6 +229,12 @@
       "add-placeholder": "Nouvelle catégorie",
       "error": "Impossible d'enregistrer la catégorie",
       "delete-confirm": "Supprimer la catégorie « {{name}} » ? Les dépenses sont conservées."
+    },
+    "export": {
+      "title": "Exporter",
+      "hint": "Excel : dépenses (montants dans les deux devises, part de chacun), équilibres et remboursements. CSV : la liste des dépenses. Vos dépenses perso sont incluses, celles des autres non.",
+      "xlsx": "Excel",
+      "csv": "CSV"
     }
   },
   "primeng": {

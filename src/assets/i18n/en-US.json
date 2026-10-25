@@ -229,6 +229,12 @@
       "add-placeholder": "New category",
       "error": "Could not save the category",
       "delete-confirm": "Delete the \"{{name}}\" category? Expenses are kept."
+    },
+    "export": {
+      "title": "Export",
+      "hint": "Excel: expenses (amounts in both currencies, each one's share), balances and reimbursements. CSV: the list of expenses. Your personal expenses are included, others' are not.",
+      "xlsx": "Excel",
+      "csv": "CSV"
     }
   },
   "primeng": {

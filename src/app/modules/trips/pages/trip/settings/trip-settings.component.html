@@ -94,6 +94,16 @@
     </form>
   </div>
 
+  <!-- Export -->
+  <h3 class="section-title px-1 mb-2">{{ 'settings.export.title' | translate }}</h3>
+  <div class="card p-4 mb-6">
+    <p class="text-light text-sm mb-3">{{ 'settings.export.hint' | translate }}</p>
+    <div class="grid grid-cols-2 gap-2">
+      <p-button [label]="'settings.export.xlsx' | translate" icon="pi pi-file-excel" [outlined]="true" styleClass="w-full" (onClick)="export('xlsx')"/>
+      <p-button [label]="'settings.export.csv' | translate" icon="pi pi-file" [outlined]="true" severity="secondary" styleClass="w-full" (onClick)="export('csv')"/>
+    </div>
+  </div>
+
   <!-- Danger zone -->
   <div class="card danger p-4 flex items-center justify-between gap-3">
     <div>

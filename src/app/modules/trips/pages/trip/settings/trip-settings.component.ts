@@ -10,6 +10,7 @@ import {NotificationUtilsService} from '@shared/services/notification-utils.serv
 import {TripContextService} from '../../../services/trip-context.service';
 import {TripFormDialogComponent} from '../../../components/trip-form-dialog/trip-form-dialog.component';
 import {TripActionsService} from '../../../services/trip-actions.service';
+import {LocaleService} from '@core/services/locale.service';
 
 const COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#ec4899', '#64748b'];
 
@@ -27,6 +28,7 @@ export class TripSettingsComponent {
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
   private readonly actions = inject(TripActionsService);
+  private readonly locale = inject(LocaleService);
 
   protected readonly colors = COLORS;
   protected showEdit = false;
@@ -134,6 +136,18 @@ export class TripSettingsComponent {
   }
 
   // ── Trip ─────────────────────────────────────────────────────────────────
+
+  /** Downloads the trip as an Excel workbook or a CSV file. */
+  export(format: 'xlsx' | 'csv') {
+    const trip = this.context.trip();
+    if (!trip) return;
+    const link = document.createElement('a');
+    link.href = this.tripService.exportUrl(trip.id, format, this.locale.getCurrentLocaleConfig().language, this.context.me());
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
 
   toggleArchive() {
     const trip = this.context.trip();

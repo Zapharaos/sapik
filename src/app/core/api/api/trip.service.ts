@@ -41,6 +41,16 @@ export class TripService {
     return this.http.post<Trip>(this.url(`/${tripId}/duplicate`), {name});
   }
 
+  /**
+   * URL of the export file of a trip (Excel workbook or CSV of the expenses).
+   * Personal expenses are only included for the viewer.
+   */
+  exportUrl(tripId: string, format: 'xlsx' | 'csv', lang: string, viewer?: string | null): string {
+    const params = new URLSearchParams({format, lang});
+    if (viewer) params.set('viewer', viewer);
+    return this.url(`/${tripId}/export?${params}`);
+  }
+
   deleteTrip(tripId: string): Observable<void> {
     return this.http.delete<void>(this.url(`/${tripId}`));
   }
