@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/Zapharaos/sapik-backend/internal/brand"
 	"github.com/Zapharaos/sapik-backend/internal/expense"
 	"github.com/Zapharaos/sapik-backend/internal/handlers/render"
 	"github.com/Zapharaos/sapik-backend/internal/rates"
@@ -23,6 +24,7 @@ type Handler struct {
 	trips      *trip.Repository
 	expenses   *expense.Repository
 	rates      *rates.Service
+	brands     *brand.Service
 	uploadsDir string
 	maxUpload  int64
 }
@@ -42,11 +44,17 @@ func NewHandler(db *sql.DB) (*Handler, error) {
 		maxUploadMB = 15
 	}
 
+	brands, err := brand.NewService(db, uploadsDir)
+	if err != nil {
+		return nil, err
+	}
+
 	return &Handler{
 		db:         db,
 		trips:      trip.NewRepository(db),
 		expenses:   expense.NewRepository(db),
 		rates:      rates.NewService(db),
+		brands:     brands,
 		uploadsDir: uploadsDir,
 		maxUpload:  maxUploadMB << 20,
 	}, nil
@@ -64,9 +72,9 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, out any) bool {
 // renderRepoError maps repository errors to HTTP responses.
 func renderRepoError(w http.ResponseWriter, r *http.Request, err error, message string) {
 	switch {
-	case errors.Is(err, trip.ErrNotFound), errors.Is(err, expense.ErrNotFound):
+	case errors.Is(err, trip.ErrNotFound), errors.Is(err, expense.ErrNotFound), errors.Is(err, brand.ErrNotFound):
 		render.NotFound(w, r, err)
-	case errors.Is(err, trip.ErrInUse):
+	case errors.Is(err, trip.ErrInUse), errors.Is(err, brand.ErrBuiltin):
 		render.Conflict(w, r, err)
 	default:
 		render.Error(w, r, err, message)

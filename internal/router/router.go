@@ -60,6 +60,11 @@ func New(handler *handlers.Handler) *Router {
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Get("/rates", router.handler.GetRate)
 
+		r.Get("/brands", router.handler.ListBrands)
+		r.Post("/brands", router.handler.CreateBrand)
+		r.Get("/brands/{brandKey}/logo", router.handler.GetBrandLogo)
+		r.Delete("/brands/{brandKey}", router.handler.DeleteBrand)
+
 		r.Route("/trips", func(r chi.Router) {
 			r.Get("/", router.handler.ListTrips)
 			r.Post("/", router.handler.CreateTrip)

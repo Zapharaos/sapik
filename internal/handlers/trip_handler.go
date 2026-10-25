@@ -157,6 +157,7 @@ func inputFromExpense(e expense.Expense) expense.Input {
 		Type:          e.Type,
 		Title:         e.Title,
 		Notes:         e.Notes,
+		Brand:         e.Brand,
 		Date:          e.Date,
 		PaidBy:        e.PaidBy,
 		PaymentMethod: e.PaymentMethod,

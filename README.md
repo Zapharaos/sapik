@@ -15,6 +15,7 @@
   - type both amounts and the exchange rate is derived from them (`manual`)
   - type one amount and the other one is converted at the rate of the expense date and time
 - **Balances** and the minimal set of reimbursements to settle them
+- **Brands**: ~115 built-in merchants (Airbnb, 7-Eleven, GS25, Grab...) whose logo is fetched from free icon services (Google, DuckDuckGo) on first use and cached, plus custom brands with an uploaded logo
 
 ## 💱 Exchange rates
 
@@ -76,6 +77,9 @@ Everything lives in [`config/config.yaml`](config/config.yaml) and can be overri
 | GET/PUT/DELETE | `/api/v1/trips/{tripID}/expenses/{expenseID}`   | Read, update, delete an expense     |
 | POST   | `/api/v1/trips/{tripID}/expenses/{expenseID}/images`    | Upload pictures (multipart `files`) |
 | GET/DELETE | `/api/v1/images/{imageID}`                          | Download, delete a picture          |
+| GET/POST | `/api/v1/brands`                                      | List brands, add a custom one (multipart `name`, `aliases`, `logo`) |
+| GET    | `/api/v1/brands/{key}/logo`                             | Brand logo (fetched once, then cached) |
+| DELETE | `/api/v1/brands/{key}`                                  | Delete a custom brand               |
 
 Handlers carry swag annotations, so `swag init` can generate an OpenAPI document.
 

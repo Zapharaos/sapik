@@ -65,6 +65,8 @@ type Expense struct {
 	Type   Type      `json:"type"`
 	Title  string    `json:"title"`
 	Notes  string    `json:"notes"`
+	// Brand is the key of the merchant (built-in like "airbnb", or custom), shown with its logo.
+	Brand string `json:"brand"`
 	// Date keeps the offset it was entered with, so the local time of the
 	// expense stays what it was on the spot. It is a date alone
 	// ("2006-01-02") when the time of the expense is unknown.
@@ -129,9 +131,11 @@ type ShareInput struct {
 // At least one of Amount and AltAmount is required. With both, the rate is
 // derived from them; with one, the other is converted at the rate of the date.
 type Input struct {
-	Type          Type          `json:"type"`
-	Title         string        `json:"title"`
-	Notes         string        `json:"notes"`
+	Type  Type   `json:"type"`
+	Title string `json:"title"`
+	Notes string `json:"notes"`
+	// Brand is the key of the merchant (built-in like "airbnb", or custom), shown with its logo.
+	Brand         string        `json:"brand"`
 	Date          string        `json:"date"`
 	PaidBy        uuid.UUID     `json:"paidBy"`
 	PaymentMethod PaymentMethod `json:"paymentMethod"`
@@ -154,6 +158,7 @@ type RateProvider interface {
 func Build(ctx context.Context, in Input, t trip.Trip, rp RateProvider) (Expense, error) {
 	in.Title = strings.TrimSpace(in.Title)
 	in.Notes = strings.TrimSpace(in.Notes)
+	in.Brand = strings.TrimSpace(in.Brand)
 	in.Currency = money.Normalize(in.Currency)
 	in.AltCurrency = money.Normalize(in.AltCurrency)
 	if in.Type == "" {
@@ -216,6 +221,7 @@ func Build(ctx context.Context, in Input, t trip.Trip, rp RateProvider) (Expense
 		Type:          in.Type,
 		Title:         in.Title,
 		Notes:         in.Notes,
+		Brand:         in.Brand,
 		Date:          date,
 		PaidBy:        in.PaidBy,
 		PaymentMethod: in.PaymentMethod,

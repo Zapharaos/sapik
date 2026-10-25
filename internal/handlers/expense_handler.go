@@ -133,6 +133,12 @@ func (h *Handler) saveExpense(w http.ResponseWriter, r *http.Request, tripID, id
 		renderRepoError(w, r, err, "Get trip")
 		return
 	}
+	if b := strings.TrimSpace(in.Brand); b != "" {
+		if _, err := h.brands.Get(r.Context(), b); err != nil {
+			render.BadRequest(w, r, fmt.Errorf("unknown brand %q", b))
+			return
+		}
+	}
 
 	e, err := expense.Build(r.Context(), in, t, h.rates)
 	if errors.Is(err, rates.ErrUnavailable) {

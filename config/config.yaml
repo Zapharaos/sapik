@@ -90,6 +90,23 @@ storage:
   # Default value: 15
   max_upload_size_mb: 15
 
+# Brand logos configuration
+brands:
+  # Directory where the logos of built-in brands are cached once fetched
+  # Default value: "data/brands"
+  cache_dir: "data/brands"
+
+  # Timeout of a single icon request
+  # Expressed as a Golang duration
+  # Default value: "8s"
+  timeout: "8s"
+
+  # Icon services, "%s" being the brand domain. Every source is asked (with and
+  # without "www.") the first time a logo is needed, and the largest icon wins.
+  logo_sources:
+    - "https://www.google.com/s2/favicons?domain=%s&sz=128"
+    - "https://icons.duckduckgo.com/ip3/%s.ico"
+
 # Exchange rates configuration
 rates:
   # Timeout of a single provider request
