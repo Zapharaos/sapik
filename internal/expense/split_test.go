@@ -19,7 +19,7 @@ func sumOwed(shares []Share) float64 {
 	return math.Round(total*100) / 100
 }
 
-func TestComputeSharesEqualRoundsToTotal(t *testing.T) {
+func TestComputeSharesEqualStaysEqual(t *testing.T) {
 	a, b, c := uuid.New(), uuid.New(), uuid.New()
 	shares, err := ComputeShares(SplitEqual, 100, "EUR", []ShareInput{{a, 1}, {b, 1}, {c, 1}})
 	if err != nil {
@@ -28,7 +28,13 @@ func TestComputeSharesEqualRoundsToTotal(t *testing.T) {
 	if got := sumOwed(shares); got != 100 {
 		t.Fatalf("owed sum = %v, want 100", got)
 	}
-	if shares[0].Owed != 33.34 || shares[1].Owed != 33.33 || shares[2].Owed != 33.33 {
+	if shares[0].Owed != shares[1].Owed || shares[1].Owed != shares[2].Owed || shares[0].Owed != 33.333333 {
+		t.Fatalf("an equal split must give equal shares: %+v", shares)
+	}
+
+	// 2.47 for two: 1.235 each, not 1.24 and 1.23.
+	shares, _ = ComputeShares(SplitEqual, 2.47, "EUR", []ShareInput{{a, 1}, {b, 1}})
+	if shares[0].Owed != 1.235 || shares[1].Owed != 1.235 {
 		t.Fatalf("unexpected split %+v", shares)
 	}
 }
@@ -50,7 +56,7 @@ func TestComputeSharesZeroDecimalCurrency(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if shares[0].Owed != 334 || shares[1].Owed != 333 || shares[2].Owed != 333 {
+	if shares[0].Owed != 333.333333 || shares[1].Owed != 333.333333 || shares[2].Owed != 333.333333 {
 		t.Fatalf("unexpected split %+v", shares)
 	}
 }
@@ -289,10 +295,10 @@ func TestBuildWithoutTime(t *testing.T) {
 
 func TestParseDateOnlyUsesNoonOrNow(t *testing.T) {
 	now := time.Date(2026, 10, 25, 18, 40, 0, 0, time.UTC)
-	if _, at, _ := parseDate("2026-10-20", now); !at.Equal(time.Date(2026, 10, 20, 12, 0, 0, 0, time.UTC)) {
+	if _, at, _ := ParseDate("2026-10-20", now); !at.Equal(time.Date(2026, 10, 20, 12, 0, 0, 0, time.UTC)) {
 		t.Fatalf("past day should use noon, got %v", at)
 	}
-	if _, at, _ := parseDate("2026-10-25", now); !at.Equal(now) {
+	if _, at, _ := ParseDate("2026-10-25", now); !at.Equal(now) {
 		t.Fatalf("today should use now, got %v", at)
 	}
 }
@@ -349,5 +355,44 @@ func TestBuildPaymentMethod(t *testing.T) {
 	in.PaymentMethod = "cheque"
 	if _, err := Build(context.Background(), in, tr, fixedRates{}); err == nil {
 		t.Fatal("expected an error for an unknown payment method")
+	}
+}
+
+func TestBalancesOfAnUnevenSplitStayExactToTheCent(t *testing.T) {
+	a, b := uuid.New(), uuid.New()
+	shares, _ := ComputeShares(SplitEqual, 2.47, "EUR", []ShareInput{{a, 1}, {b, 1}})
+	got := ComputeBalances([]uuid.UUID{a, b}, []Expense{{PaidBy: a, Amount: 2.47, BaseAmount: 2.47, Shares: shares}}, "EUR")
+
+	sum := 0.0
+	for _, bal := range got.Balances {
+		sum += bal.Balance
+		if math.Abs(bal.Paid-bal.Owed-bal.Balance) > 1e-9 {
+			t.Fatalf("paid, share and balance disagree: %+v", bal)
+		}
+	}
+	if math.Abs(sum) > 1e-9 {
+		t.Fatalf("balances sum to %v, want 0: %+v", sum, got.Balances)
+	}
+	if len(got.Settlements) != 1 || got.Settlements[0].From != b || got.Settlements[0].To != a {
+		t.Fatalf("expected one payment from b to a: %+v", got.Settlements)
+	}
+	if amount := got.Settlements[0].Amount; amount != 1.23 && amount != 1.24 {
+		t.Fatalf("b owes half of 2.47, got %v", amount)
+	}
+
+	// Three people sharing 10: balances still add up to zero to the cent.
+	c := uuid.New()
+	shares, _ = ComputeShares(SplitEqual, 10, "EUR", []ShareInput{{a, 1}, {b, 1}, {c, 1}})
+	got = ComputeBalances([]uuid.UUID{a, b, c}, []Expense{{PaidBy: a, Amount: 10, BaseAmount: 10, Shares: shares}}, "EUR")
+	sum = 0
+	for _, bal := range got.Balances {
+		sum += bal.Balance
+	}
+	received := 0.0
+	for _, st := range got.Settlements {
+		received += st.Amount
+	}
+	if math.Abs(sum) > 1e-9 || math.Abs(received-got.Balances[0].Balance) > 1e-9 {
+		t.Fatalf("balances %+v and settlements %+v do not match", got.Balances, got.Settlements)
 	}
 }

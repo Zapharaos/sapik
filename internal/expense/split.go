@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"sort"
 
 	"github.com/Zapharaos/sapik-backend/internal/money"
 	"github.com/google/uuid"
@@ -12,8 +11,9 @@ import (
 
 // ComputeShares divides total (in currency) between participants according to the split mode.
 //
-// Owed amounts are rounded to the currency precision and always add up to the
-// total exactly: the leftover units go to the largest rounding remainders.
+// Shares are kept exact (2.47 for two gives 1.235 each): an equal split stays
+// equal. Rounding to the cent happens once, on balances (see ComputeBalances).
+// With the amounts mode, the amounts typed are kept as they are.
 func ComputeShares(mode SplitMode, total float64, currency string, inputs []ShareInput) ([]Share, error) {
 	seen := map[uuid.UUID]bool{}
 	selected := make([]ShareInput, 0, len(inputs))
@@ -44,16 +44,16 @@ func ComputeShares(mode SplitMode, total float64, currency string, inputs []Shar
 		for i := range selected {
 			selected[i].Value = 1
 		}
-		return distribute(selected, float64(len(selected)), total, currency), nil
+		return distribute(selected, float64(len(selected)), total), nil
 
 	case SplitShares:
-		return distribute(selected, sum, total, currency), nil
+		return distribute(selected, sum, total), nil
 
 	case SplitPercent:
 		if math.Abs(sum-100) > 0.01 {
 			return nil, fmt.Errorf("percentages must add up to 100 (got %.2f)", sum)
 		}
-		return distribute(selected, sum, total, currency), nil
+		return distribute(selected, sum, total), nil
 
 	case SplitAmounts:
 		if math.Abs(sum-total) > unit/2 {
@@ -70,42 +70,18 @@ func ComputeShares(mode SplitMode, total float64, currency string, inputs []Shar
 	}
 }
 
-// distribute splits total proportionally to the share values (weights) with the
-// largest remainder method, in units of the currency.
-func distribute(selected []ShareInput, weightSum, total float64, currency string) []Share {
-	unit := money.Unit(currency)
-	totalUnits := int64(math.Round(total / unit))
-
-	type part struct {
-		index     int
-		units     int64
-		remainder float64
-	}
-	parts := make([]part, len(selected))
-	var assigned int64
-	for i, s := range selected {
-		exact := float64(totalUnits) * s.Value / weightSum
-		floor := math.Floor(exact + 1e-9)
-		parts[i] = part{index: i, units: int64(floor), remainder: exact - floor}
-		assigned += int64(floor)
-	}
-
-	order := make([]int, len(parts))
-	for i := range order {
-		order[i] = i
-	}
-	sort.SliceStable(order, func(a, b int) bool { return parts[order[a]].remainder > parts[order[b]].remainder })
-	for k := int64(0); k < totalUnits-assigned; k++ {
-		parts[order[int(k)%len(order)]].units++
-	}
-
+// distribute splits total proportionally to the share values (weights), exactly.
+func distribute(selected []ShareInput, weightSum, total float64) []Share {
 	shares := make([]Share, len(selected))
 	for i, s := range selected {
 		shares[i] = Share{
 			ParticipantID: s.ParticipantID,
 			Value:         s.Value,
-			Owed:          money.Round(float64(parts[i].units)*unit, currency),
+			Owed:          money.RoundTo(total*s.Value/weightSum, sharePrecision),
 		}
 	}
 	return shares
 }
+
+// sharePrecision is the number of decimals kept on exact shares.
+const sharePrecision = 6

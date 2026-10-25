@@ -177,7 +177,7 @@ func Build(ctx context.Context, in Input, t trip.Trip, rp RateProvider) (Expense
 	if !paymentMethods[in.PaymentMethod] {
 		return Expense{}, fmt.Errorf("unknown payment method %q", in.PaymentMethod)
 	}
-	date, at, err := parseDate(in.Date, time.Now())
+	date, at, err := ParseDate(in.Date, time.Now())
 	if err != nil {
 		return Expense{}, err
 	}
@@ -243,10 +243,10 @@ func Build(ctx context.Context, in Input, t trip.Trip, rp RateProvider) (Expense
 	return e, nil
 }
 
-// parseDate accepts an RFC 3339 date-time, or a date alone when the time of
+// ParseDate accepts an RFC 3339 date-time, or a date alone when the time of
 // the expense is unknown. It returns the date as stored and the moment used to
 // look up exchange rates: the date at noon, or now for a date-only expense of today.
-func parseDate(value string, now time.Time) (string, time.Time, error) {
+func ParseDate(value string, now time.Time) (string, time.Time, error) {
 	if at, err := time.Parse(time.RFC3339, value); err == nil {
 		return at.Format(time.RFC3339), at, nil
 	}

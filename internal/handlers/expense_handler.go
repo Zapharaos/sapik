@@ -393,7 +393,7 @@ func (h *Handler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 //	@Produce		json
 //	@Param			from	query		string	true	"Base currency"
 //	@Param			to		query		string	true	"Quote currency"
-//	@Param			at		query		string	false	"RFC 3339 date-time"
+//	@Param			at		query		string	false	"RFC 3339 date-time, or YYYY-MM-DD when the time is unknown"
 //	@Success		200		{object}	rates.Rate
 //	@Failure		502		{object}	render.ErrorResponse
 //	@Router			/api/v1/rates [get]
@@ -406,9 +406,10 @@ func (h *Handler) GetRate(w http.ResponseWriter, r *http.Request) {
 	}
 	at := time.Now()
 	if raw := q.Get("at"); raw != "" {
+		// Same rules as expense dates: a day alone when the time is unknown.
 		var err error
-		if at, err = time.Parse(time.RFC3339, raw); err != nil {
-			render.BadRequest(w, r, errors.New("at must be an RFC 3339 date-time"))
+		if _, at, err = expense.ParseDate(raw, time.Now()); err != nil {
+			render.BadRequest(w, r, err)
 			return
 		}
 	}
