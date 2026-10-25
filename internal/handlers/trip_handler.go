@@ -1,0 +1,390 @@
+package handlers
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+
+	"github.com/Zapharaos/sapik-backend/internal/expense"
+	"github.com/Zapharaos/sapik-backend/internal/handlers/render"
+	"github.com/Zapharaos/sapik-backend/internal/trip"
+	"github.com/google/uuid"
+)
+
+// ListTrips handles GET /api/v1/trips
+//
+//	@Summary	List trips
+//	@Tags		trips
+//	@Produce	json
+//	@Success	200	{array}	trip.Trip
+//	@Router		/api/v1/trips [get]
+func (h *Handler) ListTrips(w http.ResponseWriter, r *http.Request) {
+	trips, err := h.trips.List(r.Context())
+	if err != nil {
+		render.Error(w, r, err, "List trips")
+		return
+	}
+	render.JSON(w, r, trips)
+}
+
+// CreateTrip handles POST /api/v1/trips
+//
+//	@Summary	Create a trip (with its first participants and the default categories)
+//	@Tags		trips
+//	@Accept		json
+//	@Produce	json
+//	@Param		trip	body		trip.Input	true	"Trip"
+//	@Success	201		{object}	trip.Trip
+//	@Failure	400		{object}	render.ErrorResponse
+//	@Router		/api/v1/trips [post]
+func (h *Handler) CreateTrip(w http.ResponseWriter, r *http.Request) {
+	var in trip.Input
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	in.Normalize()
+	if err := in.Validate(); err != nil {
+		render.BadRequest(w, r, err)
+		return
+	}
+	t, err := h.trips.Create(r.Context(), in)
+	if err != nil {
+		render.Error(w, r, err, "Create trip")
+		return
+	}
+	render.Created(w, r, t)
+}
+
+// GetTrip handles GET /api/v1/trips/{tripID}
+//
+//	@Summary	Get a trip
+//	@Tags		trips
+//	@Produce	json
+//	@Param		tripID	path		string	true	"Trip ID"
+//	@Success	200		{object}	trip.Trip
+//	@Failure	404		{object}	render.ErrorResponse
+//	@Router		/api/v1/trips/{tripID} [get]
+func (h *Handler) GetTrip(w http.ResponseWriter, r *http.Request) {
+	id, ok := ParseParamUUID(w, r, "tripID")
+	if !ok {
+		return
+	}
+	t, err := h.trips.Get(r.Context(), id)
+	if err != nil {
+		renderRepoError(w, r, err, "Get trip")
+		return
+	}
+	render.JSON(w, r, t)
+}
+
+// UpdateTrip handles PUT /api/v1/trips/{tripID}
+//
+// Changing the trip currency recomputes the base amount of every expense.
+//
+//	@Summary	Update a trip
+//	@Tags		trips
+//	@Accept		json
+//	@Produce	json
+//	@Param		tripID	path		string		true	"Trip ID"
+//	@Param		trip	body		trip.Input	true	"Trip"
+//	@Success	200		{object}	trip.Trip
+//	@Router		/api/v1/trips/{tripID} [put]
+func (h *Handler) UpdateTrip(w http.ResponseWriter, r *http.Request) {
+	id, ok := ParseParamUUID(w, r, "tripID")
+	if !ok {
+		return
+	}
+	var in trip.Input
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	in.Normalize()
+	if err := in.Validate(); err != nil {
+		render.BadRequest(w, r, err)
+		return
+	}
+
+	before, err := h.trips.Get(r.Context(), id)
+	if err != nil {
+		renderRepoError(w, r, err, "Get trip")
+		return
+	}
+	t, err := h.trips.Update(r.Context(), id, in)
+	if err != nil {
+		renderRepoError(w, r, err, "Update trip")
+		return
+	}
+
+	if before.Currency != t.Currency {
+		if err := h.rebaseExpenses(r, t); err != nil {
+			render.BadGateway(w, r, err)
+			return
+		}
+		t, err = h.trips.Get(r.Context(), id)
+		if err != nil {
+			renderRepoError(w, r, err, "Get trip")
+			return
+		}
+	}
+	render.JSON(w, r, t)
+}
+
+// rebaseExpenses rebuilds every expense of a trip after a currency change,
+// keeping the amounts as they were entered.
+func (h *Handler) rebaseExpenses(r *http.Request, t trip.Trip) error {
+	list, err := h.expenses.List(r.Context(), t.ID)
+	if err != nil {
+		return err
+	}
+	for _, e := range list {
+		in := inputFromExpense(e)
+		rebuilt, err := expense.Build(r.Context(), in, t, h.rates)
+		if err != nil {
+			return err
+		}
+		rebuilt.ID = e.ID
+		if _, err := h.expenses.Save(r.Context(), rebuilt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// inputFromExpense turns a stored expense back into the input that produced it.
+func inputFromExpense(e expense.Expense) expense.Input {
+	amount := e.Amount
+	in := expense.Input{
+		Type:        e.Type,
+		Title:       e.Title,
+		Notes:       e.Notes,
+		Date:        e.Date,
+		PaidBy:      e.PaidBy,
+		Currency:    e.Currency,
+		Amount:      &amount,
+		AltCurrency: e.AltCurrency,
+		SplitMode:   e.SplitMode,
+		CategoryIDs: e.CategoryIDs,
+	}
+	if e.RateSource == "manual" {
+		alt := e.AltAmount
+		in.AltAmount = &alt
+	}
+	for _, s := range e.Shares {
+		in.Shares = append(in.Shares, expense.ShareInput{ParticipantID: s.ParticipantID, Value: s.Value})
+	}
+	return in
+}
+
+// DeleteTrip handles DELETE /api/v1/trips/{tripID}
+//
+//	@Summary	Delete a trip and all its expenses and pictures
+//	@Tags		trips
+//	@Param		tripID	path	string	true	"Trip ID"
+//	@Success	204
+//	@Router		/api/v1/trips/{tripID} [delete]
+func (h *Handler) DeleteTrip(w http.ResponseWriter, r *http.Request) {
+	id, ok := ParseParamUUID(w, r, "tripID")
+	if !ok {
+		return
+	}
+	images, err := h.expenses.TripImageIDs(r.Context(), id)
+	if err != nil {
+		render.Error(w, r, err, "List trip images")
+		return
+	}
+	if err := h.trips.Delete(r.Context(), id); err != nil {
+		renderRepoError(w, r, err, "Delete trip")
+		return
+	}
+	h.removeImageFiles(images)
+	render.NoContent(w, r)
+}
+
+// AddParticipant handles POST /api/v1/trips/{tripID}/participants
+//
+//	@Summary	Add a participant
+//	@Tags		participants
+//	@Accept		json
+//	@Produce	json
+//	@Param		tripID		path		string					true	"Trip ID"
+//	@Param		participant	body		trip.ParticipantInput	true	"Participant"
+//	@Success	201			{object}	trip.Participant
+//	@Router		/api/v1/trips/{tripID}/participants [post]
+func (h *Handler) AddParticipant(w http.ResponseWriter, r *http.Request) {
+	tripID, ok := ParseParamUUID(w, r, "tripID")
+	if !ok {
+		return
+	}
+	var in trip.ParticipantInput
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	in.Name = strings.TrimSpace(in.Name)
+	if in.Name == "" {
+		render.BadRequest(w, r, errors.New("name is required"))
+		return
+	}
+	if _, err := h.trips.Get(r.Context(), tripID); err != nil {
+		renderRepoError(w, r, err, "Get trip")
+		return
+	}
+	p, err := h.trips.AddParticipant(r.Context(), tripID, in)
+	if err != nil {
+		render.Error(w, r, err, "Add participant")
+		return
+	}
+	render.Created(w, r, p)
+}
+
+// UpdateParticipant handles PUT /api/v1/trips/{tripID}/participants/{participantID}
+//
+//	@Summary	Update a participant
+//	@Tags		participants
+//	@Accept		json
+//	@Produce	json
+//	@Param		tripID			path		string					true	"Trip ID"
+//	@Param		participantID	path		string					true	"Participant ID"
+//	@Param		participant		body		trip.ParticipantInput	true	"Participant"
+//	@Success	200				{object}	trip.Participant
+//	@Router		/api/v1/trips/{tripID}/participants/{participantID} [put]
+func (h *Handler) UpdateParticipant(w http.ResponseWriter, r *http.Request) {
+	tripID, id, ok := parseTripChild(w, r, "participantID")
+	if !ok {
+		return
+	}
+	var in trip.ParticipantInput
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	in.Name = strings.TrimSpace(in.Name)
+	if in.Name == "" {
+		render.BadRequest(w, r, errors.New("name is required"))
+		return
+	}
+	p, err := h.trips.UpdateParticipant(r.Context(), tripID, id, in)
+	if err != nil {
+		renderRepoError(w, r, err, "Update participant")
+		return
+	}
+	render.JSON(w, r, p)
+}
+
+// DeleteParticipant handles DELETE /api/v1/trips/{tripID}/participants/{participantID}
+//
+//	@Summary	Delete a participant (only when no expense references them)
+//	@Tags		participants
+//	@Param		tripID			path	string	true	"Trip ID"
+//	@Param		participantID	path	string	true	"Participant ID"
+//	@Success	204
+//	@Failure	409	{object}	render.ErrorResponse
+//	@Router		/api/v1/trips/{tripID}/participants/{participantID} [delete]
+func (h *Handler) DeleteParticipant(w http.ResponseWriter, r *http.Request) {
+	tripID, id, ok := parseTripChild(w, r, "participantID")
+	if !ok {
+		return
+	}
+	if err := h.trips.DeleteParticipant(r.Context(), tripID, id); err != nil {
+		renderRepoError(w, r, err, "Delete participant")
+		return
+	}
+	render.NoContent(w, r)
+}
+
+// AddCategory handles POST /api/v1/trips/{tripID}/categories
+//
+//	@Summary	Add a category
+//	@Tags		categories
+//	@Accept		json
+//	@Produce	json
+//	@Param		tripID		path		string				true	"Trip ID"
+//	@Param		category	body		trip.CategoryInput	true	"Category"
+//	@Success	201			{object}	trip.Category
+//	@Router		/api/v1/trips/{tripID}/categories [post]
+func (h *Handler) AddCategory(w http.ResponseWriter, r *http.Request) {
+	tripID, ok := ParseParamUUID(w, r, "tripID")
+	if !ok {
+		return
+	}
+	var in trip.CategoryInput
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	in.Name = strings.TrimSpace(in.Name)
+	if in.Name == "" {
+		render.BadRequest(w, r, errors.New("name is required"))
+		return
+	}
+	if _, err := h.trips.Get(r.Context(), tripID); err != nil {
+		renderRepoError(w, r, err, "Get trip")
+		return
+	}
+	c, err := h.trips.AddCategory(r.Context(), tripID, in)
+	if err != nil {
+		render.Error(w, r, err, "Add category")
+		return
+	}
+	render.Created(w, r, c)
+}
+
+// UpdateCategory handles PUT /api/v1/trips/{tripID}/categories/{categoryID}
+//
+//	@Summary	Update a category
+//	@Tags		categories
+//	@Accept		json
+//	@Produce	json
+//	@Param		tripID		path		string				true	"Trip ID"
+//	@Param		categoryID	path		string				true	"Category ID"
+//	@Param		category	body		trip.CategoryInput	true	"Category"
+//	@Success	200			{object}	trip.Category
+//	@Router		/api/v1/trips/{tripID}/categories/{categoryID} [put]
+func (h *Handler) UpdateCategory(w http.ResponseWriter, r *http.Request) {
+	tripID, id, ok := parseTripChild(w, r, "categoryID")
+	if !ok {
+		return
+	}
+	var in trip.CategoryInput
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	in.Name = strings.TrimSpace(in.Name)
+	if in.Name == "" {
+		render.BadRequest(w, r, errors.New("name is required"))
+		return
+	}
+	c, err := h.trips.UpdateCategory(r.Context(), tripID, id, in)
+	if err != nil {
+		renderRepoError(w, r, err, "Update category")
+		return
+	}
+	render.JSON(w, r, c)
+}
+
+// DeleteCategory handles DELETE /api/v1/trips/{tripID}/categories/{categoryID}
+//
+//	@Summary	Delete a category (expenses keep their other categories)
+//	@Tags		categories
+//	@Param		tripID		path	string	true	"Trip ID"
+//	@Param		categoryID	path	string	true	"Category ID"
+//	@Success	204
+//	@Router		/api/v1/trips/{tripID}/categories/{categoryID} [delete]
+func (h *Handler) DeleteCategory(w http.ResponseWriter, r *http.Request) {
+	tripID, id, ok := parseTripChild(w, r, "categoryID")
+	if !ok {
+		return
+	}
+	if err := h.trips.DeleteCategory(r.Context(), tripID, id); err != nil {
+		renderRepoError(w, r, err, "Delete category")
+		return
+	}
+	render.NoContent(w, r)
+}
+
+// parseTripChild parses the trip ID and the ID of one of its children.
+func parseTripChild(w http.ResponseWriter, r *http.Request, key string) (uuid.UUID, uuid.UUID, bool) {
+	tripID, ok := ParseParamUUID(w, r, "tripID")
+	if !ok {
+		return uuid.Nil, uuid.Nil, false
+	}
+	id, ok := ParseParamUUID(w, r, key)
+	return tripID, id, ok
+}

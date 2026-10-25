@@ -1,0 +1,333 @@
+package expense
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/Zapharaos/sapik-backend/internal/rates"
+	"github.com/google/uuid"
+)
+
+// Repository persists expenses, their shares, categories and images.
+type Repository struct {
+	db *sql.DB
+}
+
+// NewRepository creates an expense repository.
+func NewRepository(db *sql.DB) *Repository {
+	return &Repository{db: db}
+}
+
+const expenseColumns = `id, trip_id, type, title, notes, date, paid_by, currency, amount, alt_currency, alt_amount,
+	rate, rate_source, rate_date, base_amount, base_rate, split_mode, created_at, updated_at`
+
+type scanner interface {
+	Scan(dest ...any) error
+}
+
+func scanExpense(row scanner) (Expense, error) {
+	var e Expense
+	var id, tripID, paidBy, rateSource, createdAt, updatedAt string
+	err := row.Scan(&id, &tripID, &e.Type, &e.Title, &e.Notes, &e.Date, &paidBy, &e.Currency, &e.Amount, &e.AltCurrency, &e.AltAmount,
+		&e.Rate, &rateSource, &e.RateDate, &e.BaseAmount, &e.BaseRate, &e.SplitMode, &createdAt, &updatedAt)
+	if err != nil {
+		return Expense{}, err
+	}
+	e.ID = uuid.MustParse(id)
+	e.TripID = uuid.MustParse(tripID)
+	e.PaidBy = uuid.MustParse(paidBy)
+	e.RateSource = rates.Source(rateSource)
+	e.CreatedAt, _ = time.Parse(time.RFC3339Nano, createdAt)
+	e.UpdatedAt, _ = time.Parse(time.RFC3339Nano, updatedAt)
+	e.Shares = []Share{}
+	e.CategoryIDs = []uuid.UUID{}
+	e.Images = []Image{}
+	return e, nil
+}
+
+// List returns the expenses of a trip, most recent first.
+func (r *Repository) List(ctx context.Context, tripID uuid.UUID) ([]Expense, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT `+expenseColumns+` FROM expenses WHERE trip_id = ?
+		ORDER BY datetime(date) DESC, created_at DESC`, tripID.String())
+	if err != nil {
+		return nil, err
+	}
+	list := []Expense{}
+	index := map[uuid.UUID]int{}
+	for rows.Next() {
+		e, err := scanExpense(rows)
+		if err != nil {
+			rows.Close()
+			return nil, err
+		}
+		index[e.ID] = len(list)
+		list = append(list, e)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(list) == 0 {
+		return list, nil
+	}
+
+	// Children are loaded per trip in three queries rather than per expense.
+	if err := r.eachRow(ctx, `SELECT s.expense_id, s.participant_id, s.value, s.owed FROM expense_shares s
+		JOIN expenses e ON e.id = s.expense_id JOIN participants p ON p.id = s.participant_id
+		WHERE e.trip_id = ? ORDER BY p.position`, tripID, func(row scanner) error {
+		var expenseID, participantID string
+		var s Share
+		if err := row.Scan(&expenseID, &participantID, &s.Value, &s.Owed); err != nil {
+			return err
+		}
+		s.ParticipantID = uuid.MustParse(participantID)
+		e := &list[index[uuid.MustParse(expenseID)]]
+		e.Shares = append(e.Shares, s)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	if err := r.eachRow(ctx, `SELECT ec.expense_id, ec.category_id FROM expense_categories ec
+		JOIN expenses e ON e.id = ec.expense_id JOIN categories c ON c.id = ec.category_id
+		WHERE e.trip_id = ? ORDER BY c.position`, tripID, func(row scanner) error {
+		var expenseID, categoryID string
+		if err := row.Scan(&expenseID, &categoryID); err != nil {
+			return err
+		}
+		e := &list[index[uuid.MustParse(expenseID)]]
+		e.CategoryIDs = append(e.CategoryIDs, uuid.MustParse(categoryID))
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	if err := r.eachRow(ctx, `SELECT i.id, i.expense_id, i.filename, i.content_type, i.size, i.created_at FROM expense_images i
+		JOIN expenses e ON e.id = i.expense_id WHERE e.trip_id = ? ORDER BY i.created_at`, tripID, func(row scanner) error {
+		img, err := scanImage(row)
+		if err != nil {
+			return err
+		}
+		e := &list[index[img.ExpenseID]]
+		e.Images = append(e.Images, img)
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	return list, nil
+}
+
+func (r *Repository) eachRow(ctx context.Context, query string, tripID uuid.UUID, fn func(scanner) error) error {
+	rows, err := r.db.QueryContext(ctx, query, tripID.String())
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		if err := fn(rows); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
+}
+
+// Get returns an expense of a trip.
+func (r *Repository) Get(ctx context.Context, tripID, id uuid.UUID) (Expense, error) {
+	e, err := scanExpense(r.db.QueryRowContext(ctx, `SELECT `+expenseColumns+` FROM expenses WHERE id = ? AND trip_id = ?`, id.String(), tripID.String()))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Expense{}, ErrNotFound
+	}
+	if err != nil {
+		return Expense{}, err
+	}
+
+	rows, err := r.db.QueryContext(ctx, `SELECT s.participant_id, s.value, s.owed FROM expense_shares s
+		JOIN participants p ON p.id = s.participant_id WHERE s.expense_id = ? ORDER BY p.position`, id.String())
+	if err != nil {
+		return Expense{}, err
+	}
+	for rows.Next() {
+		var participantID string
+		var s Share
+		if err := rows.Scan(&participantID, &s.Value, &s.Owed); err != nil {
+			rows.Close()
+			return Expense{}, err
+		}
+		s.ParticipantID = uuid.MustParse(participantID)
+		e.Shares = append(e.Shares, s)
+	}
+	rows.Close()
+
+	rows, err = r.db.QueryContext(ctx, `SELECT ec.category_id FROM expense_categories ec
+		JOIN categories c ON c.id = ec.category_id WHERE ec.expense_id = ? ORDER BY c.position`, id.String())
+	if err != nil {
+		return Expense{}, err
+	}
+	for rows.Next() {
+		var categoryID string
+		if err := rows.Scan(&categoryID); err != nil {
+			rows.Close()
+			return Expense{}, err
+		}
+		e.CategoryIDs = append(e.CategoryIDs, uuid.MustParse(categoryID))
+	}
+	rows.Close()
+
+	e.Images, err = r.Images(ctx, id)
+	if err != nil {
+		return Expense{}, err
+	}
+	return e, nil
+}
+
+// Save inserts the expense when its ID is nil, or replaces it otherwise.
+func (r *Repository) Save(ctx context.Context, e Expense) (Expense, error) {
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Expense{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if e.ID == uuid.Nil {
+		e.ID = uuid.New()
+		_, err = tx.ExecContext(ctx, `INSERT INTO expenses (`+expenseColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			e.ID.String(), e.TripID.String(), e.Type, e.Title, e.Notes, e.Date, e.PaidBy.String(), e.Currency, e.Amount, e.AltCurrency, e.AltAmount,
+			e.Rate, string(e.RateSource), e.RateDate, e.BaseAmount, e.BaseRate, e.SplitMode, now, now)
+	} else {
+		var res sql.Result
+		res, err = tx.ExecContext(ctx, `UPDATE expenses SET type = ?, title = ?, notes = ?, date = ?, paid_by = ?, currency = ?, amount = ?,
+			alt_currency = ?, alt_amount = ?, rate = ?, rate_source = ?, rate_date = ?, base_amount = ?, base_rate = ?, split_mode = ?, updated_at = ?
+			WHERE id = ? AND trip_id = ?`,
+			e.Type, e.Title, e.Notes, e.Date, e.PaidBy.String(), e.Currency, e.Amount, e.AltCurrency, e.AltAmount,
+			e.Rate, string(e.RateSource), e.RateDate, e.BaseAmount, e.BaseRate, e.SplitMode, now, e.ID.String(), e.TripID.String())
+		if err == nil {
+			if n, _ := res.RowsAffected(); n == 0 {
+				return Expense{}, ErrNotFound
+			}
+		}
+	}
+	if err != nil {
+		return Expense{}, err
+	}
+
+	if _, err := tx.ExecContext(ctx, `DELETE FROM expense_shares WHERE expense_id = ?`, e.ID.String()); err != nil {
+		return Expense{}, err
+	}
+	for _, s := range e.Shares {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO expense_shares (expense_id, participant_id, value, owed) VALUES (?, ?, ?, ?)`,
+			e.ID.String(), s.ParticipantID.String(), s.Value, s.Owed); err != nil {
+			return Expense{}, err
+		}
+	}
+
+	if _, err := tx.ExecContext(ctx, `DELETE FROM expense_categories WHERE expense_id = ?`, e.ID.String()); err != nil {
+		return Expense{}, err
+	}
+	for _, id := range e.CategoryIDs {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO expense_categories (expense_id, category_id) VALUES (?, ?)`, e.ID.String(), id.String()); err != nil {
+			return Expense{}, err
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return Expense{}, err
+	}
+	return r.Get(ctx, e.TripID, e.ID)
+}
+
+// Delete removes an expense. Its image rows go with it; files are the caller's concern.
+func (r *Repository) Delete(ctx context.Context, tripID, id uuid.UUID) error {
+	res, err := r.db.ExecContext(ctx, `DELETE FROM expenses WHERE id = ? AND trip_id = ?`, id.String(), tripID.String())
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func scanImage(row scanner) (Image, error) {
+	var img Image
+	var id, expenseID, createdAt string
+	if err := row.Scan(&id, &expenseID, &img.Filename, &img.ContentType, &img.Size, &createdAt); err != nil {
+		return Image{}, err
+	}
+	img.ID = uuid.MustParse(id)
+	img.ExpenseID = uuid.MustParse(expenseID)
+	img.CreatedAt, _ = time.Parse(time.RFC3339Nano, createdAt)
+	return img, nil
+}
+
+// Images returns the images of an expense.
+func (r *Repository) Images(ctx context.Context, expenseID uuid.UUID) ([]Image, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT id, expense_id, filename, content_type, size, created_at FROM expense_images
+		WHERE expense_id = ? ORDER BY created_at`, expenseID.String())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []Image{}
+	for rows.Next() {
+		img, err := scanImage(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, img)
+	}
+	return list, rows.Err()
+}
+
+// TripImageIDs returns the IDs of every image of a trip (to remove their files).
+func (r *Repository) TripImageIDs(ctx context.Context, tripID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT i.id FROM expense_images i JOIN expenses e ON e.id = i.expense_id WHERE e.trip_id = ?`, tripID.String())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	ids := []uuid.UUID{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, uuid.MustParse(id))
+	}
+	return ids, rows.Err()
+}
+
+// GetImage returns an image by ID.
+func (r *Repository) GetImage(ctx context.Context, id uuid.UUID) (Image, error) {
+	img, err := scanImage(r.db.QueryRowContext(ctx, `SELECT id, expense_id, filename, content_type, size, created_at FROM expense_images WHERE id = ?`, id.String()))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Image{}, ErrNotFound
+	}
+	return img, err
+}
+
+// AddImage records an image of an expense.
+func (r *Repository) AddImage(ctx context.Context, img Image) (Image, error) {
+	img.CreatedAt = time.Now().UTC()
+	img.Filename = strings.TrimSpace(img.Filename)
+	_, err := r.db.ExecContext(ctx, `INSERT INTO expense_images (id, expense_id, filename, content_type, size, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		img.ID.String(), img.ExpenseID.String(), img.Filename, img.ContentType, img.Size, img.CreatedAt.Format(time.RFC3339Nano))
+	return img, err
+}
+
+// DeleteImage removes an image record.
+func (r *Repository) DeleteImage(ctx context.Context, id uuid.UUID) error {
+	res, err := r.db.ExecContext(ctx, `DELETE FROM expense_images WHERE id = ?`, id.String())
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

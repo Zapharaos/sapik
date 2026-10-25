@@ -1,0 +1,252 @@
+package expense
+
+import (
+	"context"
+	"math"
+	"testing"
+	"time"
+
+	"github.com/Zapharaos/sapik-backend/internal/rates"
+	"github.com/Zapharaos/sapik-backend/internal/trip"
+	"github.com/google/uuid"
+)
+
+func sumOwed(shares []Share) float64 {
+	total := 0.0
+	for _, s := range shares {
+		total += s.Owed
+	}
+	return math.Round(total*100) / 100
+}
+
+func TestComputeSharesEqualRoundsToTotal(t *testing.T) {
+	a, b, c := uuid.New(), uuid.New(), uuid.New()
+	shares, err := ComputeShares(SplitEqual, 100, "EUR", []ShareInput{{a, 1}, {b, 1}, {c, 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := sumOwed(shares); got != 100 {
+		t.Fatalf("owed sum = %v, want 100", got)
+	}
+	if shares[0].Owed != 33.34 || shares[1].Owed != 33.33 || shares[2].Owed != 33.33 {
+		t.Fatalf("unexpected split %+v", shares)
+	}
+}
+
+func TestComputeSharesEqualSkipsUnselected(t *testing.T) {
+	a, b := uuid.New(), uuid.New()
+	shares, err := ComputeShares(SplitEqual, 10, "EUR", []ShareInput{{a, 1}, {b, 0}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(shares) != 1 || shares[0].Owed != 10 {
+		t.Fatalf("unexpected split %+v", shares)
+	}
+}
+
+func TestComputeSharesZeroDecimalCurrency(t *testing.T) {
+	a, b, c := uuid.New(), uuid.New(), uuid.New()
+	shares, err := ComputeShares(SplitEqual, 1000, "JPY", []ShareInput{{a, 1}, {b, 1}, {c, 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if shares[0].Owed != 334 || shares[1].Owed != 333 || shares[2].Owed != 333 {
+		t.Fatalf("unexpected split %+v", shares)
+	}
+}
+
+func TestComputeSharesParts(t *testing.T) {
+	a, b := uuid.New(), uuid.New()
+	shares, err := ComputeShares(SplitShares, 90, "EUR", []ShareInput{{a, 2}, {b, 1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if shares[0].Owed != 60 || shares[1].Owed != 30 {
+		t.Fatalf("unexpected split %+v", shares)
+	}
+}
+
+func TestComputeSharesPercent(t *testing.T) {
+	a, b := uuid.New(), uuid.New()
+	if _, err := ComputeShares(SplitPercent, 50, "EUR", []ShareInput{{a, 70}, {b, 20}}); err == nil {
+		t.Fatal("expected an error when percentages do not add up to 100")
+	}
+	shares, err := ComputeShares(SplitPercent, 50, "EUR", []ShareInput{{a, 70}, {b, 30}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if shares[0].Owed != 35 || shares[1].Owed != 15 {
+		t.Fatalf("unexpected split %+v", shares)
+	}
+}
+
+func TestComputeSharesAmounts(t *testing.T) {
+	a, b := uuid.New(), uuid.New()
+	if _, err := ComputeShares(SplitAmounts, 50, "EUR", []ShareInput{{a, 30}, {b, 10}}); err == nil {
+		t.Fatal("expected an error when amounts do not add up to the total")
+	}
+	shares, err := ComputeShares(SplitAmounts, 50, "EUR", []ShareInput{{a, 30.5}, {b, 19.5}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if shares[0].Owed != 30.5 || shares[1].Owed != 19.5 {
+		t.Fatalf("unexpected split %+v", shares)
+	}
+}
+
+func TestComputeSharesRejectsDuplicates(t *testing.T) {
+	a := uuid.New()
+	if _, err := ComputeShares(SplitEqual, 10, "EUR", []ShareInput{{a, 1}, {a, 1}}); err == nil {
+		t.Fatal("expected an error for a duplicated participant")
+	}
+}
+
+func TestComputeBalances(t *testing.T) {
+	alice, bob, carol := uuid.New(), uuid.New(), uuid.New()
+	expenses := []Expense{
+		// Alice pays 90 for everyone.
+		{PaidBy: alice, Amount: 90, BaseAmount: 90, Shares: []Share{{alice, 1, 30}, {bob, 1, 30}, {carol, 1, 30}}},
+		// Bob pays 3000 JPY (= 18 EUR) for Bob and Carol.
+		{PaidBy: bob, Amount: 3000, BaseAmount: 18, Shares: []Share{{bob, 1, 1500}, {carol, 1, 1500}}},
+	}
+	got := ComputeBalances([]uuid.UUID{alice, bob, carol}, expenses, "EUR")
+
+	want := map[uuid.UUID]float64{alice: 60, bob: -21, carol: -39}
+	for _, b := range got.Balances {
+		if b.Balance != want[b.ParticipantID] {
+			t.Fatalf("balance of %s = %v, want %v", b.ParticipantID, b.Balance, want[b.ParticipantID])
+		}
+	}
+
+	if len(got.Settlements) != 2 {
+		t.Fatalf("expected 2 settlements, got %+v", got.Settlements)
+	}
+	received := 0.0
+	for _, s := range got.Settlements {
+		if s.To != alice {
+			t.Fatalf("every settlement should go to alice: %+v", s)
+		}
+		received += s.Amount
+	}
+	if received != 60 {
+		t.Fatalf("alice receives %v, want 60", received)
+	}
+}
+
+func TestComputeBalancesSumToZero(t *testing.T) {
+	a, b, c := uuid.New(), uuid.New(), uuid.New()
+	expenses := []Expense{
+		{PaidBy: a, Amount: 14, BaseAmount: 14, Shares: []Share{{a, 2, 7}, {b, 1, 3.5}, {c, 1, 3.5}}},
+		// 3600 THB = 107.75 USD shared in three: 35.9166... each.
+		{PaidBy: b, Amount: 3600, BaseAmount: 107.75, Shares: []Share{{a, 1, 1200}, {b, 1, 1200}, {c, 1, 1200}}},
+	}
+	got := ComputeBalances([]uuid.UUID{a, b, c}, expenses, "USD")
+
+	sum := 0.0
+	for _, bal := range got.Balances {
+		sum += bal.Balance
+	}
+	if math.Abs(sum) > 1e-9 {
+		t.Fatalf("balances sum to %v, want 0: %+v", sum, got.Balances)
+	}
+	for _, bal := range got.Balances {
+		if bal.ParticipantID == a {
+			for _, s := range got.Settlements {
+				if s.From == a && s.Amount != -bal.Balance {
+					t.Fatalf("settlement %v does not match balance %v", s.Amount, bal.Balance)
+				}
+			}
+		}
+	}
+}
+
+type fixedRates map[string]float64
+
+func (f fixedRates) Get(_ context.Context, base, quote string, _ time.Time) (rates.Rate, error) {
+	return rates.Rate{Base: base, Quote: quote, Rate: f[base+quote], Source: rates.SourceDaily, Date: "2026-10-20"}, nil
+}
+
+func testTrip() (trip.Trip, uuid.UUID, uuid.UUID) {
+	a, b := uuid.New(), uuid.New()
+	return trip.Trip{
+		ID:           uuid.New(),
+		Currency:     "EUR",
+		AltCurrency:  "JPY",
+		Participants: []trip.Participant{{ID: a}, {ID: b}},
+	}, a, b
+}
+
+func ptr(v float64) *float64 { return &v }
+
+func TestBuildConvertsWithFetchedRate(t *testing.T) {
+	tr, a, b := testTrip()
+	in := Input{Title: "Ramen", Date: "2026-10-20T20:15:00+09:00", PaidBy: a, Currency: "JPY", Amount: ptr(3000),
+		Shares: []ShareInput{{a, 1}, {b, 1}}}
+
+	e, err := Build(context.Background(), in, tr, fixedRates{"JPYEUR": 0.006})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.AltCurrency != "EUR" || e.AltAmount != 18 || e.BaseAmount != 18 || e.RateSource != rates.SourceDaily {
+		t.Fatalf("unexpected conversion %+v", e)
+	}
+	if e.Date != "2026-10-20T20:15:00+09:00" {
+		t.Fatalf("date offset lost: %s", e.Date)
+	}
+}
+
+func TestBuildDerivesManualRate(t *testing.T) {
+	tr, a, b := testTrip()
+	in := Input{Title: "Hotel", Date: "2026-10-20T10:00:00+09:00", PaidBy: a, Currency: "JPY", Amount: ptr(20000),
+		AltAmount: ptr(125), Shares: []ShareInput{{a, 1}, {b, 1}}}
+
+	e, err := Build(context.Background(), in, tr, fixedRates{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.RateSource != rates.SourceManual || e.Rate != 125.0/20000 || e.BaseAmount != 125 {
+		t.Fatalf("unexpected manual rate %+v", e)
+	}
+}
+
+func TestBuildFromAltAmountOnly(t *testing.T) {
+	tr, a, b := testTrip()
+	in := Input{Title: "Taxi", Date: "2026-10-20T10:00:00+09:00", PaidBy: a, Currency: "JPY", AltAmount: ptr(12),
+		Shares: []ShareInput{{a, 1}, {b, 1}}}
+
+	e, err := Build(context.Background(), in, tr, fixedRates{"JPYEUR": 0.006})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Amount != 2000 || e.AltAmount != 12 || e.BaseAmount != 12 {
+		t.Fatalf("unexpected reverse conversion %+v", e)
+	}
+}
+
+func TestBuildInTripCurrencyShowsSecondCurrency(t *testing.T) {
+	tr, a, b := testTrip()
+	in := Input{Title: "Train", Date: "2026-10-20T10:00:00+02:00", PaidBy: a, Amount: ptr(50),
+		Shares: []ShareInput{{a, 1}, {b, 1}}}
+
+	e, err := Build(context.Background(), in, tr, fixedRates{"EURJPY": 160})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Currency != "EUR" || e.AltCurrency != "JPY" || e.AltAmount != 8000 || e.BaseAmount != 50 {
+		t.Fatalf("unexpected conversion %+v", e)
+	}
+}
+
+func TestBuildThirdCurrency(t *testing.T) {
+	tr, a, b := testTrip()
+	in := Input{Title: "Duty free", Date: "2026-10-20T10:00:00+08:00", PaidBy: a, Currency: "USD", Amount: ptr(100),
+		AltCurrency: "JPY", Shares: []ShareInput{{a, 1}, {b, 1}}}
+
+	e, err := Build(context.Background(), in, tr, fixedRates{"USDJPY": 150, "USDEUR": 0.9})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.AltAmount != 15000 || e.BaseAmount != 90 {
+		t.Fatalf("unexpected conversion %+v", e)
+	}
+}

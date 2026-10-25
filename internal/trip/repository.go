@@ -1,0 +1,339 @@
+package trip
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+// Repository persists trips, participants and categories.
+type Repository struct {
+	db *sql.DB
+}
+
+// NewRepository creates a trip repository.
+func NewRepository(db *sql.DB) *Repository {
+	return &Repository{db: db}
+}
+
+const tripColumns = `t.id, t.name, t.description, t.emoji, t.currency, t.alt_currency, t.start_date, t.end_date, t.created_at, t.updated_at,
+	(SELECT COUNT(*) FROM expenses e WHERE e.trip_id = t.id),
+	(SELECT COALESCE(SUM(e.base_amount), 0) FROM expenses e WHERE e.trip_id = t.id AND e.type = 'expense')`
+
+type scanner interface {
+	Scan(dest ...any) error
+}
+
+func scanTrip(row scanner) (Trip, error) {
+	var t Trip
+	var id, createdAt, updatedAt string
+	err := row.Scan(&id, &t.Name, &t.Description, &t.Emoji, &t.Currency, &t.AltCurrency, &t.StartDate, &t.EndDate,
+		&createdAt, &updatedAt, &t.ExpenseCount, &t.Total)
+	if err != nil {
+		return Trip{}, err
+	}
+	t.ID = uuid.MustParse(id)
+	t.CreatedAt, _ = time.Parse(time.RFC3339Nano, createdAt)
+	t.UpdatedAt, _ = time.Parse(time.RFC3339Nano, updatedAt)
+	t.Participants = []Participant{}
+	t.Categories = []Category{}
+	return t, nil
+}
+
+// List returns every trip, most recent first, with participants and categories.
+func (r *Repository) List(ctx context.Context) ([]Trip, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT `+tripColumns+` FROM trips t
+		ORDER BY CASE WHEN t.start_date = '' THEN t.created_at ELSE t.start_date END DESC`)
+	if err != nil {
+		return nil, err
+	}
+	trips := []Trip{}
+	for rows.Next() {
+		t, err := scanTrip(rows)
+		if err != nil {
+			rows.Close()
+			return nil, err
+		}
+		trips = append(trips, t)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	for i := range trips {
+		if err := r.loadChildren(ctx, &trips[i]); err != nil {
+			return nil, err
+		}
+	}
+	return trips, nil
+}
+
+// Get returns a trip with its participants and categories.
+func (r *Repository) Get(ctx context.Context, id uuid.UUID) (Trip, error) {
+	t, err := scanTrip(r.db.QueryRowContext(ctx, `SELECT `+tripColumns+` FROM trips t WHERE t.id = ?`, id.String()))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Trip{}, ErrNotFound
+	}
+	if err != nil {
+		return Trip{}, err
+	}
+	if err := r.loadChildren(ctx, &t); err != nil {
+		return Trip{}, err
+	}
+	return t, nil
+}
+
+func (r *Repository) loadChildren(ctx context.Context, t *Trip) error {
+	var err error
+	if t.Participants, err = r.Participants(ctx, t.ID); err != nil {
+		return err
+	}
+	t.Categories, err = r.Categories(ctx, t.ID)
+	return err
+}
+
+// Create inserts a trip, its first participants and the default categories.
+func (r *Repository) Create(ctx context.Context, in Input) (Trip, error) {
+	id := uuid.New()
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Trip{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	_, err = tx.ExecContext(ctx, `INSERT INTO trips (id, name, description, emoji, currency, alt_currency, start_date, end_date, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		id.String(), in.Name, in.Description, in.Emoji, in.Currency, in.AltCurrency, in.StartDate, in.EndDate, now, now)
+	if err != nil {
+		return Trip{}, err
+	}
+
+	position := 0
+	for _, name := range in.Participants {
+		name = strings.TrimSpace(name)
+		if name == "" {
+			continue
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO participants (id, trip_id, name, color, position, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+			uuid.NewString(), id.String(), name, participantColors[position%len(participantColors)], position, now)
+		if err != nil {
+			return Trip{}, err
+		}
+		position++
+	}
+
+	for i, c := range defaultCategories {
+		_, err = tx.ExecContext(ctx, `INSERT INTO categories (id, trip_id, name, icon, color, position) VALUES (?, ?, ?, ?, ?, ?)`,
+			uuid.NewString(), id.String(), c.Name, c.Icon, c.Color, i)
+		if err != nil {
+			return Trip{}, err
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return Trip{}, err
+	}
+	return r.Get(ctx, id)
+}
+
+// Update edits a trip.
+func (r *Repository) Update(ctx context.Context, id uuid.UUID, in Input) (Trip, error) {
+	res, err := r.db.ExecContext(ctx, `UPDATE trips SET name = ?, description = ?, emoji = ?, currency = ?, alt_currency = ?, start_date = ?, end_date = ?, updated_at = ?
+		WHERE id = ?`,
+		in.Name, in.Description, in.Emoji, in.Currency, in.AltCurrency, in.StartDate, in.EndDate, time.Now().UTC().Format(time.RFC3339Nano), id.String())
+	if err != nil {
+		return Trip{}, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return Trip{}, ErrNotFound
+	}
+	return r.Get(ctx, id)
+}
+
+// Delete removes a trip and everything it contains.
+func (r *Repository) Delete(ctx context.Context, id uuid.UUID) error {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	// Shares reference participants without cascade, so expenses go first.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM expenses WHERE trip_id = ?`, id.String()); err != nil {
+		return err
+	}
+	res, err := tx.ExecContext(ctx, `DELETE FROM trips WHERE id = ?`, id.String())
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return tx.Commit()
+}
+
+// Participants returns the participants of a trip, in display order.
+func (r *Repository) Participants(ctx context.Context, tripID uuid.UUID) ([]Participant, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT id, name, color, position FROM participants WHERE trip_id = ? ORDER BY position, created_at`, tripID.String())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	list := []Participant{}
+	for rows.Next() {
+		p := Participant{TripID: tripID}
+		var id string
+		if err := rows.Scan(&id, &p.Name, &p.Color, &p.Position); err != nil {
+			return nil, err
+		}
+		p.ID = uuid.MustParse(id)
+		list = append(list, p)
+	}
+	return list, rows.Err()
+}
+
+// AddParticipant adds a participant at the end of the list.
+func (r *Repository) AddParticipant(ctx context.Context, tripID uuid.UUID, in ParticipantInput) (Participant, error) {
+	var count int
+	if err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM participants WHERE trip_id = ?`, tripID.String()).Scan(&count); err != nil {
+		return Participant{}, err
+	}
+	p := Participant{ID: uuid.New(), TripID: tripID, Name: in.Name, Color: in.Color, Position: count}
+	if p.Color == "" {
+		p.Color = participantColors[count%len(participantColors)]
+	}
+	if in.Position != nil {
+		p.Position = *in.Position
+	}
+	_, err := r.db.ExecContext(ctx, `INSERT INTO participants (id, trip_id, name, color, position, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		p.ID.String(), tripID.String(), p.Name, p.Color, p.Position, time.Now().UTC().Format(time.RFC3339Nano))
+	if err != nil {
+		return Participant{}, err
+	}
+	return p, nil
+}
+
+// UpdateParticipant renames or recolors a participant.
+func (r *Repository) UpdateParticipant(ctx context.Context, tripID, id uuid.UUID, in ParticipantInput) (Participant, error) {
+	res, err := r.db.ExecContext(ctx, `UPDATE participants SET name = ?, color = COALESCE(NULLIF(?, ''), color), position = COALESCE(?, position)
+		WHERE id = ? AND trip_id = ?`, in.Name, in.Color, in.Position, id.String(), tripID.String())
+	if err != nil {
+		return Participant{}, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return Participant{}, ErrNotFound
+	}
+	list, err := r.Participants(ctx, tripID)
+	if err != nil {
+		return Participant{}, err
+	}
+	for _, p := range list {
+		if p.ID == id {
+			return p, nil
+		}
+	}
+	return Participant{}, ErrNotFound
+}
+
+// DeleteParticipant removes a participant who has no expense.
+func (r *Repository) DeleteParticipant(ctx context.Context, tripID, id uuid.UUID) error {
+	var used int
+	err := r.db.QueryRowContext(ctx, `SELECT
+		(SELECT COUNT(*) FROM expenses WHERE paid_by = ?) + (SELECT COUNT(*) FROM expense_shares WHERE participant_id = ?)`,
+		id.String(), id.String()).Scan(&used)
+	if err != nil {
+		return err
+	}
+	if used > 0 {
+		return ErrInUse
+	}
+	res, err := r.db.ExecContext(ctx, `DELETE FROM participants WHERE id = ? AND trip_id = ?`, id.String(), tripID.String())
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// Categories returns the categories of a trip, in display order.
+func (r *Repository) Categories(ctx context.Context, tripID uuid.UUID) ([]Category, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT id, name, icon, color, position FROM categories WHERE trip_id = ? ORDER BY position, name`, tripID.String())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	list := []Category{}
+	for rows.Next() {
+		c := Category{TripID: tripID}
+		var id string
+		if err := rows.Scan(&id, &c.Name, &c.Icon, &c.Color, &c.Position); err != nil {
+			return nil, err
+		}
+		c.ID = uuid.MustParse(id)
+		list = append(list, c)
+	}
+	return list, rows.Err()
+}
+
+// AddCategory adds a category at the end of the list.
+func (r *Repository) AddCategory(ctx context.Context, tripID uuid.UUID, in CategoryInput) (Category, error) {
+	var count int
+	if err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM categories WHERE trip_id = ?`, tripID.String()).Scan(&count); err != nil {
+		return Category{}, err
+	}
+	c := Category{ID: uuid.New(), TripID: tripID, Name: in.Name, Icon: in.Icon, Color: in.Color, Position: count}
+	if in.Position != nil {
+		c.Position = *in.Position
+	}
+	_, err := r.db.ExecContext(ctx, `INSERT INTO categories (id, trip_id, name, icon, color, position) VALUES (?, ?, ?, ?, ?, ?)`,
+		c.ID.String(), tripID.String(), c.Name, c.Icon, c.Color, c.Position)
+	if err != nil {
+		return Category{}, err
+	}
+	return c, nil
+}
+
+// UpdateCategory edits a category.
+func (r *Repository) UpdateCategory(ctx context.Context, tripID, id uuid.UUID, in CategoryInput) (Category, error) {
+	res, err := r.db.ExecContext(ctx, `UPDATE categories SET name = ?, icon = ?, color = ?, position = COALESCE(?, position) WHERE id = ? AND trip_id = ?`,
+		in.Name, in.Icon, in.Color, in.Position, id.String(), tripID.String())
+	if err != nil {
+		return Category{}, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return Category{}, ErrNotFound
+	}
+	list, err := r.Categories(ctx, tripID)
+	if err != nil {
+		return Category{}, err
+	}
+	for _, c := range list {
+		if c.ID == id {
+			return c, nil
+		}
+	}
+	return Category{}, ErrNotFound
+}
+
+// DeleteCategory removes a category from the trip and from its expenses.
+func (r *Repository) DeleteCategory(ctx context.Context, tripID, id uuid.UUID) error {
+	res, err := r.db.ExecContext(ctx, `DELETE FROM categories WHERE id = ? AND trip_id = ?`, id.String(), tripID.String())
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

@@ -1,0 +1,283 @@
+package expense
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/Zapharaos/sapik-backend/internal/money"
+	"github.com/Zapharaos/sapik-backend/internal/rates"
+	"github.com/Zapharaos/sapik-backend/internal/trip"
+	"github.com/google/uuid"
+)
+
+// ErrNotFound is returned when an expense or an image does not exist.
+var ErrNotFound = errors.New("not found")
+
+// Type distinguishes regular expenses from money handed between participants.
+type Type string
+
+const (
+	TypeExpense  Type = "expense"
+	TypeTransfer Type = "transfer"
+)
+
+// SplitMode tells how the amount of an expense is divided between participants.
+type SplitMode string
+
+const (
+	// SplitEqual divides the amount equally between the selected participants.
+	SplitEqual SplitMode = "equal"
+	// SplitShares divides the amount proportionally to a number of parts.
+	SplitShares SplitMode = "shares"
+	// SplitPercent divides the amount by percentages summing to 100.
+	SplitPercent SplitMode = "percent"
+	// SplitAmounts assigns an exact amount to each participant.
+	SplitAmounts SplitMode = "amounts"
+)
+
+// Expense is a payment made by one participant for some participants.
+type Expense struct {
+	ID     uuid.UUID `json:"id"`
+	TripID uuid.UUID `json:"tripId"`
+	Type   Type      `json:"type"`
+	Title  string    `json:"title"`
+	Notes  string    `json:"notes"`
+	// Date keeps the offset it was entered with, so the local time of the
+	// expense stays what it was on the spot.
+	Date   string    `json:"date"`
+	PaidBy uuid.UUID `json:"paidBy"`
+
+	// Currency and Amount are what was actually paid.
+	Currency string  `json:"currency"`
+	Amount   float64 `json:"amount"`
+	// AltCurrency and AltAmount are the same expense in a second currency.
+	AltCurrency string  `json:"altCurrency"`
+	AltAmount   float64 `json:"altAmount"`
+	// Rate is the value of 1 Currency in AltCurrency.
+	Rate       float64      `json:"rate"`
+	RateSource rates.Source `json:"rateSource"`
+	RateDate   string       `json:"rateDate"`
+
+	// BaseAmount is the amount in the trip currency, used for balances.
+	BaseAmount float64 `json:"baseAmount"`
+	BaseRate   float64 `json:"baseRate"`
+
+	SplitMode   SplitMode   `json:"splitMode"`
+	Shares      []Share     `json:"shares"`
+	CategoryIDs []uuid.UUID `json:"categoryIds"`
+	Images      []Image     `json:"images"`
+	CreatedAt   time.Time   `json:"createdAt"`
+	UpdatedAt   time.Time   `json:"updatedAt"`
+}
+
+// Share is the part of an expense owed by a participant.
+type Share struct {
+	ParticipantID uuid.UUID `json:"participantId"`
+	// Value is what was entered for the split mode (1, parts, percent or amount).
+	Value float64 `json:"value"`
+	// Owed is the resulting amount, in the expense currency.
+	Owed float64 `json:"owed"`
+}
+
+// Image is a picture attached to an expense (receipt, photo...).
+type Image struct {
+	ID          uuid.UUID `json:"id"`
+	ExpenseID   uuid.UUID `json:"expenseId"`
+	Filename    string    `json:"filename"`
+	ContentType string    `json:"contentType"`
+	Size        int64     `json:"size"`
+	CreatedAt   time.Time `json:"createdAt"`
+}
+
+// ShareInput is a participant and the value entered for the split mode.
+type ShareInput struct {
+	ParticipantID uuid.UUID `json:"participantId"`
+	Value         float64   `json:"value"`
+}
+
+// Input is the editable part of an expense.
+//
+// At least one of Amount and AltAmount is required. With both, the rate is
+// derived from them; with one, the other is converted at the rate of the date.
+type Input struct {
+	Type        Type         `json:"type"`
+	Title       string       `json:"title"`
+	Notes       string       `json:"notes"`
+	Date        string       `json:"date"`
+	PaidBy      uuid.UUID    `json:"paidBy"`
+	Currency    string       `json:"currency"`
+	Amount      *float64     `json:"amount"`
+	AltCurrency string       `json:"altCurrency"`
+	AltAmount   *float64     `json:"altAmount"`
+	SplitMode   SplitMode    `json:"splitMode"`
+	Shares      []ShareInput `json:"shares"`
+	CategoryIDs []uuid.UUID  `json:"categoryIds"`
+}
+
+// RateProvider resolves exchange rates.
+type RateProvider interface {
+	Get(ctx context.Context, base, quote string, at time.Time) (rates.Rate, error)
+}
+
+// Build validates an input against its trip and turns it into an expense,
+// resolving the converted amounts and the split.
+func Build(ctx context.Context, in Input, t trip.Trip, rp RateProvider) (Expense, error) {
+	in.Title = strings.TrimSpace(in.Title)
+	in.Notes = strings.TrimSpace(in.Notes)
+	in.Currency = money.Normalize(in.Currency)
+	in.AltCurrency = money.Normalize(in.AltCurrency)
+	if in.Type == "" {
+		in.Type = TypeExpense
+	}
+	if in.SplitMode == "" {
+		in.SplitMode = SplitEqual
+	}
+
+	if in.Type != TypeExpense && in.Type != TypeTransfer {
+		return Expense{}, fmt.Errorf("unknown type %q", in.Type)
+	}
+	if in.Title == "" {
+		return Expense{}, errors.New("title is required")
+	}
+	at, err := time.Parse(time.RFC3339, in.Date)
+	if err != nil {
+		return Expense{}, errors.New("date must be an RFC 3339 date-time with offset")
+	}
+	if in.Currency == "" {
+		in.Currency = t.Currency
+	}
+	if !money.Valid(in.Currency) || (in.AltCurrency != "" && !money.Valid(in.AltCurrency)) {
+		return Expense{}, errors.New("currencies must be ISO 4217 codes")
+	}
+
+	members := map[uuid.UUID]bool{}
+	for _, p := range t.Participants {
+		members[p.ID] = true
+	}
+	if !members[in.PaidBy] {
+		return Expense{}, errors.New("paidBy must be a participant of the trip")
+	}
+	for _, s := range in.Shares {
+		if !members[s.ParticipantID] {
+			return Expense{}, errors.New("shares must reference participants of the trip")
+		}
+	}
+	known := map[uuid.UUID]bool{}
+	for _, c := range t.Categories {
+		known[c.ID] = true
+	}
+	categoryIDs := []uuid.UUID{}
+	seen := map[uuid.UUID]bool{}
+	for _, id := range in.CategoryIDs {
+		if !known[id] {
+			return Expense{}, errors.New("categoryIds must reference categories of the trip")
+		}
+		if !seen[id] {
+			seen[id] = true
+			categoryIDs = append(categoryIDs, id)
+		}
+	}
+
+	e := Expense{
+		TripID:      t.ID,
+		Type:        in.Type,
+		Title:       in.Title,
+		Notes:       in.Notes,
+		Date:        at.Format(time.RFC3339),
+		PaidBy:      in.PaidBy,
+		Currency:    in.Currency,
+		SplitMode:   in.SplitMode,
+		CategoryIDs: categoryIDs,
+		Images:      []Image{},
+	}
+
+	if err := resolveAmounts(ctx, &e, in, t, at, rp); err != nil {
+		return Expense{}, err
+	}
+
+	e.Shares, err = ComputeShares(in.SplitMode, e.Amount, e.Currency, in.Shares)
+	if err != nil {
+		return Expense{}, err
+	}
+	return e, nil
+}
+
+// resolveAmounts fills the amounts of both currencies, the rate between them
+// and the amount in the trip currency.
+func resolveAmounts(ctx context.Context, e *Expense, in Input, t trip.Trip, at time.Time, rp RateProvider) error {
+	// The second currency defaults to the trip currency, or to the trip's
+	// second currency when the expense is already in the trip currency.
+	alt := in.AltCurrency
+	if alt == "" {
+		alt = t.Currency
+		if in.Currency == t.Currency {
+			alt = t.AltCurrency
+		}
+	}
+	if alt == in.Currency {
+		alt = ""
+	}
+
+	has := func(v *float64) bool { return v != nil && *v != 0 }
+	for _, v := range []*float64{in.Amount, in.AltAmount} {
+		if v != nil && *v < 0 {
+			return errors.New("amounts must be positive")
+		}
+	}
+
+	switch {
+	case alt == "" || (has(in.Amount) && has(in.AltAmount)):
+		if !has(in.Amount) {
+			return errors.New("amount is required")
+		}
+		e.Amount = money.Round(*in.Amount, in.Currency)
+		if alt != "" {
+			e.AltCurrency = alt
+			e.AltAmount = money.Round(*in.AltAmount, alt)
+			e.Rate = e.AltAmount / e.Amount
+			e.RateSource = rates.SourceManual
+			e.RateDate = at.Format(time.DateOnly)
+		}
+	case has(in.Amount):
+		r, err := rp.Get(ctx, in.Currency, alt, at)
+		if err != nil {
+			return err
+		}
+		e.Amount = money.Round(*in.Amount, in.Currency)
+		e.AltCurrency = alt
+		e.AltAmount = money.Round(e.Amount*r.Rate, alt)
+		e.Rate, e.RateSource, e.RateDate = r.Rate, r.Source, r.Date
+	case has(in.AltAmount):
+		r, err := rp.Get(ctx, in.Currency, alt, at)
+		if err != nil {
+			return err
+		}
+		e.AltCurrency = alt
+		e.AltAmount = money.Round(*in.AltAmount, alt)
+		e.Amount = money.Round(e.AltAmount/r.Rate, in.Currency)
+		e.Rate, e.RateSource, e.RateDate = r.Rate, r.Source, r.Date
+	default:
+		return errors.New("amount or altAmount is required")
+	}
+
+	if e.Amount <= 0 {
+		return errors.New("amount must be greater than zero")
+	}
+
+	switch t.Currency {
+	case e.Currency:
+		e.BaseAmount, e.BaseRate = e.Amount, 1
+	case e.AltCurrency:
+		e.BaseAmount, e.BaseRate = e.AltAmount, e.Rate
+	default:
+		r, err := rp.Get(ctx, e.Currency, t.Currency, at)
+		if err != nil {
+			return err
+		}
+		e.BaseAmount, e.BaseRate = money.Round(e.Amount*r.Rate, t.Currency), r.Rate
+	}
+	return nil
+}

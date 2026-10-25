@@ -1,0 +1,384 @@
+package handlers
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/Zapharaos/sapik-backend/internal/expense"
+	"github.com/Zapharaos/sapik-backend/internal/handlers/render"
+	"github.com/Zapharaos/sapik-backend/internal/money"
+	"github.com/Zapharaos/sapik-backend/internal/rates"
+	"github.com/Zapharaos/sapik-backend/internal/trip"
+	"github.com/google/uuid"
+)
+
+// ListExpenses handles GET /api/v1/trips/{tripID}/expenses
+//
+//	@Summary	List the expenses of a trip, most recent first
+//	@Tags		expenses
+//	@Produce	json
+//	@Param		tripID	path	string	true	"Trip ID"
+//	@Success	200		{array}	expense.Expense
+//	@Router		/api/v1/trips/{tripID}/expenses [get]
+func (h *Handler) ListExpenses(w http.ResponseWriter, r *http.Request) {
+	tripID, ok := ParseParamUUID(w, r, "tripID")
+	if !ok {
+		return
+	}
+	if _, err := h.trips.Get(r.Context(), tripID); err != nil {
+		renderRepoError(w, r, err, "Get trip")
+		return
+	}
+	list, err := h.expenses.List(r.Context(), tripID)
+	if err != nil {
+		render.Error(w, r, err, "List expenses")
+		return
+	}
+	render.JSON(w, r, list)
+}
+
+// GetExpense handles GET /api/v1/trips/{tripID}/expenses/{expenseID}
+//
+//	@Summary	Get an expense
+//	@Tags		expenses
+//	@Produce	json
+//	@Param		tripID		path		string	true	"Trip ID"
+//	@Param		expenseID	path		string	true	"Expense ID"
+//	@Success	200			{object}	expense.Expense
+//	@Router		/api/v1/trips/{tripID}/expenses/{expenseID} [get]
+func (h *Handler) GetExpense(w http.ResponseWriter, r *http.Request) {
+	tripID, id, ok := parseTripChild(w, r, "expenseID")
+	if !ok {
+		return
+	}
+	e, err := h.expenses.Get(r.Context(), tripID, id)
+	if err != nil {
+		renderRepoError(w, r, err, "Get expense")
+		return
+	}
+	render.JSON(w, r, e)
+}
+
+// CreateExpense handles POST /api/v1/trips/{tripID}/expenses
+//
+// Send amount and/or altAmount: with both, the rate is derived from them;
+// with one, the other is converted at the rate of the expense date and time.
+//
+//	@Summary	Create an expense
+//	@Tags		expenses
+//	@Accept		json
+//	@Produce	json
+//	@Param		tripID	path		string			true	"Trip ID"
+//	@Param		expense	body		expense.Input	true	"Expense"
+//	@Success	201		{object}	expense.Expense
+//	@Failure	400		{object}	render.ErrorResponse
+//	@Failure	502		{object}	render.ErrorResponse	"Exchange rate unavailable"
+//	@Router		/api/v1/trips/{tripID}/expenses [post]
+func (h *Handler) CreateExpense(w http.ResponseWriter, r *http.Request) {
+	tripID, ok := ParseParamUUID(w, r, "tripID")
+	if !ok {
+		return
+	}
+	h.saveExpense(w, r, tripID, uuid.Nil)
+}
+
+// UpdateExpense handles PUT /api/v1/trips/{tripID}/expenses/{expenseID}
+//
+//	@Summary	Update an expense
+//	@Tags		expenses
+//	@Accept		json
+//	@Produce	json
+//	@Param		tripID		path		string			true	"Trip ID"
+//	@Param		expenseID	path		string			true	"Expense ID"
+//	@Param		expense		body		expense.Input	true	"Expense"
+//	@Success	200			{object}	expense.Expense
+//	@Router		/api/v1/trips/{tripID}/expenses/{expenseID} [put]
+func (h *Handler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
+	tripID, id, ok := parseTripChild(w, r, "expenseID")
+	if !ok {
+		return
+	}
+	h.saveExpense(w, r, tripID, id)
+}
+
+func (h *Handler) saveExpense(w http.ResponseWriter, r *http.Request, tripID, id uuid.UUID) {
+	var in expense.Input
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	t, err := h.trips.Get(r.Context(), tripID)
+	if err != nil {
+		renderRepoError(w, r, err, "Get trip")
+		return
+	}
+
+	e, err := expense.Build(r.Context(), in, t, h.rates)
+	if errors.Is(err, rates.ErrUnavailable) {
+		render.BadGateway(w, r, err)
+		return
+	}
+	if err != nil {
+		render.BadRequest(w, r, err)
+		return
+	}
+
+	e.ID = id
+	saved, err := h.expenses.Save(r.Context(), e)
+	if err != nil {
+		renderRepoError(w, r, err, "Save expense")
+		return
+	}
+	if id == uuid.Nil {
+		render.Created(w, r, saved)
+		return
+	}
+	render.JSON(w, r, saved)
+}
+
+// DeleteExpense handles DELETE /api/v1/trips/{tripID}/expenses/{expenseID}
+//
+//	@Summary	Delete an expense and its pictures
+//	@Tags		expenses
+//	@Param		tripID		path	string	true	"Trip ID"
+//	@Param		expenseID	path	string	true	"Expense ID"
+//	@Success	204
+//	@Router		/api/v1/trips/{tripID}/expenses/{expenseID} [delete]
+func (h *Handler) DeleteExpense(w http.ResponseWriter, r *http.Request) {
+	tripID, id, ok := parseTripChild(w, r, "expenseID")
+	if !ok {
+		return
+	}
+	images, err := h.expenses.Images(r.Context(), id)
+	if err != nil {
+		render.Error(w, r, err, "List expense images")
+		return
+	}
+	if err := h.expenses.Delete(r.Context(), tripID, id); err != nil {
+		renderRepoError(w, r, err, "Delete expense")
+		return
+	}
+	ids := make([]uuid.UUID, len(images))
+	for i, img := range images {
+		ids[i] = img.ID
+	}
+	h.removeImageFiles(ids)
+	render.NoContent(w, r)
+}
+
+// GetBalances handles GET /api/v1/trips/{tripID}/balances
+//
+//	@Summary	Balances of the participants and payments to settle them
+//	@Tags		expenses
+//	@Produce	json
+//	@Param		tripID	path		string	true	"Trip ID"
+//	@Success	200		{object}	expense.Balances
+//	@Router		/api/v1/trips/{tripID}/balances [get]
+func (h *Handler) GetBalances(w http.ResponseWriter, r *http.Request) {
+	tripID, ok := ParseParamUUID(w, r, "tripID")
+	if !ok {
+		return
+	}
+	t, err := h.trips.Get(r.Context(), tripID)
+	if err != nil {
+		renderRepoError(w, r, err, "Get trip")
+		return
+	}
+	list, err := h.expenses.List(r.Context(), tripID)
+	if err != nil {
+		render.Error(w, r, err, "List expenses")
+		return
+	}
+	render.JSON(w, r, expense.ComputeBalances(participantIDs(t), list, t.Currency))
+}
+
+func participantIDs(t trip.Trip) []uuid.UUID {
+	ids := make([]uuid.UUID, len(t.Participants))
+	for i, p := range t.Participants {
+		ids[i] = p.ID
+	}
+	return ids
+}
+
+// UploadImages handles POST /api/v1/trips/{tripID}/expenses/{expenseID}/images
+//
+//	@Summary	Attach pictures to an expense (multipart field "files", repeatable)
+//	@Tags		images
+//	@Accept		multipart/form-data
+//	@Produce	json
+//	@Param		tripID		path		string	true	"Trip ID"
+//	@Param		expenseID	path		string	true	"Expense ID"
+//	@Param		files		formData	file	true	"Pictures"
+//	@Success	201			{array}		expense.Image
+//	@Router		/api/v1/trips/{tripID}/expenses/{expenseID}/images [post]
+func (h *Handler) UploadImages(w http.ResponseWriter, r *http.Request) {
+	tripID, expenseID, ok := parseTripChild(w, r, "expenseID")
+	if !ok {
+		return
+	}
+	if _, err := h.expenses.Get(r.Context(), tripID, expenseID); err != nil {
+		renderRepoError(w, r, err, "Get expense")
+		return
+	}
+
+	r.Body = http.MaxBytesReader(w, r.Body, h.maxUpload*10)
+	if err := r.ParseMultipartForm(32 << 20); err != nil {
+		render.BadRequest(w, r, fmt.Errorf("invalid multipart form: %w", err))
+		return
+	}
+	files := r.MultipartForm.File["files"]
+	if len(files) == 0 {
+		render.BadRequest(w, r, errors.New(`no file in the "files" field`))
+		return
+	}
+
+	saved := []expense.Image{}
+	for _, header := range files {
+		if header.Size > h.maxUpload {
+			render.BadRequest(w, r, fmt.Errorf("%s is larger than %d MB", header.Filename, h.maxUpload>>20))
+			return
+		}
+		img, err := h.storeImage(r, expenseID, header.Filename, header.Size, func() (io.ReadCloser, error) { return header.Open() })
+		if err != nil {
+			render.BadRequest(w, r, err)
+			return
+		}
+		saved = append(saved, img)
+	}
+	render.Created(w, r, saved)
+}
+
+// storeImage sniffs, writes and records one uploaded picture.
+func (h *Handler) storeImage(r *http.Request, expenseID uuid.UUID, filename string, size int64, open func() (io.ReadCloser, error)) (expense.Image, error) {
+	src, err := open()
+	if err != nil {
+		return expense.Image{}, err
+	}
+	defer src.Close()
+
+	head := make([]byte, 512)
+	n, _ := io.ReadFull(src, head)
+	contentType := http.DetectContentType(head[:n])
+	if !strings.HasPrefix(contentType, "image/") {
+		// HEIC pictures from iPhones are not recognized by DetectContentType.
+		ext := strings.ToLower(filepath.Ext(filename))
+		if ext != ".heic" && ext != ".heif" {
+			return expense.Image{}, fmt.Errorf("%s is not an image", filename)
+		}
+		contentType = "image/" + strings.TrimPrefix(ext, ".")
+	}
+
+	img := expense.Image{ID: uuid.New(), ExpenseID: expenseID, Filename: filepath.Base(filename), ContentType: contentType, Size: size}
+	dst, err := os.Create(h.imagePath(img.ID))
+	if err != nil {
+		return expense.Image{}, err
+	}
+	if _, err := dst.Write(head[:n]); err == nil {
+		_, err = io.Copy(dst, src)
+	}
+	if cerr := dst.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		h.removeImageFiles([]uuid.UUID{img.ID})
+		return expense.Image{}, err
+	}
+
+	img, err = h.expenses.AddImage(r.Context(), img)
+	if err != nil {
+		h.removeImageFiles([]uuid.UUID{img.ID})
+		return expense.Image{}, err
+	}
+	return img, nil
+}
+
+// GetImage handles GET /api/v1/images/{imageID}
+//
+//	@Summary	Download a picture
+//	@Tags		images
+//	@Produce	image/*
+//	@Param		imageID	path	string	true	"Image ID"
+//	@Success	200
+//	@Router		/api/v1/images/{imageID} [get]
+func (h *Handler) GetImage(w http.ResponseWriter, r *http.Request) {
+	id, ok := ParseParamUUID(w, r, "imageID")
+	if !ok {
+		return
+	}
+	img, err := h.expenses.GetImage(r.Context(), id)
+	if err != nil {
+		renderRepoError(w, r, err, "Get image")
+		return
+	}
+	file, err := os.Open(h.imagePath(id))
+	if err != nil {
+		render.NotFound(w, r, errors.New("image file is missing"))
+		return
+	}
+	defer file.Close()
+
+	w.Header().Set("Content-Type", img.ContentType)
+	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=%q", img.Filename))
+	http.ServeContent(w, r, img.Filename, img.CreatedAt, file)
+}
+
+// DeleteImage handles DELETE /api/v1/images/{imageID}
+//
+//	@Summary	Delete a picture
+//	@Tags		images
+//	@Param		imageID	path	string	true	"Image ID"
+//	@Success	204
+//	@Router		/api/v1/images/{imageID} [delete]
+func (h *Handler) DeleteImage(w http.ResponseWriter, r *http.Request) {
+	id, ok := ParseParamUUID(w, r, "imageID")
+	if !ok {
+		return
+	}
+	if err := h.expenses.DeleteImage(r.Context(), id); err != nil {
+		renderRepoError(w, r, err, "Delete image")
+		return
+	}
+	h.removeImageFiles([]uuid.UUID{id})
+	render.NoContent(w, r)
+}
+
+// GetRate handles GET /api/v1/rates?from=JPY&to=EUR&at=2026-10-25T14:30:00+09:00
+//
+//	@Summary		Exchange rate at a date and time
+//	@Description	Live rate for recent moments (cached per hour), otherwise the cached hourly rate or the daily reference rate. "at" defaults to now.
+//	@Tags			rates
+//	@Produce		json
+//	@Param			from	query		string	true	"Base currency"
+//	@Param			to		query		string	true	"Quote currency"
+//	@Param			at		query		string	false	"RFC 3339 date-time"
+//	@Success		200		{object}	rates.Rate
+//	@Failure		502		{object}	render.ErrorResponse
+//	@Router			/api/v1/rates [get]
+func (h *Handler) GetRate(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	from, to := money.Normalize(q.Get("from")), money.Normalize(q.Get("to"))
+	if !money.Valid(from) || !money.Valid(to) {
+		render.BadRequest(w, r, errors.New("from and to must be ISO 4217 codes"))
+		return
+	}
+	at := time.Now()
+	if raw := q.Get("at"); raw != "" {
+		var err error
+		if at, err = time.Parse(time.RFC3339, raw); err != nil {
+			render.BadRequest(w, r, errors.New("at must be an RFC 3339 date-time"))
+			return
+		}
+	}
+	rate, err := h.rates.Get(r.Context(), from, to, at)
+	if err != nil {
+		render.BadGateway(w, r, err)
+		return
+	}
+	render.JSON(w, r, rate)
+}

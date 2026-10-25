@@ -1,0 +1,88 @@
+package handlers
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+
+	"github.com/Zapharaos/sapik-backend/internal/expense"
+	"github.com/Zapharaos/sapik-backend/internal/handlers/render"
+	"github.com/Zapharaos/sapik-backend/internal/rates"
+	"github.com/Zapharaos/sapik-backend/internal/trip"
+	"github.com/google/uuid"
+	"github.com/spf13/viper"
+	"go.uber.org/zap"
+)
+
+type Handler struct {
+	db         *sql.DB
+	trips      *trip.Repository
+	expenses   *expense.Repository
+	rates      *rates.Service
+	uploadsDir string
+	maxUpload  int64
+}
+
+// NewHandler creates a new handler wrapping the repositories and the rate service.
+func NewHandler(db *sql.DB) (*Handler, error) {
+	uploadsDir := viper.GetString("storage.uploads")
+	if uploadsDir == "" {
+		uploadsDir = "data/uploads"
+	}
+	if err := os.MkdirAll(uploadsDir, 0o755); err != nil {
+		return nil, fmt.Errorf("create uploads directory: %w", err)
+	}
+
+	maxUploadMB := viper.GetInt64("storage.max_upload_size_mb")
+	if maxUploadMB <= 0 {
+		maxUploadMB = 15
+	}
+
+	return &Handler{
+		db:         db,
+		trips:      trip.NewRepository(db),
+		expenses:   expense.NewRepository(db),
+		rates:      rates.NewService(db),
+		uploadsDir: uploadsDir,
+		maxUpload:  maxUploadMB << 20,
+	}, nil
+}
+
+// decodeJSON decodes a JSON request body, answering 400 on failure.
+func decodeJSON(w http.ResponseWriter, r *http.Request, out any) bool {
+	if err := json.NewDecoder(r.Body).Decode(out); err != nil {
+		render.BadRequest(w, r, fmt.Errorf("invalid JSON body: %w", err))
+		return false
+	}
+	return true
+}
+
+// renderRepoError maps repository errors to HTTP responses.
+func renderRepoError(w http.ResponseWriter, r *http.Request, err error, message string) {
+	switch {
+	case errors.Is(err, trip.ErrNotFound), errors.Is(err, expense.ErrNotFound):
+		render.NotFound(w, r, err)
+	case errors.Is(err, trip.ErrInUse):
+		render.Conflict(w, r, err)
+	default:
+		render.Error(w, r, err, message)
+	}
+}
+
+// imagePath is where the file of an image is stored.
+func (h *Handler) imagePath(id uuid.UUID) string {
+	return filepath.Join(h.uploadsDir, id.String())
+}
+
+// removeImageFiles deletes image files, logging (not failing) on errors.
+func (h *Handler) removeImageFiles(ids []uuid.UUID) {
+	for _, id := range ids {
+		if err := os.Remove(h.imagePath(id)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			zap.L().Warn("Failed to remove image file", zap.String("id", id.String()), zap.Error(err))
+		}
+	}
+}

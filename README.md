@@ -1,0 +1,84 @@
+**Frontend:** [sapik-ui](https://github.com/Zapharaos/sapik-ui)
+
+![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/Zapharaos/sapik-backend/golang.yml) ![GitHub License](https://img.shields.io/github/license/Zapharaos/sapik-backend)
+
+# Sapik Backend
+
+**Sapik** ("ça pique") shares travel expenses between friends, Tricount-style, with first-class multi-currency support. This is its REST API, written in Go and backed by SQLite.
+
+## 🎯 What does it do?
+
+- **Trips** with participants, categories, a main currency (balances) and an optional second currency (display)
+- **Expenses** with a date, time and time-zone offset, one payer, several participants, several categories and pictures
+- **Splits**: equal, by shares, by percentage or by exact amounts, always rounded to add up to the total
+- **Two currencies per expense**:
+  - type both amounts and the exchange rate is derived from them (`manual`)
+  - type one amount and the other one is converted at the rate of the expense date and time
+- **Balances** and the minimal set of reimbursements to settle them
+
+## 💱 Exchange rates
+
+`GET /api/v1/rates?from=JPY&to=EUR&at=2026-10-10T20:00:00+09:00`
+
+| Moment of the expense                         | Rate used                                                                     |
+|-----------------------------------------------|-------------------------------------------------------------------------------|
+| Within `rates.live_window` (3h) or in the future | Live rate ([Coinbase](https://api.coinbase.com/v2/exchange-rates)), cached per hour |
+| Older, during an hour already cached          | That hourly rate (`hourly`)                                                   |
+| Older                                         | Daily ECB reference rate ([Frankfurter](https://frankfurter.dev)), previous business day on weekends |
+| Currency not quoted by the ECB (VND, ...)     | Daily rate from [fawazahmed0/currency-api](https://github.com/fawazahmed0/exchange-api) |
+
+No API key is needed. Every rate is cached in the database.
+
+## 🛠️ Technologies
+
+- **Go 1.26**, **Chi** (router), **Viper** (configuration), **Zap** (logging)
+- **SQLite** through [modernc.org/sqlite](https://modernc.org/sqlite) (pure Go, `CGO_ENABLED=0` friendly), embedded migrations
+- **Docker**
+
+## 🚀 Getting Started
+
+```bash
+git clone https://github.com/Zapharaos/sapik-backend.git
+cd sapik-backend
+go mod download
+cp .env.example .env
+go run .
+```
+
+The API listens on `http://localhost:3000`. The database (`data/sapik.db`) and the pictures (`data/uploads`) are created on first start.
+
+### Make
+
+```bash
+make build    # Build bin/sapik-backend
+make run      # Run it
+make test     # Run the tests
+make docker-build docker-up
+```
+
+## ⚙️ Configuration
+
+Everything lives in [`config/config.yaml`](config/config.yaml) and can be overridden with `SAPIK_`-prefixed environment variables (`storage.database` → `SAPIK_STORAGE_DATABASE`). Set `APP_ENV=prod` to merge `config/config.prod.yaml` on top.
+
+## 📚 API
+
+| Method | Route                                                   | Description                         |
+|--------|---------------------------------------------------------|-------------------------------------|
+| GET    | `/health`                                               | Health check                        |
+| GET    | `/api/v1/rates?from&to&at`                              | Exchange rate at a moment           |
+| GET    | `/api/v1/trips`                                         | List trips                          |
+| POST   | `/api/v1/trips`                                         | Create a trip (+ first participants, default categories) |
+| GET/PUT/DELETE | `/api/v1/trips/{tripID}`                        | Read, update, delete a trip         |
+| GET    | `/api/v1/trips/{tripID}/balances`                       | Balances and reimbursements         |
+| POST, PUT/DELETE | `/api/v1/trips/{tripID}/participants[/{id}]`  | Manage participants                 |
+| POST, PUT/DELETE | `/api/v1/trips/{tripID}/categories[/{id}]`    | Manage categories                   |
+| GET/POST | `/api/v1/trips/{tripID}/expenses`                     | List, create expenses               |
+| GET/PUT/DELETE | `/api/v1/trips/{tripID}/expenses/{expenseID}`   | Read, update, delete an expense     |
+| POST   | `/api/v1/trips/{tripID}/expenses/{expenseID}/images`    | Upload pictures (multipart `files`) |
+| GET/DELETE | `/api/v1/images/{imageID}`                          | Download, delete a picture          |
+
+Handlers carry swag annotations, so `swag init` can generate an OpenAPI document.
+
+## 📄 License
+
+MIT

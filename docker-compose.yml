@@ -1,0 +1,17 @@
+services:
+
+  app:
+    build:
+      context: .
+    container_name: sapik-backend
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+    volumes:
+      - ./logs:/root/logs
+      - ./config:/root/config
+      - ./data:/root/data
+    env_file:
+      - .env
+    environment:
+      - APP_ENV=${APP_ENV:-}
