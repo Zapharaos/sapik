@@ -1,17 +1,56 @@
 @if (context.trip(); as trip) {
   @let cur = shownCurrency();
 
-  @if (currencyOptions().length > 1) {
-    <div class="flex justify-end mb-3">
+  <!-- Filters -->
+  <div class="filters mb-4">
+    <p-select [options]="personOptions()" [ngModel]="person()" (ngModelChange)="person.set($event)" optionLabel="name" optionValue="id"
+              appendTo="body" styleClass="person-select">
+      <ng-template #selectedItem let-item>
+        @if (item) {
+          <span class="flex items-center gap-2">
+            @if (item.participant) {
+              <app-participant-avatar [participant]="item.participant" [size]="22"/>
+            } @else {
+              <i class="pi pi-users"></i>
+            }
+            <span class="font-bold">{{ item.name }}</span>
+          </span>
+        }
+      </ng-template>
+      <ng-template #item let-item>
+        <span class="flex items-center gap-2">
+          @if (item.participant) {
+            <app-participant-avatar [participant]="item.participant" [size]="24"/>
+          } @else {
+            <i class="pi pi-users w-6 text-center"></i>
+          }
+          <span>{{ item.name }}</span>
+        </span>
+      </ng-template>
+    </p-select>
+
+    @if (currencyOptions().length > 1) {
       <p-selectbutton [options]="currencyOptions()" [ngModel]="cur" (ngModelChange)="currency.set($event)"
                       optionLabel="label" optionValue="value" [allowEmpty]="false" size="small"/>
+    }
+
+    <div class="period">
+      <p-datepicker [ngModel]="from()" (ngModelChange)="from.set($event)" dateFormat="dd/mm/yy" [maxDate]="to()"
+                    appendTo="body" [placeholder]="'stats.from' | translate" class="flex-1" styleClass="w-full"/>
+      <i class="pi pi-arrow-right text-light text-xs"></i>
+      <p-datepicker [ngModel]="to()" (ngModelChange)="to.set($event)" dateFormat="dd/mm/yy" [minDate]="from()"
+                    appendTo="body" [placeholder]="'stats.to' | translate" class="flex-1" styleClass="w-full"/>
+      @if (period()) {
+        <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="secondary" (onClick)="clearPeriod()"
+                  [ariaLabel]="'stats.whole-trip' | translate"/>
+      }
     </div>
-  }
+  </div>
 
   <!-- Key figures -->
   <div class="grid grid-cols-3 gap-2 mb-6">
     <div class="card p-3">
-      <div class="section-title">{{ 'stats.total' | translate }}</div>
+      <div class="section-title">{{ (selectedPerson() ? 'stats.share' : 'stats.total') | translate }}</div>
       <div class="amount text-lg font-extrabold">{{ total() | money:cur }}</div>
     </div>
     <div class="card p-3">
@@ -19,8 +58,13 @@
       <div class="amount text-lg font-extrabold">{{ (days() ? total() / days() : 0) | money:cur }}</div>
     </div>
     <div class="card p-3">
-      <div class="section-title">{{ 'stats.per-person' | translate }}</div>
-      <div class="amount text-lg font-extrabold">{{ (trip.participants.length ? total() / trip.participants.length : 0) | money:cur }}</div>
+      @if (selectedPerson()) {
+        <div class="section-title">{{ 'stats.paid' | translate }}</div>
+        <div class="amount text-lg font-extrabold">{{ paidByPerson() | money:cur }}</div>
+      } @else {
+        <div class="section-title">{{ 'stats.per-person' | translate }}</div>
+        <div class="amount text-lg font-extrabold">{{ (trip.participants.length ? total() / trip.participants.length : 0) | money:cur }}</div>
+      }
     </div>
   </div>
 
@@ -70,36 +114,40 @@
       <div class="days">
         @for (d of byDay(); track d.day) {
           <div class="day" [attr.title]="(d.date | date:'d MMM') + ' : ' + (d.value | money:cur)">
-            <div class="day-bar" [style.height.%]="d.height"></div>
+            <div class="day-bar" [style.height.%]="d.height" [style.background]="selectedPerson()?.color"></div>
             <span class="day-label">{{ d.date | date:'d' }}</span>
           </div>
         }
       </div>
     </div>
 
-    <!-- People -->
-    <div class="grid sm:grid-cols-2 gap-x-3">
-      @for (section of [{title: 'stats.by-consumer', bars: byConsumer()}, {title: 'stats.by-payer', bars: byPayer()}]; track section.title) {
-        <div>
-          <h3 class="section-title px-1 mb-2">{{ section.title | translate }}</h3>
-          <div class="card p-4 mb-6">
-            @for (bar of section.bars; track bar.key) {
-              <div class="bar-row">
-                <app-participant-avatar [participant]="bar.participant" [size]="26"/>
-                <div class="flex-1 min-w-0">
-                  <div class="flex justify-between gap-2">
-                    <span class="font-semibold truncate">{{ bar.label }}</span>
-                    <span class="amount font-bold">{{ bar.value | money:cur }}</span>
+    @if (!selectedPerson()) {
+      <!-- People -->
+      <div class="grid sm:grid-cols-2 gap-x-3">
+        @for (section of [{title: 'stats.by-consumer', bars: byConsumer()}, {title: 'stats.by-payer', bars: byPayer()}]; track section.title) {
+          <div>
+            <h3 class="section-title px-1 mb-2">{{ section.title | translate }}</h3>
+            <div class="card p-4 mb-6">
+              @for (bar of section.bars; track bar.key) {
+                <button type="button" class="bar-row bar-row-link" (click)="person.set(bar.key)">
+                  <app-participant-avatar [participant]="bar.participant" [size]="26"/>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex justify-between gap-2">
+                      <span class="font-semibold truncate">{{ bar.label }}</span>
+                      <span class="amount font-bold">{{ bar.value | money:cur }}</span>
+                    </div>
+                    <div class="bar-track"><div class="bar" [style.width.%]="bar.percent" [style.background]="bar.color"></div></div>
                   </div>
-                  <div class="bar-track"><div class="bar" [style.width.%]="bar.percent" [style.background]="bar.color"></div></div>
-                </div>
-              </div>
-            }
+                </button>
+              }
+            </div>
           </div>
-        </div>
-      }
-    </div>
+        }
+      </div>
+    }
   } @else {
-    <div class="card p-8 text-center text-light">{{ 'stats.empty' | translate }}</div>
+    <div class="card p-8 text-center text-light">
+      {{ (period() || selectedPerson() ? 'stats.empty-filter' : 'stats.empty') | translate }}
+    </div>
   }
 }

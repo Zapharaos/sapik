@@ -2,13 +2,16 @@ import {Component, computed, inject, signal} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {SelectButtonModule} from 'primeng/selectbutton';
+import {SelectModule} from 'primeng/select';
+import {DatePickerModule} from 'primeng/datepicker';
+import {ButtonModule} from 'primeng/button';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
 import {amountIn, observedAltRate} from '@shared/utils/expense';
-import {dayKey, dayToDate} from '@shared/utils/date';
+import {dayKey, dayToDate, toDayKey} from '@shared/utils/date';
 import {roundMoney} from '@shared/utils/money';
-import {Participant} from '@core/api';
+import {Expense, Participant} from '@core/api';
 import {paymentMethod} from '@core/config/payment-methods.config';
 import {TripContextService} from '../../../services/trip-context.service';
 
@@ -25,7 +28,10 @@ interface Bar {
 @Component({
   selector: 'app-trip-stats',
   standalone: true,
-  imports: [DatePipe, FormsModule, SelectButtonModule, TranslateModule, MoneyPipe, ParticipantAvatarComponent],
+  imports: [
+    DatePipe, FormsModule, SelectButtonModule, SelectModule, DatePickerModule, ButtonModule, TranslateModule,
+    MoneyPipe, ParticipantAvatarComponent,
+  ],
   templateUrl: './trip-stats.component.html',
   styleUrl: './trip-stats.component.scss',
 })
@@ -35,6 +41,11 @@ export class TripStatsComponent {
 
   /** Currency the stats are shown in: the trip currency or its second currency. */
   protected readonly currency = signal<string | null>(null);
+  /** Participant whose share is shown, null for the whole group. */
+  protected readonly person = signal<string | null>(null);
+  /** Period shown: first and last day, each optional (open-ended). */
+  protected readonly from = signal<Date | null>(null);
+  protected readonly to = signal<Date | null>(null);
 
   protected readonly currencyOptions = computed(() => {
     const t = this.context.trip();
@@ -44,16 +55,72 @@ export class TripStatsComponent {
 
   protected readonly shownCurrency = computed(() => this.currency() ?? this.context.trip()?.currency ?? 'EUR');
 
-  /** Shared expenses only (transfers move money; personal expenses are nobody else's business). */
-  private readonly spending = computed(() => this.context.sharedExpenses().filter(e => e.type === 'expense'));
+  protected readonly personOptions = computed(() => [
+    {id: null as string | null, name: this.translate.instant('stats.whole-group'), participant: undefined as Participant | undefined},
+    ...(this.context.trip()?.participants ?? []).map(p => ({id: p.id as string | null, name: p.name, participant: p})),
+  ]);
 
-  /** Value of each expense in the shown currency. */
-  private readonly values = computed(() => {
+  protected readonly selectedPerson = computed(() => {
+    const id = this.person();
+    return id ? this.context.participant(id) : undefined;
+  });
+
+  /** Days of the period as "2026-10-18" (empty when open on that side), null when not limited. */
+  protected readonly period = computed(() => {
+    const from = toDayKey(this.from());
+    const to = toDayKey(this.to());
+    if (!from && !to) return null;
+    return {from, to};
+  });
+
+  private inPeriod(e: Expense): boolean {
+    const p = this.period();
+    if (!p) return true;
+    const day = dayKey(e.date);
+    return (!p.from || day >= p.from) && (!p.to || day <= p.to);
+  }
+
+  clearPeriod() {
+    this.from.set(null);
+    this.to.set(null);
+  }
+
+  /** Share of an expense owed by a participant, as a fraction of the expense. */
+  private shareOf(e: Expense, participantId: string): number {
+    const sum = e.shares.reduce((a, s) => a + s.owed, 0);
+    const own = e.shares.find(s => s.participantId === participantId)?.owed ?? 0;
+    return sum > 0 ? own / sum : 0;
+  }
+
+  /**
+   * Expenses taken into account: transfers move money and are left out. For
+   * the group, personal expenses are left out too; for a person, the expenses
+   * they have a share in (their own personal ones when it is "me").
+   */
+  private readonly spending = computed(() => {
+    const person = this.person();
+    return this.context.expenses().filter(e => {
+      if (e.type !== 'expense' || !this.inPeriod(e)) return false;
+      if (!person) return !e.personal;
+      return e.shares.some(s => s.participantId === person && s.owed > 0);
+    });
+  });
+
+  /** Rate used to show amounts in the trip's second currency. */
+  private readonly altRate = computed(() => {
     const t = this.context.trip();
-    const currency = this.shownCurrency();
-    if (!t) return new Map<string, number>();
-    const rate = currency === t.altCurrency ? observedAltRate(this.context.expenses(), t) : null;
-    return new Map(this.spending().map(e => [e.id, amountIn(e, currency, t, rate) ?? 0]));
+    return t && this.shownCurrency() === t.altCurrency ? observedAltRate(this.context.expenses(), t) : null;
+  });
+
+  private valueOf(e: Expense): number {
+    const t = this.context.trip();
+    return t ? amountIn(e, this.shownCurrency(), t, this.altRate()) ?? 0 : 0;
+  }
+
+  /** Value of each expense in the shown currency: the whole of it, or the share of the person. */
+  private readonly values = computed(() => {
+    const person = this.person();
+    return new Map(this.spending().map(e => [e.id, this.valueOf(e) * (person ? this.shareOf(e, person) : 1)]));
   });
 
   protected readonly total = computed(() => {
@@ -62,7 +129,27 @@ export class TripStatsComponent {
     return roundMoney(sum, this.shownCurrency());
   });
 
-  protected readonly days = computed(() => new Set(this.spending().map(e => dayKey(e.date))).size);
+  /** What the selected person paid during the period (for anyone, personal expenses aside). */
+  protected readonly paidByPerson = computed(() => {
+    const person = this.person();
+    if (!person) return 0;
+    const sum = this.context.expenses()
+      .filter(e => e.type === 'expense' && e.paidBy === person && this.inPeriod(e) && (!e.personal || e.paidBy === this.context.me()))
+      .reduce((a, e) => a + this.valueOf(e), 0);
+    return roundMoney(sum, this.shownCurrency());
+  });
+
+  /**
+   * Days to average over: the calendar days of a period closed on both sides,
+   * otherwise the days with expenses.
+   */
+  protected readonly days = computed(() => {
+    const p = this.period();
+    if (p?.from && p.to && p.to >= p.from) {
+      return Math.round((dayToDate(p.to).getTime() - dayToDate(p.from).getTime()) / 86400000) + 1;
+    }
+    return new Set(this.spending().map(e => dayKey(e.date))).size;
+  });
 
   /**
    * Spending per category. An expense with several categories is shared
@@ -94,9 +181,8 @@ export class TripStatsComponent {
   protected readonly byConsumer = computed<Bar[]>(() => {
     const sums = new Map<string, number>();
     for (const e of this.spending()) {
-      if (!e.amount) continue;
-      const ratio = (this.values().get(e.id) ?? 0) / e.amount;
-      e.shares.forEach(s => sums.set(s.participantId, (sums.get(s.participantId) ?? 0) + s.owed * ratio));
+      const value = this.values().get(e.id) ?? 0;
+      e.shares.forEach(s => sums.set(s.participantId, (sums.get(s.participantId) ?? 0) + value * this.shareOf(e, s.participantId)));
     }
     return this.participantBars(sums);
   });

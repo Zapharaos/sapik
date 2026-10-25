@@ -184,7 +184,14 @@
     "by-payer": "Payé par chacun",
     "uncategorized": "Sans catégorie",
     "empty": "Ajoutez des dépenses pour voir les stats.",
-    "by-payment": "Par moyen de paiement"
+    "by-payment": "Par moyen de paiement",
+    "whole-group": "Tout le groupe",
+    "whole-trip": "Tout le voyage",
+    "share": "Sa part",
+    "paid": "A payé",
+    "empty-filter": "Aucune dépense pour ce filtre.",
+    "from": "Du",
+    "to": "Au"
   },
   "settings": {
     "trip": {

@@ -184,7 +184,14 @@
     "by-payer": "Paid by each",
     "uncategorized": "Uncategorized",
     "empty": "Add expenses to see the stats.",
-    "by-payment": "By payment method"
+    "by-payment": "By payment method",
+    "whole-group": "Whole group",
+    "whole-trip": "Whole trip",
+    "share": "Their share",
+    "paid": "Paid",
+    "empty-filter": "No expense for this filter.",
+    "from": "From",
+    "to": "To"
   },
   "settings": {
     "trip": {
