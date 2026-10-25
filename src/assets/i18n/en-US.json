@@ -228,5 +228,26 @@
     "bank_transfer": "Bank transfer",
     "other": "Other",
     "unknown": "Not specified"
+  },
+  "brand": {
+    "title": "Brand",
+    "new-title": "New brand",
+    "search": "Search a brand…",
+    "no-match": "No brand found.",
+    "add": "Add my brand",
+    "choose": "Add a brand",
+    "change": "Change",
+    "remove": "Remove the brand",
+    "logo": "Logo",
+    "name": "Name",
+    "aliases": "Other spellings",
+    "aliases-placeholder": "mama, chez mama bkk",
+    "aliases-hint": "Comma separated: Sapik will spot the brand in titles.",
+    "create": "Add",
+    "created": "Brand added",
+    "create-error": "Could not add the brand",
+    "delete-confirm": "Delete the \"{{name}}\" brand? Expenses are kept, without logo.",
+    "delete-error": "Could not delete the brand",
+    "load-error": "Could not load the brands"
   }
 }

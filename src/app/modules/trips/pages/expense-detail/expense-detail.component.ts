@@ -12,12 +12,14 @@ import {NotificationUtilsService} from '@shared/services/notification-utils.serv
 import {hasTime, offsetLabel, splitDate} from '@shared/utils/date';
 import {formatRate} from '@shared/utils/money';
 import {paymentMethod} from '@core/config/payment-methods.config';
+import {BrandCatalogService} from '@core/services/brand-catalog.service';
+import {BrandLogoComponent} from '@shared/components/brand-logo/brand-logo.component';
 import {TripContextService} from '../../services/trip-context.service';
 
 @Component({
   selector: 'app-expense-detail',
   standalone: true,
-  imports: [DatePipe, RouterLink, ButtonModule, ImageModule, TranslateModule, BasicLayoutComponent, ParticipantAvatarComponent, MoneyPipe],
+  imports: [DatePipe, RouterLink, ButtonModule, ImageModule, TranslateModule, BasicLayoutComponent, ParticipantAvatarComponent, MoneyPipe, BrandLogoComponent],
   templateUrl: './expense-detail.component.html',
   styleUrl: './expense-detail.component.scss',
 })
@@ -39,6 +41,9 @@ export class ExpenseDetailComponent {
   protected readonly categories = computed<Category[]>(() =>
     (this.expense()?.categoryIds ?? []).map(id => this.context.category(id)).filter((c): c is Category => !!c));
 
+  protected readonly brands = inject(BrandCatalogService);
+  protected readonly brand = computed(() => this.brands.get(this.expense()?.brand));
+
   protected readonly payment = computed(() => paymentMethod(this.expense()?.paymentMethod));
 
   /** Wall-clock time of the expense, as a local Date for the date pipe, and its offset. */
@@ -50,6 +55,7 @@ export class ExpenseDetailComponent {
   });
 
   constructor() {
+    this.brands.load().subscribe({error: () => {}});
     effect(() => {
       this.context.load(this.tripId()).subscribe({
         next: () => {

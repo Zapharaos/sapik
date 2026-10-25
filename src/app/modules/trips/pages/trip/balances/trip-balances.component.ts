@@ -64,6 +64,7 @@ export class TripBalancesComponent {
           type: 'transfer',
           title: this.translate.instant('balance.settle-expense-title', {from, to}),
           notes: '',
+          brand: '',
           date: joinDate(new Date(), deviceOffsetMinutes()),
           paidBy: s.from,
           paymentMethod: '',

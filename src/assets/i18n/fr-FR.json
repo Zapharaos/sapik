@@ -290,5 +290,26 @@
     "bank_transfer": "Virement",
     "other": "Autre",
     "unknown": "Non précisé"
+  },
+  "brand": {
+    "title": "Marque",
+    "new-title": "Nouvelle marque",
+    "search": "Chercher une marque…",
+    "no-match": "Aucune marque trouvée.",
+    "add": "Ajouter ma marque",
+    "choose": "Ajouter une marque",
+    "change": "Changer",
+    "remove": "Retirer la marque",
+    "logo": "Logo",
+    "name": "Nom",
+    "aliases": "Autres écritures",
+    "aliases-placeholder": "mama, chez mama bkk",
+    "aliases-hint": "Séparées par des virgules : Sapik reconnaîtra la marque dans les titres.",
+    "create": "Ajouter",
+    "created": "Marque ajoutée",
+    "create-error": "Impossible d'ajouter la marque",
+    "delete-confirm": "Supprimer la marque « {{name}} » ? Les dépenses sont conservées, sans logo.",
+    "delete-error": "Impossible de supprimer la marque",
+    "load-error": "Impossible de charger les marques"
   }
 }

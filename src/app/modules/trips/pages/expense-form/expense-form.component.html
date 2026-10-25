@@ -16,8 +16,26 @@
         </p-selectbutton>
 
         <!-- Title -->
-        <input pInputText name="title" [(ngModel)]="title" class="title-input" autocomplete="off"
-               [placeholder]="(type === 'transfer' ? 'expense.form.title-transfer-placeholder' : 'expense.form.title-placeholder') | translate"/>
+        <div class="flex flex-col gap-2">
+          <input pInputText name="title" [ngModel]="title" (ngModelChange)="onTitleChange($event)" class="title-input" autocomplete="off"
+                 [placeholder]="(type === 'transfer' ? 'expense.form.title-transfer-placeholder' : 'expense.form.title-placeholder') | translate"/>
+          @if (type === 'expense') {
+            <div class="flex items-center gap-2">
+              @if (brands.get(brand); as b) {
+                <span class="brand-chip">
+                  <app-brand-logo [brandKey]="b.key" [size]="24"><i class="pi pi-tag"></i></app-brand-logo>
+                  <span class="font-bold">{{ b.name }}</span>
+                  <button type="button" class="pi pi-times" (click)="removeBrand()" [attr.aria-label]="'brand.remove' | translate"></button>
+                </span>
+                <p-button type="button" [label]="'brand.change' | translate" [text]="true" size="small" (onClick)="showBrandPicker = true"/>
+              } @else {
+                <p-button type="button" [label]="'brand.choose' | translate" icon="pi pi-tag" [text]="true" size="small"
+                          severity="secondary" (onClick)="showBrandPicker = true"/>
+              }
+            </div>
+          }
+        </div>
+        <app-brand-picker-dialog [(visible)]="showBrandPicker" [suggestedName]="title" (picked)="pickBrand($event.key)"/>
 
         <!-- Amounts -->
         <section class="card p-4 flex flex-col gap-3">

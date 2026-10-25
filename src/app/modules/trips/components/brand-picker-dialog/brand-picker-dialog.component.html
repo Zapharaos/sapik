@@ -1,0 +1,61 @@
+<p-dialog [header]="(creating ? 'brand.new-title' : 'brand.title') | translate" [(visible)]="visible" [modal]="true"
+          [draggable]="false" [dismissableMask]="true" [style]="{width: 'min(30rem, 96vw)'}" [breakpoints]="{'640px': '100vw'}">
+
+  @if (!creating) {
+    <p-iconfield styleClass="w-full mb-3">
+      <p-inputicon styleClass="pi pi-search"/>
+      <input pInputText type="search" class="w-full" [ngModel]="search()" (ngModelChange)="search.set($event)"
+             [placeholder]="'brand.search' | translate"/>
+    </p-iconfield>
+
+    <div class="grid">
+      @for (b of filtered(); track b.key) {
+        <button type="button" class="brand" (click)="pick(b)">
+          <app-brand-logo [brandKey]="b.key" [size]="40">
+            <span class="fallback">{{ b.name.charAt(0) }}</span>
+          </app-brand-logo>
+          <span class="name">{{ b.name }}</span>
+          @if (b.custom) {
+            <span class="remove pi pi-trash" role="button" tabindex="0" (click)="remove(b, $event)"
+                  (keydown.enter)="remove(b, $event)" [attr.aria-label]="'messages.delete' | translate"></span>
+          }
+        </button>
+      } @empty {
+        <p class="text-light text-center col-span-full py-4">{{ 'brand.no-match' | translate }}</p>
+      }
+    </div>
+
+    <div class="flex justify-center pt-4">
+      <p-button [label]="'brand.add' | translate" icon="pi pi-plus" [outlined]="true" (onClick)="startCreate()"/>
+    </div>
+  } @else {
+    <form class="flex flex-col gap-4" (ngSubmit)="create()">
+      <div class="flex items-center gap-4">
+        <label class="logo-pick">
+          @if (newLogoUrl) {
+            <img [src]="newLogoUrl" alt=""/>
+          } @else {
+            <i class="pi pi-image text-xl"></i>
+            <span class="text-xs">{{ 'brand.logo' | translate }}</span>
+          }
+          <input type="file" accept="image/*" (change)="onLogo($event)" hidden/>
+        </label>
+        <div class="flex-1 flex flex-col gap-2">
+          <label for="brand-name" class="section-title">{{ 'brand.name' | translate }}</label>
+          <input pInputText id="brand-name" name="name" [(ngModel)]="newName" class="w-full" autocomplete="off"/>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2">
+        <label for="brand-aliases" class="section-title">{{ 'brand.aliases' | translate }}</label>
+        <input pInputText id="brand-aliases" name="aliases" [(ngModel)]="newAliases" class="w-full" autocomplete="off"
+               [placeholder]="'brand.aliases-placeholder' | translate"/>
+        <small class="text-light">{{ 'brand.aliases-hint' | translate }}</small>
+      </div>
+      <div class="flex justify-end gap-2">
+        <p-button type="button" [label]="'messages.cancel' | translate" [text]="true" severity="secondary" (onClick)="creating = false"/>
+        <p-button type="submit" [label]="'brand.create' | translate" icon="pi pi-check" [loading]="saving"
+                  [disabled]="!newName.trim() || !newLogo"/>
+      </div>
+    </form>
+  }
+</p-dialog>

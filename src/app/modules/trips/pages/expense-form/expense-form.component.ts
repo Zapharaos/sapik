@@ -15,6 +15,9 @@ import {TooltipModule} from 'primeng/tooltip';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {Expense, ExpenseImage, ExpenseInput, ExpenseService, ExpenseType, PaymentMethod, Rate, ShareInput, SplitMode, Trip} from '@core/api';
 import {PAYMENT_METHODS} from '@core/config/payment-methods.config';
+import {BrandCatalogService} from '@core/services/brand-catalog.service';
+import {BrandLogoComponent} from '@shared/components/brand-logo/brand-logo.component';
+import {BrandPickerDialogComponent} from '../../components/brand-picker-dialog/brand-picker-dialog.component';
 import {currencyDecimals} from '@core/config/currencies.config';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
 import {CurrencySelectComponent} from '@shared/components/currency-select/currency-select.component';
@@ -41,6 +44,7 @@ const LAST_PAYMENT_KEY = 'sapik.lastPayment.';
     FormsModule, ButtonModule, InputTextModule, InputNumberModule, TextareaModule, DatePickerModule, SelectModule,
     SelectButtonModule, CheckboxModule, TooltipModule, TranslateModule,
     BasicLayoutComponent, CurrencySelectComponent, ParticipantAvatarComponent, MoneyPipe,
+    BrandLogoComponent, BrandPickerDialogComponent,
   ],
   templateUrl: './expense-form.component.html',
   styleUrl: './expense-form.component.scss',
@@ -57,6 +61,7 @@ export class ExpenseFormComponent implements OnDestroy {
   private readonly router = inject(Router);
   protected readonly locale = inject(LOCALE_ID);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly brands = inject(BrandCatalogService);
 
   protected readonly trip = this.context.trip;
   protected ready = false;
@@ -68,6 +73,11 @@ export class ExpenseFormComponent implements OnDestroy {
   protected type: ExpenseType = 'expense';
   protected title = '';
   protected notes = '';
+  /** Brand of the expense, found in the title or picked by hand. */
+  protected brand = '';
+  /** Set once the brand was picked or removed by hand: the title no longer changes it. */
+  private brandTouched = false;
+  protected showBrandPicker = false;
   /** Day and time of the expense (wall-clock time of the place), null while the field is being typed. */
   protected wall: Date | null = new Date();
   protected offset = deviceOffsetMinutes();
@@ -118,6 +128,8 @@ export class ExpenseFormComponent implements OnDestroy {
   protected readonly isEdit = computed(() => !!this.expenseId());
 
   constructor() {
+    this.brands.load().subscribe({error: () => {}});
+
     this.rateRequests.pipe(
       debounceTime(250),
       switchMap(req => {
@@ -207,6 +219,8 @@ export class ExpenseFormComponent implements OnDestroy {
     this.type = e.type;
     this.title = e.title;
     this.notes = e.notes;
+    this.brand = e.brand ?? '';
+    this.brandTouched = !!this.brand;
     const {wall, offset} = splitDate(e.date);
     this.wall = wall;
     this.offset = offset;
@@ -458,6 +472,23 @@ export class ExpenseFormComponent implements OnDestroy {
 
   // ── Categories & images ──────────────────────────────────────────────────
 
+  /** Finds the brand in the title while typing, unless one was chosen by hand. */
+  onTitleChange(title: string) {
+    this.title = title;
+    if (!this.brandTouched) this.brand = this.brands.match(title)?.key ?? '';
+  }
+
+  pickBrand(key: string) {
+    this.brand = key;
+    this.brandTouched = true;
+    if (!this.title.trim()) this.title = this.brands.get(key)?.name ?? '';
+  }
+
+  removeBrand() {
+    this.brand = '';
+    this.brandTouched = true;
+  }
+
   /** Selects a payment method, or clears it when it is already selected. */
   togglePaymentMethod(method: PaymentMethod) {
     this.paymentMethod = this.paymentMethod === method ? '' : method;
@@ -522,6 +553,7 @@ export class ExpenseFormComponent implements OnDestroy {
       type: this.type,
       title,
       notes: this.notes.trim(),
+      brand: this.type === 'transfer' ? '' : this.brand,
       date: this.dateValue,
       paidBy: this.paidBy,
       paymentMethod: this.paymentMethod,

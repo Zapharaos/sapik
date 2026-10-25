@@ -1,11 +1,13 @@
 @let e = expense();
 <div class="row">
-  <div class="icon" [style.--icon-color]="iconColor()">
-    {{ icon() }}
-    @if (categories().length > 1) {
-      <span class="icon-more">+{{ categories().length - 1 }}</span>
-    }
-  </div>
+  <app-brand-logo [brandKey]="e.type === 'expense' ? e.brand : null" [size]="42">
+    <div class="icon" [style.--icon-color]="iconColor()">
+      {{ icon() }}
+      @if (categories().length > 1) {
+        <span class="icon-more">+{{ categories().length - 1 }}</span>
+      }
+    </div>
+  </app-brand-logo>
 
   <div class="flex-1 min-w-0">
     <div class="font-bold truncate">

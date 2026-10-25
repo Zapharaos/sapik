@@ -11,6 +11,14 @@
 
     <!-- Header -->
     <section class="card hero p-6 mb-4 text-center">
+      @if (e.brand && e.type === 'expense') {
+        <div class="flex flex-col items-center gap-2 mb-3">
+          <app-brand-logo [brandKey]="e.brand" [size]="64"></app-brand-logo>
+          @if (brand(); as b) {
+            <span class="text-light text-sm font-bold">{{ b.name }}</span>
+          }
+        </div>
+      }
       <div class="flex justify-center gap-1 text-3xl mb-2">
         @if (e.type === 'transfer') {
           💸

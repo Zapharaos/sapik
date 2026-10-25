@@ -19,6 +19,17 @@ export interface Category {
   position: number;
 }
 
+/** A merchant an expense can be tagged with, shown with its logo. */
+export interface Brand {
+  /** Built-in key ("airbnb") or "c-<id>" for a custom brand. */
+  key: string;
+  name: string;
+  domain?: string;
+  /** Other spellings matched in expense titles. */
+  aliases: string[];
+  custom: boolean;
+}
+
 export interface Trip {
   id: string;
   name: string;
@@ -92,6 +103,8 @@ export interface Expense {
   type: ExpenseType;
   title: string;
   notes: string;
+  /** Brand key, empty when none. */
+  brand: string;
   /** RFC 3339 date-time keeping the offset it was entered with, or a date alone ("2026-10-25") when the time is unknown. */
   date: string;
   paidBy: string;
@@ -126,6 +139,8 @@ export interface ExpenseInput {
   type: ExpenseType;
   title: string;
   notes: string;
+  /** Brand key, empty when none. */
+  brand: string;
   /** RFC 3339 date-time, or a date alone when the time is unknown. */
   date: string;
   paidBy: string;
