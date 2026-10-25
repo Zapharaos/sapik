@@ -60,11 +60,20 @@ func TestListHidesOthersPersonalExpenses(t *testing.T) {
 		t.Fatalf("internal listing should hold everything: %v", got)
 	}
 
+	e, err := Build(ctx, Input{Title: "Cab", Date: "2026-10-21", PaidBy: a, Amount: ptr(8), PaymentMethod: PaymentCash,
+		Shares: []ShareInput{{a, 1}, {b, 1}}}, tr, fixedRates{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e, err = repo.Save(ctx, e); err != nil || e.PaymentMethod != PaymentCash {
+		t.Fatalf("payment method not saved: %q (%v)", e.PaymentMethod, err)
+	}
+
 	tr, err = trip.NewRepository(db).Get(ctx, tr.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if tr.ExpenseCount != 1 || tr.Total != 10 {
+	if tr.ExpenseCount != 2 || tr.Total != 18 {
 		t.Fatalf("trip summary should only count shared expenses: %d expenses, total %v", tr.ExpenseCount, tr.Total)
 	}
 }

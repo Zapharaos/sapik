@@ -21,7 +21,7 @@ func NewRepository(db *sql.DB) *Repository {
 	return &Repository{db: db}
 }
 
-const expenseColumns = `id, trip_id, type, title, notes, date, paid_by, currency, amount, alt_currency, alt_amount,
+const expenseColumns = `id, trip_id, type, title, notes, date, paid_by, payment_method, currency, amount, alt_currency, alt_amount,
 	rate, rate_source, rate_date, base_amount, base_rate, split_mode, personal, created_at, updated_at`
 
 type scanner interface {
@@ -31,7 +31,7 @@ type scanner interface {
 func scanExpense(row scanner) (Expense, error) {
 	var e Expense
 	var id, tripID, paidBy, rateSource, createdAt, updatedAt string
-	err := row.Scan(&id, &tripID, &e.Type, &e.Title, &e.Notes, &e.Date, &paidBy, &e.Currency, &e.Amount, &e.AltCurrency, &e.AltAmount,
+	err := row.Scan(&id, &tripID, &e.Type, &e.Title, &e.Notes, &e.Date, &paidBy, &e.PaymentMethod, &e.Currency, &e.Amount, &e.AltCurrency, &e.AltAmount,
 		&e.Rate, &rateSource, &e.RateDate, &e.BaseAmount, &e.BaseRate, &e.SplitMode, &e.Personal, &createdAt, &updatedAt)
 	if err != nil {
 		return Expense{}, err
@@ -223,15 +223,15 @@ func (r *Repository) Save(ctx context.Context, e Expense) (Expense, error) {
 
 	if e.ID == uuid.Nil {
 		e.ID = uuid.New()
-		_, err = tx.ExecContext(ctx, `INSERT INTO expenses (`+expenseColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			e.ID.String(), e.TripID.String(), e.Type, e.Title, e.Notes, e.Date, e.PaidBy.String(), e.Currency, e.Amount, e.AltCurrency, e.AltAmount,
+		_, err = tx.ExecContext(ctx, `INSERT INTO expenses (`+expenseColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			e.ID.String(), e.TripID.String(), e.Type, e.Title, e.Notes, e.Date, e.PaidBy.String(), e.PaymentMethod, e.Currency, e.Amount, e.AltCurrency, e.AltAmount,
 			e.Rate, string(e.RateSource), e.RateDate, e.BaseAmount, e.BaseRate, e.SplitMode, e.Personal, now, now)
 	} else {
 		var res sql.Result
-		res, err = tx.ExecContext(ctx, `UPDATE expenses SET type = ?, title = ?, notes = ?, date = ?, paid_by = ?, currency = ?, amount = ?,
+		res, err = tx.ExecContext(ctx, `UPDATE expenses SET type = ?, title = ?, notes = ?, date = ?, paid_by = ?, payment_method = ?, currency = ?, amount = ?,
 			alt_currency = ?, alt_amount = ?, rate = ?, rate_source = ?, rate_date = ?, base_amount = ?, base_rate = ?, split_mode = ?, personal = ?, updated_at = ?
 			WHERE id = ? AND trip_id = ?`,
-			e.Type, e.Title, e.Notes, e.Date, e.PaidBy.String(), e.Currency, e.Amount, e.AltCurrency, e.AltAmount,
+			e.Type, e.Title, e.Notes, e.Date, e.PaidBy.String(), e.PaymentMethod, e.Currency, e.Amount, e.AltCurrency, e.AltAmount,
 			e.Rate, string(e.RateSource), e.RateDate, e.BaseAmount, e.BaseRate, e.SplitMode, e.Personal, now, e.ID.String(), e.TripID.String())
 		if err == nil {
 			if n, _ := res.RowsAffected(); n == 0 {

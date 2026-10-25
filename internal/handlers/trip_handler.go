@@ -154,16 +154,17 @@ func (h *Handler) rebaseExpenses(r *http.Request, t trip.Trip) error {
 func inputFromExpense(e expense.Expense) expense.Input {
 	amount := e.Amount
 	in := expense.Input{
-		Type:        e.Type,
-		Title:       e.Title,
-		Notes:       e.Notes,
-		Date:        e.Date,
-		PaidBy:      e.PaidBy,
-		Currency:    e.Currency,
-		Amount:      &amount,
-		AltCurrency: e.AltCurrency,
-		SplitMode:   e.SplitMode,
-		CategoryIDs: e.CategoryIDs,
+		Type:          e.Type,
+		Title:         e.Title,
+		Notes:         e.Notes,
+		Date:          e.Date,
+		PaidBy:        e.PaidBy,
+		PaymentMethod: e.PaymentMethod,
+		Currency:      e.Currency,
+		Amount:        &amount,
+		AltCurrency:   e.AltCurrency,
+		SplitMode:     e.SplitMode,
+		CategoryIDs:   e.CategoryIDs,
 	}
 	if e.RateSource == "manual" {
 		alt := e.AltAmount

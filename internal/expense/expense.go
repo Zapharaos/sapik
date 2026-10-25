@@ -38,6 +38,26 @@ const (
 	SplitAmounts SplitMode = "amounts"
 )
 
+// PaymentMethod is how an expense was paid (optional).
+type PaymentMethod string
+
+const (
+	PaymentNone         PaymentMethod = ""
+	PaymentCard         PaymentMethod = "card"
+	PaymentCash         PaymentMethod = "cash"
+	PaymentApplePay     PaymentMethod = "apple_pay"
+	PaymentGooglePay    PaymentMethod = "google_pay"
+	PaymentBankTransfer PaymentMethod = "bank_transfer"
+	PaymentMobileApp    PaymentMethod = "mobile_app"
+	PaymentOther        PaymentMethod = "other"
+)
+
+// paymentMethods lists the accepted payment methods.
+var paymentMethods = map[PaymentMethod]bool{
+	PaymentNone: true, PaymentCard: true, PaymentCash: true, PaymentApplePay: true, PaymentGooglePay: true,
+	PaymentBankTransfer: true, PaymentMobileApp: true, PaymentOther: true,
+}
+
 // Expense is a payment made by one participant for some participants.
 type Expense struct {
 	ID     uuid.UUID `json:"id"`
@@ -50,6 +70,8 @@ type Expense struct {
 	// ("2006-01-02") when the time of the expense is unknown.
 	Date   string    `json:"date"`
 	PaidBy uuid.UUID `json:"paidBy"`
+	// PaymentMethod is how it was paid: card, cash, Apple Pay... (empty when not said).
+	PaymentMethod PaymentMethod `json:"paymentMethod"`
 
 	// Currency and Amount are what was actually paid.
 	Currency string  `json:"currency"`
@@ -107,18 +129,19 @@ type ShareInput struct {
 // At least one of Amount and AltAmount is required. With both, the rate is
 // derived from them; with one, the other is converted at the rate of the date.
 type Input struct {
-	Type        Type         `json:"type"`
-	Title       string       `json:"title"`
-	Notes       string       `json:"notes"`
-	Date        string       `json:"date"`
-	PaidBy      uuid.UUID    `json:"paidBy"`
-	Currency    string       `json:"currency"`
-	Amount      *float64     `json:"amount"`
-	AltCurrency string       `json:"altCurrency"`
-	AltAmount   *float64     `json:"altAmount"`
-	SplitMode   SplitMode    `json:"splitMode"`
-	Shares      []ShareInput `json:"shares"`
-	CategoryIDs []uuid.UUID  `json:"categoryIds"`
+	Type          Type          `json:"type"`
+	Title         string        `json:"title"`
+	Notes         string        `json:"notes"`
+	Date          string        `json:"date"`
+	PaidBy        uuid.UUID     `json:"paidBy"`
+	PaymentMethod PaymentMethod `json:"paymentMethod"`
+	Currency      string        `json:"currency"`
+	Amount        *float64      `json:"amount"`
+	AltCurrency   string        `json:"altCurrency"`
+	AltAmount     *float64      `json:"altAmount"`
+	SplitMode     SplitMode     `json:"splitMode"`
+	Shares        []ShareInput  `json:"shares"`
+	CategoryIDs   []uuid.UUID   `json:"categoryIds"`
 }
 
 // RateProvider resolves exchange rates.
@@ -145,6 +168,9 @@ func Build(ctx context.Context, in Input, t trip.Trip, rp RateProvider) (Expense
 	}
 	if in.Title == "" {
 		return Expense{}, errors.New("title is required")
+	}
+	if !paymentMethods[in.PaymentMethod] {
+		return Expense{}, fmt.Errorf("unknown payment method %q", in.PaymentMethod)
 	}
 	date, at, err := parseDate(in.Date, time.Now())
 	if err != nil {
@@ -186,16 +212,17 @@ func Build(ctx context.Context, in Input, t trip.Trip, rp RateProvider) (Expense
 	}
 
 	e := Expense{
-		TripID:      t.ID,
-		Type:        in.Type,
-		Title:       in.Title,
-		Notes:       in.Notes,
-		Date:        date,
-		PaidBy:      in.PaidBy,
-		Currency:    in.Currency,
-		SplitMode:   in.SplitMode,
-		CategoryIDs: categoryIDs,
-		Images:      []Image{},
+		TripID:        t.ID,
+		Type:          in.Type,
+		Title:         in.Title,
+		Notes:         in.Notes,
+		Date:          date,
+		PaidBy:        in.PaidBy,
+		PaymentMethod: in.PaymentMethod,
+		Currency:      in.Currency,
+		SplitMode:     in.SplitMode,
+		CategoryIDs:   categoryIDs,
+		Images:        []Image{},
 	}
 
 	if err := resolveAmounts(ctx, &e, in, t, at, rp); err != nil {

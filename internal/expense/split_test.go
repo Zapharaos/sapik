@@ -333,3 +333,21 @@ func TestVisibility(t *testing.T) {
 		t.Fatal("others do not see a personal expense")
 	}
 }
+
+func TestBuildPaymentMethod(t *testing.T) {
+	tr, a, b := testTrip()
+	in := Input{Title: "Taxi", Date: "2026-10-20", PaidBy: a, Amount: ptr(10), PaymentMethod: PaymentApplePay,
+		Shares: []ShareInput{{a, 1}, {b, 1}}}
+	e, err := Build(context.Background(), in, tr, fixedRates{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.PaymentMethod != PaymentApplePay {
+		t.Fatalf("payment method lost: %q", e.PaymentMethod)
+	}
+
+	in.PaymentMethod = "cheque"
+	if _, err := Build(context.Background(), in, tr, fixedRates{}); err == nil {
+		t.Fatal("expected an error for an unknown payment method")
+	}
+}
