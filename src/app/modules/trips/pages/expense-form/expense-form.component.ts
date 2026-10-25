@@ -25,7 +25,7 @@ import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/
 import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
 import {deviceOffsetMinutes, hasTime, joinDate, OFFSETS, offsetLabel, splitDate, toDayKey} from '@shared/utils/date';
-import {formatRate, previewSplit, roundMoney} from '@shared/utils/money';
+import {formatRate, previewSplit, roundMoney, splitInCents} from '@shared/utils/money';
 import {TripContextService} from '../../services/trip-context.service';
 
 interface PendingImage {
@@ -445,8 +445,9 @@ export class ExpenseFormComponent implements OnDestroy {
         break;
       }
       case 'amounts': {
-        const owed = previewSplit('equal', this.total, this.currency, ids.map(id => ({participantId: id, value: 1}))).owed;
-        ids.forEach(id => values[id] = owed.get(id) ?? 0);
+        // Amounts typed must be payable: cents, adding up to the total.
+        const amounts = splitInCents(this.total, this.currency, ids.length);
+        ids.forEach((id, i) => values[id] = amounts[i]);
         break;
       }
     }

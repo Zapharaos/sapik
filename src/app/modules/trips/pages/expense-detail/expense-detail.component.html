@@ -100,7 +100,7 @@
           } @else if (e.splitMode === 'percent') {
             <span class="text-light text-sm">{{ s.value }} %</span>
           }
-          <span class="amount font-bold">{{ s.owed | money:e.currency }}</span>
+          <span class="amount font-bold">{{ s.owed | money:e.currency:false:true }}</span>
         </div>
       }
     </section>

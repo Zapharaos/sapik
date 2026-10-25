@@ -180,7 +180,7 @@
                                    [suffix]="splitMode === 'percent' ? ' %' : (splitMode === 'shares' ? ' ×' : '')" [locale]="locale"
                                    inputmode="decimal"/>
                   }
-                  <span class="amount owed">{{ (pv.owed.get(p.id) ?? 0) | money:currency }}</span>
+                  <span class="amount owed">{{ (pv.owed.get(p.id) ?? 0) | money:currency:false:true }}</span>
                 </div>
               }
             </div>

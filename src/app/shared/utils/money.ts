@@ -11,8 +11,10 @@ export function roundMoney(amount: number, currency: string): number {
 
 /**
  * Format an amount with its currency symbol, using the currency's own number of decimals.
+ * With `precise`, one more decimal is shown when needed: a share of an even
+ * split that cannot be paid to the cent reads "1,235 €" rather than a rounded value.
  */
-export function formatMoney(amount: number | null | undefined, currency: string, locale: string, signed = false): string {
+export function formatMoney(amount: number | null | undefined, currency: string, locale: string, signed = false, precise = false): string {
   if (amount === null || amount === undefined || !currency) return '';
   const decimals = currencyDecimals(currency);
   try {
@@ -20,7 +22,7 @@ export function formatMoney(amount: number | null | undefined, currency: string,
       style: 'currency',
       currency,
       minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
+      maximumFractionDigits: precise ? decimals + 1 : decimals,
       signDisplay: signed ? 'exceptZero' : 'auto',
     }).format(amount);
   } catch {
@@ -45,8 +47,8 @@ export interface SplitPreview {
 }
 
 /**
- * Preview the split of an expense. Mirrors the backend (largest remainder in
- * currency units) so the amounts shown are the ones that will be saved.
+ * Preview the split of an expense. Mirrors the backend: shares are exact (2,47
+ * for two is 1,235 each), rounding to the cent only happens on balances.
  */
 export function previewSplit(mode: SplitMode, total: number, currency: string, shares: ShareInput[]): SplitPreview {
   const selected = shares.filter(s => s.value > 0);
@@ -64,19 +66,20 @@ export function previewSplit(mode: SplitMode, total: number, currency: string, s
   const valid = selected.length > 0 && total > 0 && (mode !== 'percent' || Math.abs(sum - 100) <= 0.01);
 
   if (selected.length > 0 && total > 0 && weightSum > 0) {
-    const totalUnits = Math.round(total / unit);
-    const parts = selected.map((s, i) => {
-      const exact = totalUnits * weights[i] / weightSum;
-      const floor = Math.floor(exact + 1e-9);
-      return {id: s.participantId, units: floor, remainder: exact - floor, index: i};
-    });
-    let left = totalUnits - parts.reduce((a, p) => a + p.units, 0);
-    const order = [...parts].sort((a, b) => b.remainder - a.remainder || a.index - b.index);
-    for (let k = 0; left > 0; k++, left--) {
-      order[k % order.length].units++;
-    }
-    parts.forEach(p => owed.set(p.id, roundMoney(p.units * unit, currency)));
+    selected.forEach((s, i) => owed.set(s.participantId, Math.round(total * weights[i] / weightSum * 1e6) / 1e6));
   }
 
   return {owed, sum, expected: mode === 'percent' ? 100 : null, valid};
+}
+
+/**
+ * Splits a total equally into amounts that can actually be paid (cents): the
+ * leftover cents go to the first ones. Used to pre-fill the "amounts" mode.
+ */
+export function splitInCents(total: number, currency: string, count: number): number[] {
+  if (count <= 0) return [];
+  const unit = Math.pow(10, -currencyDecimals(currency));
+  const units = Math.round(total / unit);
+  const base = Math.floor(units / count);
+  return Array.from({length: count}, (_, i) => roundMoney((base + (i < units - base * count ? 1 : 0)) * unit, currency));
 }
