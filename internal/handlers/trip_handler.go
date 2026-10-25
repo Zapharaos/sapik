@@ -177,6 +177,61 @@ func inputFromExpense(e expense.Expense) expense.Input {
 	return in
 }
 
+// ArchiveTrip handles POST /api/v1/trips/{tripID}/archive
+//
+//	@Summary	Archive a trip, or make it active again
+//	@Tags		trips
+//	@Accept		json
+//	@Produce	json
+//	@Param		tripID	path		string				true	"Trip ID"
+//	@Param		body	body		trip.ArchiveInput	true	"Archived or not"
+//	@Success	200		{object}	trip.Trip
+//	@Router		/api/v1/trips/{tripID}/archive [post]
+func (h *Handler) ArchiveTrip(w http.ResponseWriter, r *http.Request) {
+	id, ok := ParseParamUUID(w, r, "tripID")
+	if !ok {
+		return
+	}
+	var in trip.ArchiveInput
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	t, err := h.trips.SetArchived(r.Context(), id, in.Archived)
+	if err != nil {
+		renderRepoError(w, r, err, "Archive trip")
+		return
+	}
+	render.JSON(w, r, t)
+}
+
+// DuplicateTrip handles POST /api/v1/trips/{tripID}/duplicate
+//
+//	@Summary		Duplicate a trip
+//	@Description	Copies the settings, participants and categories of a trip into a new one, without expenses nor dates.
+//	@Tags			trips
+//	@Accept			json
+//	@Produce		json
+//	@Param			tripID	path		string				true	"Trip ID"
+//	@Param			body	body		trip.DuplicateInput	false	"Name of the copy"
+//	@Success		201		{object}	trip.Trip
+//	@Router			/api/v1/trips/{tripID}/duplicate [post]
+func (h *Handler) DuplicateTrip(w http.ResponseWriter, r *http.Request) {
+	id, ok := ParseParamUUID(w, r, "tripID")
+	if !ok {
+		return
+	}
+	var in trip.DuplicateInput
+	if r.ContentLength != 0 && !decodeJSON(w, r, &in) {
+		return
+	}
+	t, err := h.trips.Duplicate(r.Context(), id, in.Name)
+	if err != nil {
+		renderRepoError(w, r, err, "Duplicate trip")
+		return
+	}
+	render.Created(w, r, t)
+}
+
 // DeleteTrip handles DELETE /api/v1/trips/{tripID}
 //
 //	@Summary	Delete a trip and all its expenses and pictures

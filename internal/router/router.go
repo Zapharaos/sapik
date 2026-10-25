@@ -73,6 +73,8 @@ func New(handler *handlers.Handler) *Router {
 				r.Get("/", router.handler.GetTrip)
 				r.Put("/", router.handler.UpdateTrip)
 				r.Delete("/", router.handler.DeleteTrip)
+				r.Post("/archive", router.handler.ArchiveTrip)
+				r.Post("/duplicate", router.handler.DuplicateTrip)
 				r.Get("/balances", router.handler.GetBalances)
 
 				r.Post("/participants", router.handler.AddParticipant)

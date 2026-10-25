@@ -30,8 +30,10 @@ type Trip struct {
 	EndDate      string        `json:"endDate"`
 	Participants []Participant `json:"participants"`
 	Categories   []Category    `json:"categories"`
-	CreatedAt    time.Time     `json:"createdAt"`
-	UpdatedAt    time.Time     `json:"updatedAt"`
+	// ArchivedAt is set when the trip was archived (RFC 3339), empty while active.
+	ArchivedAt string    `json:"archivedAt"`
+	CreatedAt  time.Time `json:"createdAt"`
+	UpdatedAt  time.Time `json:"updatedAt"`
 
 	// Summary of the shared expenses (personal ones excluded), computed on reads.
 	ExpenseCount int     `json:"expenseCount"`
@@ -105,6 +107,16 @@ func (in *Input) Validate() error {
 		return errors.New("endDate must be after startDate")
 	}
 	return nil
+}
+
+// DuplicateInput names the copy of a trip.
+type DuplicateInput struct {
+	Name string `json:"name"`
+}
+
+// ArchiveInput archives or restores a trip.
+type ArchiveInput struct {
+	Archived bool `json:"archived"`
 }
 
 // ParticipantInput is the editable part of a participant.

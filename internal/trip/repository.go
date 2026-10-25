@@ -20,7 +20,7 @@ func NewRepository(db *sql.DB) *Repository {
 	return &Repository{db: db}
 }
 
-const tripColumns = `t.id, t.name, t.description, t.emoji, t.currency, t.alt_currency, t.start_date, t.end_date, t.created_at, t.updated_at,
+const tripColumns = `t.id, t.name, t.description, t.emoji, t.currency, t.alt_currency, t.start_date, t.end_date, t.created_at, t.updated_at, t.archived_at,
 	(SELECT COUNT(*) FROM expenses e WHERE e.trip_id = t.id AND e.personal = 0),
 	(SELECT COALESCE(SUM(e.base_amount), 0) FROM expenses e WHERE e.trip_id = t.id AND e.type = 'expense' AND e.personal = 0)`
 
@@ -32,7 +32,7 @@ func scanTrip(row scanner) (Trip, error) {
 	var t Trip
 	var id, createdAt, updatedAt string
 	err := row.Scan(&id, &t.Name, &t.Description, &t.Emoji, &t.Currency, &t.AltCurrency, &t.StartDate, &t.EndDate,
-		&createdAt, &updatedAt, &t.ExpenseCount, &t.Total)
+		&createdAt, &updatedAt, &t.ArchivedAt, &t.ExpenseCount, &t.Total)
 	if err != nil {
 		return Trip{}, err
 	}
@@ -155,6 +155,70 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, in Input) (Trip, 
 		return Trip{}, ErrNotFound
 	}
 	return r.Get(ctx, id)
+}
+
+// SetArchived archives a trip, or makes it active again.
+func (r *Repository) SetArchived(ctx context.Context, id uuid.UUID, archived bool) (Trip, error) {
+	archivedAt := ""
+	if archived {
+		archivedAt = time.Now().UTC().Format(time.RFC3339)
+	}
+	res, err := r.db.ExecContext(ctx, `UPDATE trips SET archived_at = ?, updated_at = ? WHERE id = ?`,
+		archivedAt, time.Now().UTC().Format(time.RFC3339Nano), id.String())
+	if err != nil {
+		return Trip{}, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return Trip{}, ErrNotFound
+	}
+	return r.Get(ctx, id)
+}
+
+// Duplicate creates a new trip with the same settings, participants and
+// categories as an existing one, without its expenses: the same group can
+// set off on a new trip.
+func (r *Repository) Duplicate(ctx context.Context, id uuid.UUID, name string) (Trip, error) {
+	source, err := r.Get(ctx, id)
+	if err != nil {
+		return Trip{}, err
+	}
+	name = strings.TrimSpace(name)
+	if name == "" {
+		name = source.Name
+	}
+
+	copyID := uuid.New()
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Trip{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	_, err = tx.ExecContext(ctx, `INSERT INTO trips (id, name, description, emoji, currency, alt_currency, start_date, end_date, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, '', '', ?, ?)`,
+		copyID.String(), name, source.Description, source.Emoji, source.Currency, source.AltCurrency, now, now)
+	if err != nil {
+		return Trip{}, err
+	}
+	for _, p := range source.Participants {
+		_, err = tx.ExecContext(ctx, `INSERT INTO participants (id, trip_id, name, color, position, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+			uuid.NewString(), copyID.String(), p.Name, p.Color, p.Position, now)
+		if err != nil {
+			return Trip{}, err
+		}
+	}
+	for _, c := range source.Categories {
+		_, err = tx.ExecContext(ctx, `INSERT INTO categories (id, trip_id, name, icon, color, position) VALUES (?, ?, ?, ?, ?, ?)`,
+			uuid.NewString(), copyID.String(), c.Name, c.Icon, c.Color, c.Position)
+		if err != nil {
+			return Trip{}, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return Trip{}, err
+	}
+	return r.Get(ctx, copyID)
 }
 
 // Delete removes a trip and everything it contains.
