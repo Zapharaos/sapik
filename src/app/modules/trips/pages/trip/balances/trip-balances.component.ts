@@ -66,6 +66,7 @@ export class TripBalancesComponent {
           notes: '',
           date: joinDate(new Date(), deviceOffsetMinutes()),
           paidBy: s.from,
+          paymentMethod: '',
           currency: trip.currency,
           amount: s.amount,
           altCurrency: trip.altCurrency,

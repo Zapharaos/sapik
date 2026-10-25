@@ -99,6 +99,19 @@
           </div>
         </section>
 
+        <!-- Payment method -->
+        <section class="flex flex-col gap-2">
+          <h3 class="section-title">{{ 'expense.form.payment-method' | translate }}</h3>
+          <div class="flex flex-wrap gap-2">
+            @for (m of paymentMethods; track m.value) {
+              <button type="button" class="chip" [class.chip-active]="paymentMethod === m.value" style="--chip-color: var(--p-primary-color)"
+                      (click)="togglePaymentMethod(m.value)">
+                <i [class]="m.icon"></i>{{ m.label | translate }}
+              </button>
+            }
+          </div>
+        </section>
+
         @if (type === 'transfer') {
           <!-- Recipient -->
           <section class="flex flex-col gap-2">

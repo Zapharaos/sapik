@@ -125,7 +125,8 @@
       "without-time": "Unknown time",
       "time-hint": "Local time where the expense happened. Unknown time? Tap the clock.",
       "no-time-hint": "No time: the exchange rate of the day is used.",
-      "personal-hint": "Personal expense: only {{name}} will see it, and it does not count in the group totals."
+      "personal-hint": "Personal expense: only {{name}} will see it, and it does not count in the group totals.",
+      "payment-method": "Payment method"
     },
     "rate": {
       "live": "live rate",
@@ -182,7 +183,8 @@
     "by-consumer": "Each one's share",
     "by-payer": "Paid by each",
     "uncategorized": "Uncategorized",
-    "empty": "Add expenses to see the stats."
+    "empty": "Add expenses to see the stats.",
+    "by-payment": "By payment method"
   },
   "settings": {
     "trip": {
@@ -216,5 +218,15 @@
     "reject": "No",
     "emptyMessage": "No results found",
     "emptyFilterMessage": "No results found"
+  },
+  "payment": {
+    "card": "Card",
+    "cash": "Cash",
+    "apple_pay": "Apple Pay",
+    "google_pay": "Google Pay",
+    "mobile_app": "App (Wise, Revolut…)",
+    "bank_transfer": "Bank transfer",
+    "other": "Other",
+    "unknown": "Not specified"
   }
 }

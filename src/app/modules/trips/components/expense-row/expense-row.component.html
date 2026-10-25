@@ -23,6 +23,9 @@
       @if (time()) {
         · {{ time() }}
       }
+      @if (payment(); as m) {
+        · <i [class]="m.icon + ' text-xs'" [attr.title]="m.label | translate"></i>
+      }
       @if (e.images.length) {
         · <i class="pi pi-image text-xs"></i> {{ e.images.length }}
       }

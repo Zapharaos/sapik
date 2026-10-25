@@ -13,7 +13,8 @@ import {SelectButtonModule} from 'primeng/selectbutton';
 import {CheckboxModule} from 'primeng/checkbox';
 import {TooltipModule} from 'primeng/tooltip';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {Expense, ExpenseImage, ExpenseInput, ExpenseService, ExpenseType, Rate, ShareInput, SplitMode, Trip} from '@core/api';
+import {Expense, ExpenseImage, ExpenseInput, ExpenseService, ExpenseType, PaymentMethod, Rate, ShareInput, SplitMode, Trip} from '@core/api';
+import {PAYMENT_METHODS} from '@core/config/payment-methods.config';
 import {currencyDecimals} from '@core/config/currencies.config';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
 import {CurrencySelectComponent} from '@shared/components/currency-select/currency-select.component';
@@ -31,6 +32,7 @@ interface PendingImage {
 
 const LAST_CURRENCY_KEY = 'sapik.lastCurrency.';
 const LAST_PAYER_KEY = 'sapik.lastPayer.';
+const LAST_PAYMENT_KEY = 'sapik.lastPayment.';
 
 @Component({
   selector: 'app-expense-form',
@@ -72,6 +74,7 @@ export class ExpenseFormComponent implements OnDestroy {
   /** False when the time of the expense is unknown: only the day is saved. */
   protected withTime = true;
   protected paidBy = '';
+  protected paymentMethod: PaymentMethod = '';
   protected transferTo = '';
 
   protected currency = '';
@@ -110,6 +113,7 @@ export class ExpenseFormComponent implements OnDestroy {
     {value: 'amounts', label: 'expense.split.amounts'},
   ];
   protected readonly offsetOptions = OFFSETS.map(o => ({value: o, label: offsetLabel(o)}));
+  protected readonly paymentMethods = PAYMENT_METHODS;
 
   protected readonly isEdit = computed(() => !!this.expenseId());
 
@@ -188,6 +192,8 @@ export class ExpenseFormComponent implements OnDestroy {
     const me = this.context.me();
     this.paidBy = me ?? (trip.participants.some(p => p.id === lastPayer) ? lastPayer! : (trip.participants[0]?.id ?? ''));
     this.shareValues = Object.fromEntries(trip.participants.map(p => [p.id, 1]));
+    const lastPayment = this.read(LAST_PAYMENT_KEY + trip.id) as PaymentMethod | null;
+    this.paymentMethod = PAYMENT_METHODS.some(m => m.value === lastPayment) ? lastPayment! : '';
     const now = new Date();
     now.setSeconds(0, 0);
     this.wall = now;
@@ -206,6 +212,7 @@ export class ExpenseFormComponent implements OnDestroy {
     this.offset = offset;
     this.withTime = hasTime(e.date);
     this.paidBy = e.paidBy;
+    this.paymentMethod = e.paymentMethod ?? '';
     this.currency = e.currency;
     this.altCurrency = e.altCurrency;
     this.altCleared = !e.altCurrency;
@@ -451,6 +458,11 @@ export class ExpenseFormComponent implements OnDestroy {
 
   // ── Categories & images ──────────────────────────────────────────────────
 
+  /** Selects a payment method, or clears it when it is already selected. */
+  togglePaymentMethod(method: PaymentMethod) {
+    this.paymentMethod = this.paymentMethod === method ? '' : method;
+  }
+
   toggleCategory(id: string) {
     const next = new Set(this.categoryIds);
     if (next.has(id)) next.delete(id); else next.add(id);
@@ -512,6 +524,7 @@ export class ExpenseFormComponent implements OnDestroy {
       notes: this.notes.trim(),
       date: this.dateValue,
       paidBy: this.paidBy,
+      paymentMethod: this.paymentMethod,
       currency: this.currency,
       amount: this.amountManual || !this.altManual ? this.amount : null,
       altCurrency: this.altCurrency,
@@ -546,6 +559,7 @@ export class ExpenseFormComponent implements OnDestroy {
         this.saving = false;
         this.write(LAST_CURRENCY_KEY + trip.id, saved.currency);
         this.write(LAST_PAYER_KEY + trip.id, saved.paidBy);
+        this.write(LAST_PAYMENT_KEY + trip.id, saved.paymentMethod);
         this.notify.showToastSuccessWithTranslate(id ? 'expense.form.updated' : 'expense.form.created');
         this.router.navigate(['/trips', trip.id, 'expenses'], {replaceUrl: true});
       },

@@ -125,7 +125,8 @@
       "without-time": "Heure inconnue",
       "time-hint": "Heure locale du lieu de la dépense. Heure inconnue ? Touchez l'horloge.",
       "no-time-hint": "Sans heure : le taux de change du jour est utilisé.",
-      "personal-hint": "Dépense perso : seul·e {{name}} la verra, et elle ne compte pas dans les totaux du groupe."
+      "personal-hint": "Dépense perso : seul·e {{name}} la verra, et elle ne compte pas dans les totaux du groupe.",
+      "payment-method": "Moyen de paiement"
     },
     "rate": {
       "live": "taux en direct",
@@ -182,7 +183,8 @@
     "by-consumer": "Part de chacun",
     "by-payer": "Payé par chacun",
     "uncategorized": "Sans catégorie",
-    "empty": "Ajoutez des dépenses pour voir les stats."
+    "empty": "Ajoutez des dépenses pour voir les stats.",
+    "by-payment": "Par moyen de paiement"
   },
   "settings": {
     "trip": {
@@ -278,5 +280,15 @@
     "emptyFilterMessage": "Aucun résultat",
     "searchMessage": "{0} résultats disponibles",
     "selectionMessage": "{0} éléments sélectionnés"
+  },
+  "payment": {
+    "card": "Carte",
+    "cash": "Espèces",
+    "apple_pay": "Apple Pay",
+    "google_pay": "Google Pay",
+    "mobile_app": "Appli (Wise, Lydia…)",
+    "bank_transfer": "Virement",
+    "other": "Autre",
+    "unknown": "Non précisé"
   }
 }

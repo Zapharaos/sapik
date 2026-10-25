@@ -3,6 +3,7 @@ import {TranslateModule} from '@ngx-translate/core';
 import {Category, Expense, Trip} from '@core/api';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {timeLabel} from '@shared/utils/date';
+import {paymentMethod} from '@core/config/payment-methods.config';
 import {TripContextService} from '../../services/trip-context.service';
 
 /**
@@ -34,6 +35,7 @@ export class ExpenseRowComponent {
   });
 
   protected readonly time = computed(() => timeLabel(this.expense().date));
+  protected readonly payment = computed(() => paymentMethod(this.expense().paymentMethod));
 
   protected readonly icon = computed(() => {
     if (this.expense().type === 'transfer') return '💸';

@@ -11,6 +11,7 @@ import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
 import {hasTime, offsetLabel, splitDate} from '@shared/utils/date';
 import {formatRate} from '@shared/utils/money';
+import {paymentMethod} from '@core/config/payment-methods.config';
 import {TripContextService} from '../../services/trip-context.service';
 
 @Component({
@@ -37,6 +38,8 @@ export class ExpenseDetailComponent {
 
   protected readonly categories = computed<Category[]>(() =>
     (this.expense()?.categoryIds ?? []).map(id => this.context.category(id)).filter((c): c is Category => !!c));
+
+  protected readonly payment = computed(() => paymentMethod(this.expense()?.paymentMethod));
 
   /** Wall-clock time of the expense, as a local Date for the date pipe, and its offset. */
   protected readonly when = computed(() => {

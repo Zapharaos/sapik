@@ -47,6 +47,23 @@
       }
     </div>
 
+    <!-- Payment methods -->
+    <h3 class="section-title px-1 mb-2">{{ 'stats.by-payment' | translate }}</h3>
+    <div class="card p-4 mb-6">
+      @for (bar of byPayment(); track bar.key) {
+        <div class="bar-row">
+          <i [class]="bar.icon + ' w-7 text-center text-light'"></i>
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between gap-2">
+              <span class="font-semibold truncate">{{ bar.label }}</span>
+              <span class="amount font-bold">{{ bar.value | money:cur }} <span class="text-light text-xs">{{ bar.percent }} %</span></span>
+            </div>
+            <div class="bar-track"><div class="bar" [style.width.%]="bar.percent" [style.background]="bar.color"></div></div>
+          </div>
+        </div>
+      }
+    </div>
+
     <!-- Days -->
     <h3 class="section-title px-1 mb-2">{{ 'stats.by-day' | translate }}</h3>
     <div class="card p-4 mb-6">

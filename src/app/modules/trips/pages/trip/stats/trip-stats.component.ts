@@ -9,6 +9,7 @@ import {amountIn, observedAltRate} from '@shared/utils/expense';
 import {dayKey, dayToDate} from '@shared/utils/date';
 import {roundMoney} from '@shared/utils/money';
 import {Participant} from '@core/api';
+import {paymentMethod} from '@core/config/payment-methods.config';
 import {TripContextService} from '../../../services/trip-context.service';
 
 interface Bar {
@@ -107,6 +108,25 @@ export class TripStatsComponent {
       sums.set(e.paidBy, (sums.get(e.paidBy) ?? 0) + (this.values().get(e.id) ?? 0));
     }
     return this.participantBars(sums);
+  });
+
+  /** Spending per payment method (expenses without one grouped apart). */
+  protected readonly byPayment = computed<Bar[]>(() => {
+    const sums = new Map<string, number>();
+    for (const e of this.spending()) {
+      sums.set(e.paymentMethod ?? '', (sums.get(e.paymentMethod ?? '') ?? 0) + (this.values().get(e.id) ?? 0));
+    }
+    const bars = [...sums.entries()].map(([value, sum]) => {
+      const m = paymentMethod(value as never);
+      return {
+        key: value || 'none',
+        label: this.translate.instant(m?.label ?? 'payment.unknown'),
+        icon: m?.icon ?? 'pi pi-question',
+        color: m ? 'var(--p-primary-color)' : '#57534e',
+        value: sum, percent: 0,
+      };
+    });
+    return this.withPercent(bars);
   });
 
   /** Spending per day, in chronological order. */

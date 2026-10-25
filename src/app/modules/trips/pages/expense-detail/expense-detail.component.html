@@ -57,6 +57,13 @@
         <app-participant-avatar [participant]="payer" [size]="26"/>
         <b>{{ payer?.name }}</b>
       </div>
+      @if (payment(); as m) {
+        <div class="fact">
+          <i [class]="m.icon"></i>
+          <span class="flex-1">{{ 'expense.form.payment-method' | translate }}</span>
+          <b>{{ m.label | translate }}</b>
+        </div>
+      }
       @if (categories().length && e.type === 'expense') {
         <div class="fact">
           <i class="pi pi-tags"></i>

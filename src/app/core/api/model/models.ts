@@ -65,6 +65,8 @@ export interface CategoryInput {
 
 export type ExpenseType = 'expense' | 'transfer';
 export type SplitMode = 'equal' | 'shares' | 'percent' | 'amounts';
+/** How an expense was paid ('' when not said). */
+export type PaymentMethod = '' | 'card' | 'cash' | 'apple_pay' | 'google_pay' | 'bank_transfer' | 'mobile_app' | 'other';
 export type RateSource = '' | 'identity' | 'live' | 'hourly' | 'daily' | 'manual';
 
 export interface Share {
@@ -93,6 +95,7 @@ export interface Expense {
   /** RFC 3339 date-time keeping the offset it was entered with, or a date alone ("2026-10-25") when the time is unknown. */
   date: string;
   paidBy: string;
+  paymentMethod: PaymentMethod;
   currency: string;
   amount: number;
   altCurrency: string;
@@ -126,6 +129,7 @@ export interface ExpenseInput {
   /** RFC 3339 date-time, or a date alone when the time is unknown. */
   date: string;
   paidBy: string;
+  paymentMethod: PaymentMethod;
   currency: string;
   /** Send amount and/or altAmount: with both the rate is derived, with one the other is converted. */
   amount: number | null;
