@@ -92,6 +92,7 @@ func ExpensesTable(t Trip, l Labels, withPreamble bool) *spit.Table {
 		spit.NewColumn("split", l.Split).WithWidth(12),
 		spit.NewColumn("", l.SharesIn(tr.Currency)).WithSubColumns(shareColumns),
 		spit.NewColumn("personal", l.Personal).WithWidth(8),
+		spit.NewColumn("attachments", l.Attachments).WithWidth(12),
 		spit.NewColumn("notes", l.Notes).WithWidth(30),
 	}
 
@@ -111,6 +112,9 @@ func ExpensesTable(t Trip, l Labels, withPreamble bool) *spit.Table {
 			"baseAmount": e.BaseAmount,
 			"split":      l.SplitMode(e.SplitMode),
 			"notes":      e.Notes,
+		}
+		if len(e.Images) > 0 {
+			row["attachments"] = len(e.Images)
 		}
 		if e.Brand != "" && t.BrandName != nil {
 			row["brand"] = t.BrandName(e.Brand)

@@ -15,6 +15,7 @@ type Labels struct {
 	Date, Time, Title, Brand, Type, PaidBy, PaymentMethod, Categories string
 	Paid, Amount, Currency, SecondCurrency, Rate, RateSource          string
 	Split, Personal, Notes, Participant, Share, Balance, From, To     string
+	Attachments                                                       string
 	Yes                                                               string
 
 	CurrenciesLabel, PeriodLabel, ExportedLabel string
@@ -78,7 +79,7 @@ var french = Labels{
 	Date: "Date", Time: "Heure", Title: "Titre", Brand: "Marque", Type: "Type", PaidBy: "Payé par",
 	PaymentMethod: "Moyen de paiement", Categories: "Catégories",
 	Paid: "Payé", Amount: "Montant", Currency: "Devise", SecondCurrency: "Deuxième devise", Rate: "Taux",
-	RateSource: "Source du taux", Split: "Répartition", Personal: "Perso", Notes: "Notes",
+	RateSource: "Source du taux", Split: "Répartition", Attachments: "Pièces jointes", Personal: "Perso", Notes: "Notes",
 	Participant: "Participant", Share: "Sa part", Balance: "Solde", From: "De", To: "À", Yes: "oui",
 	CurrenciesLabel: "Devises", PeriodLabel: "Dates", ExportedLabel: "Exporté le",
 	inTripCurrency: "Montant ({c})", sharesIn: "Part de chacun ({c})",
@@ -96,7 +97,7 @@ var english = Labels{
 	Date: "Date", Time: "Time", Title: "Title", Brand: "Brand", Type: "Type", PaidBy: "Paid by",
 	PaymentMethod: "Payment method", Categories: "Categories",
 	Paid: "Paid", Amount: "Amount", Currency: "Currency", SecondCurrency: "Second currency", Rate: "Rate",
-	RateSource: "Rate source", Split: "Split", Personal: "Personal", Notes: "Notes",
+	RateSource: "Rate source", Split: "Split", Attachments: "Attachments", Personal: "Personal", Notes: "Notes",
 	Participant: "Participant", Share: "Share", Balance: "Balance", From: "From", To: "To", Yes: "yes",
 	CurrenciesLabel: "Currencies", PeriodLabel: "Dates", ExportedLabel: "Exported on",
 	inTripCurrency: "Amount ({c})", sharesIn: "Each one's share ({c})",

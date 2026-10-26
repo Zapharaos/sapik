@@ -96,6 +96,7 @@ func New(handler *handlers.Handler) *Router {
 		})
 
 		r.Get("/images/{imageID}", router.handler.GetImage)
+		r.Put("/images/{imageID}", router.handler.UpdateImage)
 		r.Delete("/images/{imageID}", router.handler.DeleteImage)
 	})
 

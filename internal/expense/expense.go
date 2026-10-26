@@ -110,14 +110,36 @@ type Share struct {
 	Owed float64 `json:"owed"`
 }
 
-// Image is a picture attached to an expense (receipt, photo...).
+// AttachmentKind labels an attachment (optional).
+type AttachmentKind string
+
+const (
+	AttachmentNone    AttachmentKind = ""
+	AttachmentReceipt AttachmentKind = "receipt"
+	AttachmentTicket  AttachmentKind = "ticket"
+	AttachmentPhoto   AttachmentKind = "photo"
+	AttachmentOther   AttachmentKind = "other"
+)
+
+// ValidAttachmentKind reports whether a label is known.
+func ValidAttachmentKind(k AttachmentKind) bool {
+	switch k {
+	case AttachmentNone, AttachmentReceipt, AttachmentTicket, AttachmentPhoto, AttachmentOther:
+		return true
+	}
+	return false
+}
+
+// Image is a file attached to an expense: a picture (receipt, photo...) or a
+// PDF document (ticket, booking...).
 type Image struct {
-	ID          uuid.UUID `json:"id"`
-	ExpenseID   uuid.UUID `json:"expenseId"`
-	Filename    string    `json:"filename"`
-	ContentType string    `json:"contentType"`
-	Size        int64     `json:"size"`
-	CreatedAt   time.Time `json:"createdAt"`
+	ID          uuid.UUID      `json:"id"`
+	ExpenseID   uuid.UUID      `json:"expenseId"`
+	Filename    string         `json:"filename"`
+	ContentType string         `json:"contentType"`
+	Size        int64          `json:"size"`
+	Kind        AttachmentKind `json:"kind"`
+	CreatedAt   time.Time      `json:"createdAt"`
 }
 
 // ShareInput is a participant and the value entered for the split mode.

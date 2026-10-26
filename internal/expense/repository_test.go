@@ -77,3 +77,45 @@ func TestListHidesOthersPersonalExpenses(t *testing.T) {
 		t.Fatalf("trip summary should only count shared expenses: %d expenses, total %v", tr.ExpenseCount, tr.Total)
 	}
 }
+
+func TestAttachmentKind(t *testing.T) {
+	ctx := context.Background()
+	db, err := database.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+
+	tr, err := trip.NewRepository(db).Create(ctx, trip.Input{Name: "Test", Currency: "EUR", Participants: []string{"A"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := tr.Participants[0].ID
+	repo := NewRepository(db)
+	e, err := Build(ctx, Input{Title: "Train", Date: "2026-10-20", PaidBy: a, Amount: ptr(30), Shares: []ShareInput{{a, 1}}}, tr, fixedRates{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e, err = repo.Save(ctx, e); err != nil {
+		t.Fatal(err)
+	}
+
+	img, err := repo.AddImage(ctx, Image{ID: uuid.New(), ExpenseID: e.ID, Filename: "billet.pdf", ContentType: "application/pdf", Size: 10, Kind: AttachmentTicket})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := repo.GetImage(ctx, img.ID)
+	if err != nil || got.Kind != AttachmentTicket || got.ContentType != "application/pdf" {
+		t.Fatalf("attachment not stored as a ticket: %+v (%v)", got, err)
+	}
+
+	if got, err = repo.SetImageKind(ctx, img.ID, AttachmentReceipt); err != nil || got.Kind != AttachmentReceipt {
+		t.Fatalf("label not changed: %+v (%v)", got, err)
+	}
+	if _, err := repo.SetImageKind(ctx, uuid.New(), AttachmentPhoto); err != ErrNotFound {
+		t.Fatalf("expected ErrNotFound, got %v", err)
+	}
+	if ValidAttachmentKind("invoice") || !ValidAttachmentKind(AttachmentNone) {
+		t.Fatal("unexpected label validation")
+	}
+}

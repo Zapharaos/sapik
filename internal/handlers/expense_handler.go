@@ -244,7 +244,7 @@ func participantIDs(t trip.Trip) []uuid.UUID {
 
 // UploadImages handles POST /api/v1/trips/{tripID}/expenses/{expenseID}/images
 //
-//	@Summary	Attach pictures to an expense (multipart field "files", repeatable)
+//	@Summary	Attach pictures or PDF documents to an expense (multipart field "files", repeatable, with an optional "kinds" label per file)
 //	@Tags		images
 //	@Accept		multipart/form-data
 //	@Produce	json
@@ -274,13 +274,24 @@ func (h *Handler) UploadImages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Labels come in the same order as the files ("kinds" repeated), each optional.
+	kinds := r.MultipartForm.Value["kinds"]
+
 	saved := []expense.Image{}
-	for _, header := range files {
+	for i, header := range files {
 		if header.Size > h.maxUpload {
 			render.BadRequest(w, r, fmt.Errorf("%s is larger than %d MB", header.Filename, h.maxUpload>>20))
 			return
 		}
-		img, err := h.storeImage(r, expenseID, header.Filename, header.Size, func() (io.ReadCloser, error) { return header.Open() })
+		kind := expense.AttachmentNone
+		if i < len(kinds) {
+			kind = expense.AttachmentKind(kinds[i])
+		}
+		if !expense.ValidAttachmentKind(kind) {
+			render.BadRequest(w, r, fmt.Errorf("unknown attachment kind %q", kind))
+			return
+		}
+		img, err := h.storeImage(r, expenseID, header.Filename, header.Size, kind, func() (io.ReadCloser, error) { return header.Open() })
 		if err != nil {
 			render.BadRequest(w, r, err)
 			return
@@ -290,8 +301,8 @@ func (h *Handler) UploadImages(w http.ResponseWriter, r *http.Request) {
 	render.Created(w, r, saved)
 }
 
-// storeImage sniffs, writes and records one uploaded picture.
-func (h *Handler) storeImage(r *http.Request, expenseID uuid.UUID, filename string, size int64, open func() (io.ReadCloser, error)) (expense.Image, error) {
+// storeImage sniffs, writes and records one uploaded picture or PDF document.
+func (h *Handler) storeImage(r *http.Request, expenseID uuid.UUID, filename string, size int64, kind expense.AttachmentKind, open func() (io.ReadCloser, error)) (expense.Image, error) {
 	src, err := open()
 	if err != nil {
 		return expense.Image{}, err
@@ -301,16 +312,16 @@ func (h *Handler) storeImage(r *http.Request, expenseID uuid.UUID, filename stri
 	head := make([]byte, 512)
 	n, _ := io.ReadFull(src, head)
 	contentType := http.DetectContentType(head[:n])
-	if !strings.HasPrefix(contentType, "image/") {
+	if !strings.HasPrefix(contentType, "image/") && contentType != "application/pdf" {
 		// HEIC pictures from iPhones are not recognized by DetectContentType.
 		ext := strings.ToLower(filepath.Ext(filename))
 		if ext != ".heic" && ext != ".heif" {
-			return expense.Image{}, fmt.Errorf("%s is not an image", filename)
+			return expense.Image{}, fmt.Errorf("%s is neither a picture nor a PDF", filename)
 		}
 		contentType = "image/" + strings.TrimPrefix(ext, ".")
 	}
 
-	img := expense.Image{ID: uuid.New(), ExpenseID: expenseID, Filename: filepath.Base(filename), ContentType: contentType, Size: size}
+	img := expense.Image{ID: uuid.New(), ExpenseID: expenseID, Filename: filepath.Base(filename), ContentType: contentType, Size: size, Kind: kind}
 	dst, err := os.Create(h.imagePath(img.ID))
 	if err != nil {
 		return expense.Image{}, err
@@ -363,6 +374,39 @@ func (h *Handler) GetImage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("inline; filename=%q", img.Filename))
 	http.ServeContent(w, r, img.Filename, img.CreatedAt, file)
+}
+
+// UpdateImage handles PUT /api/v1/images/{imageID}
+//
+//	@Summary	Change the label of an attachment
+//	@Tags		images
+//	@Accept		json
+//	@Produce	json
+//	@Param		imageID	path		string	true	"Image ID"
+//	@Param		body	body		object	true	"{\"kind\": \"receipt|ticket|photo|other|\"}"
+//	@Success	200		{object}	expense.Image
+//	@Router		/api/v1/images/{imageID} [put]
+func (h *Handler) UpdateImage(w http.ResponseWriter, r *http.Request) {
+	id, ok := ParseParamUUID(w, r, "imageID")
+	if !ok {
+		return
+	}
+	var in struct {
+		Kind expense.AttachmentKind `json:"kind"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	if !expense.ValidAttachmentKind(in.Kind) {
+		render.BadRequest(w, r, fmt.Errorf("unknown attachment kind %q", in.Kind))
+		return
+	}
+	img, err := h.expenses.SetImageKind(r.Context(), id, in.Kind)
+	if err != nil {
+		renderRepoError(w, r, err, "Update image")
+		return
+	}
+	render.JSON(w, r, img)
 }
 
 // DeleteImage handles DELETE /api/v1/images/{imageID}

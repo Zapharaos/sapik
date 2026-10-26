@@ -129,7 +129,7 @@ func (r *Repository) List(ctx context.Context, tripID uuid.UUID, visibility Visi
 		return nil, err
 	}
 
-	if err := r.eachRow(ctx, `SELECT i.id, i.expense_id, i.filename, i.content_type, i.size, i.created_at FROM expense_images i
+	if err := r.eachRow(ctx, `SELECT i.id, i.expense_id, i.filename, i.content_type, i.size, i.kind, i.created_at FROM expense_images i
 		JOIN expenses e ON e.id = i.expense_id WHERE e.trip_id = ? ORDER BY i.created_at`, tripID, func(row scanner) error {
 		img, err := scanImage(row)
 		if err != nil {
@@ -283,7 +283,7 @@ func (r *Repository) Delete(ctx context.Context, tripID, id uuid.UUID) error {
 func scanImage(row scanner) (Image, error) {
 	var img Image
 	var id, expenseID, createdAt string
-	if err := row.Scan(&id, &expenseID, &img.Filename, &img.ContentType, &img.Size, &createdAt); err != nil {
+	if err := row.Scan(&id, &expenseID, &img.Filename, &img.ContentType, &img.Size, &img.Kind, &createdAt); err != nil {
 		return Image{}, err
 	}
 	img.ID = uuid.MustParse(id)
@@ -294,7 +294,7 @@ func scanImage(row scanner) (Image, error) {
 
 // Images returns the images of an expense.
 func (r *Repository) Images(ctx context.Context, expenseID uuid.UUID) ([]Image, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT id, expense_id, filename, content_type, size, created_at FROM expense_images
+	rows, err := r.db.QueryContext(ctx, `SELECT id, expense_id, filename, content_type, size, kind, created_at FROM expense_images
 		WHERE expense_id = ? ORDER BY created_at`, expenseID.String())
 	if err != nil {
 		return nil, err
@@ -331,7 +331,7 @@ func (r *Repository) TripImageIDs(ctx context.Context, tripID uuid.UUID) ([]uuid
 
 // GetImage returns an image by ID.
 func (r *Repository) GetImage(ctx context.Context, id uuid.UUID) (Image, error) {
-	img, err := scanImage(r.db.QueryRowContext(ctx, `SELECT id, expense_id, filename, content_type, size, created_at FROM expense_images WHERE id = ?`, id.String()))
+	img, err := scanImage(r.db.QueryRowContext(ctx, `SELECT id, expense_id, filename, content_type, size, kind, created_at FROM expense_images WHERE id = ?`, id.String()))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Image{}, ErrNotFound
 	}
@@ -342,9 +342,21 @@ func (r *Repository) GetImage(ctx context.Context, id uuid.UUID) (Image, error) 
 func (r *Repository) AddImage(ctx context.Context, img Image) (Image, error) {
 	img.CreatedAt = time.Now().UTC()
 	img.Filename = strings.TrimSpace(img.Filename)
-	_, err := r.db.ExecContext(ctx, `INSERT INTO expense_images (id, expense_id, filename, content_type, size, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-		img.ID.String(), img.ExpenseID.String(), img.Filename, img.ContentType, img.Size, img.CreatedAt.Format(time.RFC3339Nano))
+	_, err := r.db.ExecContext(ctx, `INSERT INTO expense_images (id, expense_id, filename, content_type, size, kind, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		img.ID.String(), img.ExpenseID.String(), img.Filename, img.ContentType, img.Size, img.Kind, img.CreatedAt.Format(time.RFC3339Nano))
 	return img, err
+}
+
+// SetImageKind changes the label of an attachment.
+func (r *Repository) SetImageKind(ctx context.Context, id uuid.UUID, kind AttachmentKind) (Image, error) {
+	res, err := r.db.ExecContext(ctx, `UPDATE expense_images SET kind = ? WHERE id = ?`, kind, id.String())
+	if err != nil {
+		return Image{}, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return Image{}, ErrNotFound
+	}
+	return r.GetImage(ctx, id)
 }
 
 // DeleteImage removes an image record.
