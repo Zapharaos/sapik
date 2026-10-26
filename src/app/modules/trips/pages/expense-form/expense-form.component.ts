@@ -594,7 +594,7 @@ export class ExpenseFormComponent implements OnDestroy {
         this.write(LAST_PAYER_KEY + trip.id, saved.paidBy);
         this.write(LAST_PAYMENT_KEY + trip.id, saved.paymentMethod);
         this.notify.showToastSuccessWithTranslate(id ? 'expense.form.updated' : 'expense.form.created');
-        this.router.navigate(['/trips', trip.id, 'expenses'], {replaceUrl: true});
+        this.router.navigate(['/trips', trip.id, 'expenses'], {replaceUrl: true, state: {restoreScroll: true}});
       },
       error: err => {
         this.saving = false;
@@ -613,7 +613,7 @@ export class ExpenseFormComponent implements OnDestroy {
       ).subscribe({
         next: () => {
           this.notify.showToastSuccessWithTranslate('expense.form.deleted');
-          this.router.navigate(['/trips', trip.id, 'expenses'], {replaceUrl: true});
+          this.router.navigate(['/trips', trip.id, 'expenses'], {replaceUrl: true, state: {restoreScroll: true}});
         },
         error: err => this.notify.showToastErrorWithTranslate('expense.form.error', err),
       });

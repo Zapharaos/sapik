@@ -5,6 +5,7 @@ import {PrimeNG} from 'primeng/config';
 import {Toast} from 'primeng/toast';
 import {ConfirmDialog} from 'primeng/confirmdialog';
 import {LocaleService} from '@core/services/locale.service';
+import {ScrollMemoryService} from '@core/services/scroll-memory.service';
 
 @Component({
   selector: 'app-root',
@@ -18,7 +19,9 @@ import {LocaleService} from '@core/services/locale.service';
 export class AppComponent implements OnInit {
   constructor(private config: PrimeNG,
               private translateService: TranslateService,
-              private localeService: LocaleService) {
+              private localeService: LocaleService,
+              // Created here so that it follows every navigation.
+              _scrollMemory: ScrollMemoryService) {
   }
 
   ngOnInit() {

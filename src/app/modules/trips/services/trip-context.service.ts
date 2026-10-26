@@ -26,6 +26,9 @@ export class TripContextService {
   /** Participant using the app on this device for the current trip (null when not chosen). */
   readonly me = signal<string | null>(null);
 
+  /** Trips for which "who are you?" was already asked since the app opened. */
+  readonly askedWhoAmI = new Set<string>();
+
   /** Expenses shared by the group, personal ones left out. */
   readonly sharedExpenses = computed(() => this.expenses().filter(e => !e.personal));
 

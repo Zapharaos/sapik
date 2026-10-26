@@ -33,7 +33,6 @@ export class TripComponent {
 
   /** "Who are you?" dialog, opened on the first visit of a trip from this device. */
   protected showWhoAmI = false;
-  private askedFor: string | null = null;
 
   protected readonly altTotal = computed(() => {
     const t = this.trip();
@@ -54,8 +53,8 @@ export class TripComponent {
       this.context.load(id).subscribe({
         next: () => {
           const trip = this.trip();
-          if (trip && !this.context.me() && trip.participants.length && this.askedFor !== trip.id) {
-            this.askedFor = trip.id;
+          if (trip && !this.context.me() && trip.participants.length && !this.context.askedWhoAmI.has(trip.id)) {
+            this.context.askedWhoAmI.add(trip.id);
             this.showWhoAmI = true;
           }
         },
