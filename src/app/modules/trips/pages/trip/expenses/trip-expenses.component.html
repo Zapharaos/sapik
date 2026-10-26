@@ -9,6 +9,16 @@
                [placeholder]="'expense.list.search' | translate"/>
       </p-iconfield>
 
+      @if (context.me()) {
+        <div class="flex items-center justify-between gap-2">
+          <span class="section-title">{{ 'expense.list.amounts' | translate }}</span>
+          <p-selectbutton [options]="amountOptions" [ngModel]="context.amountMode()" (ngModelChange)="context.setAmountMode($event)"
+                          optionValue="value" [allowEmpty]="false" size="small">
+            <ng-template #item let-item>{{ item.label | translate }}</ng-template>
+          </p-selectbutton>
+        </div>
+      }
+
       <div class="chips">
         @if (hasPersonal()) {
           <button type="button" class="chip" [class.chip-active]="personalOnly()" (click)="personalOnly.set(!personalOnly())">
@@ -34,7 +44,7 @@
         </div>
         <div class="card overflow-hidden">
           @for (e of group.expenses; track e.id) {
-            <app-expense-row [expense]="e" [trip]="trip" (click)="open(e)" (keydown.enter)="open(e)"/>
+            <app-expense-row [expense]="e" [trip]="trip" [showMine]="showMine()" (click)="open(e)" (keydown.enter)="open(e)"/>
           }
         </div>
       </section>

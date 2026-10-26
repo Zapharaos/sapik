@@ -22,7 +22,8 @@ export function formatMoney(amount: number | null | undefined, currency: string,
       style: 'currency',
       currency,
       minimumFractionDigits: decimals,
-      maximumFractionDigits: precise ? decimals + 1 : decimals,
+      // Currencies without cents (won, yen...) never get a fraction.
+      maximumFractionDigits: precise && decimals > 0 ? decimals + 1 : decimals,
       signDisplay: signed ? 'exceptZero' : 'auto',
     }).format(amount);
   } catch {

@@ -3,6 +3,7 @@ import {DatePipe} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
+import {SelectButtonModule} from 'primeng/selectbutton';
 import {InputTextModule} from 'primeng/inputtext';
 import {IconFieldModule} from 'primeng/iconfield';
 import {InputIconModule} from 'primeng/inputicon';
@@ -10,6 +11,7 @@ import {TranslateModule} from '@ngx-translate/core';
 import {Expense} from '@core/api';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {dayKey, dayToDate} from '@shared/utils/date';
+import {shareFraction} from '@shared/utils/expense';
 import {TripContextService} from '../../../services/trip-context.service';
 import {ExpenseRowComponent} from '../../../components/expense-row/expense-row.component';
 
@@ -23,7 +25,7 @@ interface DayGroup {
 @Component({
   selector: 'app-trip-expenses',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, ButtonModule, InputTextModule, IconFieldModule, InputIconModule, TranslateModule, MoneyPipe, ExpenseRowComponent],
+  imports: [DatePipe, FormsModule, RouterLink, ButtonModule, SelectButtonModule, InputTextModule, IconFieldModule, InputIconModule, TranslateModule, MoneyPipe, ExpenseRowComponent],
   templateUrl: './trip-expenses.component.html',
   styleUrl: './trip-expenses.component.scss',
 })
@@ -35,6 +37,14 @@ export class TripExpensesComponent {
   protected readonly categoryFilter = signal<string | null>(null);
   /** Shows only my personal expenses (paid by me, for me alone). */
   protected readonly personalOnly = signal(false);
+
+  /** Shows my share of each expense rather than its whole amount (only once I said who I am). */
+  protected readonly showMine = computed(() => !!this.context.me() && this.context.amountMode() === 'mine');
+
+  protected readonly amountOptions = [
+    {value: 'total', label: 'expense.list.amount-total'},
+    {value: 'mine', label: 'expense.list.amount-mine'},
+  ];
 
   /** Whether I have personal expenses in this trip (the "Perso" filter is offered then). */
   protected readonly hasPersonal = computed(() => {
@@ -60,8 +70,15 @@ export class TripExpensesComponent {
         groups.set(day, group);
       }
       group.expenses.push(e);
-      // Day totals are the group's spending, or mine when only my personal expenses are shown.
-      if (e.type === 'expense' && e.personal === personalOnly) group.total += e.baseAmount;
+      // Day totals are the group's spending, or mine when only my personal expenses
+      // are shown; with my shares shown, what I consumed that day.
+      if (e.type === 'expense') {
+        if (this.showMine()) {
+          group.total += e.baseAmount * shareFraction(e, this.context.me()!);
+        } else if (e.personal === personalOnly) {
+          group.total += e.baseAmount;
+        }
+      }
     }
 
     // Expenses come sorted by instant; days are sorted by their local date.

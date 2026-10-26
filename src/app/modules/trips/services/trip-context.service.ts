@@ -3,6 +3,10 @@ import {forkJoin, map, Observable, of, tap} from 'rxjs';
 import {Balances, Category, Expense, ExpenseService, Participant, Trip, TripService} from '@core/api';
 
 const ME_KEY = 'sapik.me.';
+const AMOUNT_MODE_KEY = 'sapik.amountMode';
+
+/** What the expense list shows: the whole amount, or my share of it. */
+export type AmountMode = 'total' | 'mine';
 
 /**
  * Holds the trip being viewed, its expenses and balances, shared by the trip
@@ -25,6 +29,9 @@ export class TripContextService {
 
   /** Participant using the app on this device for the current trip (null when not chosen). */
   readonly me = signal<string | null>(null);
+
+  /** Amounts shown in the expense list, remembered on the device. */
+  readonly amountMode = signal<AmountMode>(this.readAmountMode());
 
   /** Trips for which "who are you?" was already asked since the app opened. */
   readonly askedWhoAmI = new Set<string>();
@@ -90,6 +97,23 @@ export class TripContextService {
       tap(expenses => this.expenses.set(expenses)),
       map(() => null),
     );
+  }
+
+  setAmountMode(mode: AmountMode) {
+    this.amountMode.set(mode);
+    try {
+      localStorage.setItem(AMOUNT_MODE_KEY, mode);
+    } catch {
+      // Without storage the choice lasts for this page only.
+    }
+  }
+
+  private readAmountMode(): AmountMode {
+    try {
+      return localStorage.getItem(AMOUNT_MODE_KEY) === 'mine' ? 'mine' : 'total';
+    } catch {
+      return 'total';
+    }
   }
 
   private readMe(tripId: string): string | null {

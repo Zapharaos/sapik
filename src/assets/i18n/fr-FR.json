@@ -102,11 +102,15 @@
       "empty-text": "Le premier café, le premier taxi… tout commence ici.",
       "add": "Ajouter une dépense",
       "no-participant": "Ajoutez d'abord les participants du voyage.",
-      "add-participants": "Ajouter des participants"
+      "add-participants": "Ajouter des participants",
+      "amounts": "Montants",
+      "amount-total": "Total",
+      "amount-mine": "Ma part"
     },
     "row": {
       "paid-by": "Payé par {{name}}",
-      "transfer": "{{from}} → {{to}}"
+      "transfer": "{{from}} → {{to}}",
+      "of-total": "sur {{total}}"
     },
     "form": {
       "new-title": "Nouvelle dépense",

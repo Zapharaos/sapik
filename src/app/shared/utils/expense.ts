@@ -47,3 +47,13 @@ export function totalIn(expenses: Expense[], currency: string, trip: Trip): numb
   }
   return roundMoney(total, currency);
 }
+
+/**
+ * Fraction of an expense owed by a participant (0 when they are not in it):
+ * multiply any amount of the expense by it to get their share.
+ */
+export function shareFraction(e: Expense, participantId: string): number {
+  const sum = e.shares.reduce((a, s) => a + s.owed, 0);
+  const own = e.shares.find(s => s.participantId === participantId)?.owed ?? 0;
+  return sum > 0 ? own / sum : 0;
+}

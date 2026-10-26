@@ -35,6 +35,20 @@
   </div>
 
   <div class="text-right shrink-0">
+    @if (mine() !== null) {
+      @let f = mine()!;
+      @if (f > 0) {
+        <div class="amount font-extrabold">{{ e.amount * f | money:e.currency:false:true }}</div>
+        @if (e.altCurrency) {
+          <div class="amount text-light text-sm">{{ e.altAmount * f | money:e.altCurrency:false:true }}</div>
+        }
+      } @else {
+        <div class="amount font-extrabold text-light">—</div>
+      }
+      @if (f < 1) {
+        <div class="amount text-light text-xs">{{ 'expense.row.of-total' | translate:{total: (e.amount | money:e.currency)} }}</div>
+      }
+    } @else {
     <div class="amount font-extrabold" [class.text-positive]="e.type === 'transfer'">{{ e.amount | money:e.currency }}</div>
     @if (e.altCurrency) {
       <div class="amount text-light text-sm">
@@ -43,6 +57,7 @@
           <i class="pi pi-pencil manual" [attr.title]="'expense.rate.manual' | translate"></i>
         }
       </div>
+    }
     }
   </div>
 </div>
