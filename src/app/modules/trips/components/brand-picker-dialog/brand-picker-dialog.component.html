@@ -15,7 +15,7 @@
             <span class="fallback">{{ b.name.charAt(0) }}</span>
           </app-brand-logo>
           <span class="name">{{ b.name }}</span>
-          @if (b.custom) {
+          @if (canRemove(b)) {
             <span class="remove pi pi-trash" role="button" tabindex="0" (click)="remove(b, $event)"
                   (keydown.enter)="remove(b, $event)" [attr.aria-label]="'messages.delete' | translate"></span>
           }
@@ -25,9 +25,11 @@
       }
     </div>
 
-    <div class="flex justify-center pt-4">
-      <p-button [label]="'brand.add' | translate" icon="pi pi-plus" [outlined]="true" (onClick)="startCreate()"/>
-    </div>
+    @if (session.user()) {
+      <div class="flex justify-center pt-4">
+        <p-button [label]="'brand.add' | translate" icon="pi pi-plus" [outlined]="true" (onClick)="startCreate()"/>
+      </div>
+    }
   } @else {
     <form class="flex flex-col gap-4" (ngSubmit)="create()">
       <div class="flex items-center gap-4">

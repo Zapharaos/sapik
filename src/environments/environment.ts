@@ -1,4 +1,5 @@
 export const environment = {
   production: true,
-  apiUrl: 'https://api-sapik.yourdomain.com',  // Update with your production API URL
+  // Same origin: Caddy serves the app and forwards /api to the backend.
+  apiUrl: '',
 };

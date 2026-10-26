@@ -1,8 +1,9 @@
 import {computed, inject, Injectable, signal} from '@angular/core';
-import {forkJoin, map, Observable, of, tap} from 'rxjs';
+import {catchError, forkJoin, map, Observable, of, switchMap, tap} from 'rxjs';
 import {Balances, Category, Expense, ExpenseService, Participant, Trip, TripService} from '@core/api';
 
-const ME_KEY = 'sapik.me.';
+/** Where the participant chosen on this device was kept before accounts. */
+const LEGACY_ME_KEY = 'sapik.me.';
 const AMOUNT_MODE_KEY = 'sapik.amountMode';
 
 /** What the expense list shows: the whole amount, or my share of it. */
@@ -12,8 +13,9 @@ export type AmountMode = 'total' | 'mine';
  * Holds the trip being viewed, its expenses and balances, shared by the trip
  * pages so that switching tabs or opening an expense needs no new request.
  *
- * It also remembers, per trip and on this device, which participant is using
- * the app ("me"): personal expenses are only shown to the one who paid them.
+ * Which participant is using the app ("me") comes from the server: the one
+ * linked to the account, or the one whose link was opened. Personal expenses
+ * are only sent to the one who paid them.
  */
 @Injectable({
   providedIn: 'root'
@@ -27,8 +29,10 @@ export class TripContextService {
   readonly balances = signal<Balances | null>(null);
   readonly loading = signal(false);
 
-  /** Participant using the app on this device for the current trip (null when not chosen). */
-  readonly me = signal<string | null>(null);
+  /** Participant using the app for the current trip (null when none). */
+  readonly me = computed(() => this.trip()?.me ?? null);
+  /** Whether the current trip is managed from this account (settings, participants, links). */
+  readonly isOwner = computed(() => this.trip()?.role === 'owner');
 
   /** Amounts shown in the expense list, remembered on the device. */
   readonly amountMode = signal<AmountMode>(this.readAmountMode());
@@ -51,26 +55,38 @@ export class TripContextService {
       this.trip.set(null);
       this.expenses.set([]);
       this.balances.set(null);
-      this.me.set(this.readMe(tripId));
     }
     this.loading.set(true);
-    return forkJoin({
-      trip: this.tripService.getTrip(tripId),
-      expenses: this.expenseService.listExpenses(tripId, this.me()),
-      balances: this.tripService.getBalances(tripId),
-    }).pipe(tap({
-      next: ({trip, expenses, balances}) => {
-        // Forget a participant that was removed from the trip.
-        if (this.me() && !trip.participants.some(p => p.id === this.me())) {
-          this.setMe(tripId, null, false);
-        }
-        this.trip.set(trip);
-        this.expenses.set(expenses.filter(e => !e.personal || e.paidBy === this.me()));
-        this.balances.set(balances);
-        this.loading.set(false);
-      },
-      error: () => this.loading.set(false),
-    }));
+    return this.tripService.getTrip(tripId).pipe(
+      switchMap(trip => this.adoptLegacyMe(trip)),
+      switchMap(trip => forkJoin({
+        trip: of(trip),
+        expenses: this.expenseService.listExpenses(tripId),
+        balances: this.tripService.getBalances(tripId),
+      })),
+      tap({
+        next: ({trip, expenses, balances}) => {
+          this.trip.set(trip);
+          this.expenses.set(expenses);
+          this.balances.set(balances);
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      }),
+    );
+  }
+
+  /**
+   * The owner's choice of participant used to be kept on the device: on the
+   * first visit since accounts, it becomes the account's participant.
+   */
+  private adoptLegacyMe(trip: Trip): Observable<Trip> {
+    const legacy = this.readLegacyMe(trip.id);
+    if (!legacy) return of(trip);
+    this.forgetLegacyMe(trip.id);
+    const participant = trip.participants.find(p => p.id === legacy);
+    if (trip.role !== 'owner' || trip.me || !participant || participant.userId) return of(trip);
+    return this.tripService.claim(trip.id, legacy).pipe(catchError(() => of(trip)));
   }
 
   /** Reloads the current trip (after an expense or a setting changed). */
@@ -80,20 +96,19 @@ export class TripContextService {
     return this.load(id, true);
   }
 
-  /** Chooses who is using the app for a trip, and reloads its expenses accordingly. */
-  setMe(tripId: string, participantId: string | null, reload = true): Observable<unknown> {
-    this.me.set(participantId);
-    try {
-      if (participantId) {
-        localStorage.setItem(ME_KEY + tripId, participantId);
-      } else {
-        localStorage.removeItem(ME_KEY + tripId);
-      }
-    } catch {
-      // Without storage the choice lasts for this page only.
-    }
-    if (!reload || this.trip()?.id !== tripId) return of(null);
-    return this.expenseService.listExpenses(tripId, participantId).pipe(
+  /**
+   * Chooses which participant the account is in the current trip (owner
+   * only), or none, then reloads the expenses it may see.
+   */
+  setMe(participantId: string | null): Observable<unknown> {
+    const trip = this.trip();
+    if (!trip) return of(null);
+    const change = participantId
+      ? this.tripService.claim(trip.id, participantId)
+      : trip.me ? this.tripService.unclaim(trip.id, trip.me) : of(trip);
+    return change.pipe(
+      tap(updated => this.trip.set(updated)),
+      switchMap(() => this.expenseService.listExpenses(trip.id)),
       tap(expenses => this.expenses.set(expenses)),
       map(() => null),
     );
@@ -116,11 +131,19 @@ export class TripContextService {
     }
   }
 
-  private readMe(tripId: string): string | null {
+  private readLegacyMe(tripId: string): string | null {
     try {
-      return localStorage.getItem(ME_KEY + tripId);
+      return localStorage.getItem(LEGACY_ME_KEY + tripId);
     } catch {
       return null;
+    }
+  }
+
+  private forgetLegacyMe(tripId: string) {
+    try {
+      localStorage.removeItem(LEGACY_ME_KEY + tripId);
+    } catch {
+      // Nothing to forget without storage.
     }
   }
 

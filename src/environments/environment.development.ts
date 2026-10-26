@@ -1,4 +1,5 @@
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost:3000',
+  // Same origin: ng serve forwards /api to the backend (proxy.conf.json).
+  apiUrl: '',
 };

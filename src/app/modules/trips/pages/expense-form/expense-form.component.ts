@@ -187,7 +187,7 @@ export class ExpenseFormComponent implements OnDestroy {
       if (existing) {
         this.fromExpense(existing, trip);
       } else {
-        this.expenseService.getExpense(trip.id, expenseId, this.context.me()).subscribe({
+        this.expenseService.getExpense(trip.id, expenseId).subscribe({
           next: e => this.fromExpense(e, trip),
           error: err => {
             this.notify.showToastErrorWithTranslate('expense.form.load-error', err);

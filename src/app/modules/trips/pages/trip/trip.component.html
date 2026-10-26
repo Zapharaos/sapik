@@ -36,7 +36,7 @@
         </div>
       </div>
       <div class="flex justify-end mt-3">
-        <button type="button" class="me-chip" (click)="showWhoAmI = true">
+        <button type="button" class="me-chip" [class.me-chip-static]="!context.isOwner()" [disabled]="!context.isOwner()" (click)="showWhoAmI = true">
           @if (me(); as p) {
             <app-participant-avatar [participant]="p" [size]="22"/>
             <span>{{ 'trip.me.is' | translate:{name: p.name} }}</span>
@@ -44,7 +44,9 @@
             <i class="pi pi-user"></i>
             <span>{{ 'trip.me.who' | translate }}</span>
           }
-          <i class="pi pi-chevron-down text-xs"></i>
+          @if (context.isOwner()) {
+            <i class="pi pi-chevron-down text-xs"></i>
+          }
         </button>
       </div>
     </section>
@@ -67,9 +69,12 @@
       <p class="text-light mb-4">{{ 'trip.me.text' | translate }}</p>
       <div class="flex flex-col gap-2">
         @for (p of t.participants; track p.id) {
-          <button type="button" class="me-option" [class.me-option-active]="me()?.id === p.id" (click)="chooseMe(p.id)">
+          <button type="button" class="me-option" [class.me-option-active]="me()?.id === p.id" [disabled]="takenByOther(p)" (click)="chooseMe(p.id)">
             <app-participant-avatar [participant]="p" [size]="32"/>
             <span class="font-bold">{{ p.name }}</span>
+            @if (takenByOther(p)) {
+              <span class="text-light text-sm ml-auto"><i class="pi pi-user text-xs"></i> {{ p.userName }}</span>
+            }
           </button>
         }
         <button type="button" class="me-option me-option-none" (click)="chooseMe(null)">

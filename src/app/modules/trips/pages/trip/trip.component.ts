@@ -11,6 +11,7 @@ import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
 import {totalIn} from '@shared/utils/expense';
 import {TripContextService} from '../../services/trip-context.service';
+import {Participant} from '@core/api';
 
 @Component({
   selector: 'app-trip',
@@ -34,7 +35,7 @@ export class TripComponent {
     return id ? this.context.participant(id) : undefined;
   });
 
-  /** "Who are you?" dialog, opened on the first visit of a trip from this device. */
+  /** "Who are you?" dialog, opened to the owner on a trip where they are nobody yet. */
   protected showWhoAmI = false;
 
   protected readonly altTotal = computed(() => {
@@ -56,7 +57,7 @@ export class TripComponent {
       this.context.load(id).subscribe({
         next: () => {
           const trip = this.trip();
-          if (trip && !this.context.me() && trip.participants.length && !this.context.askedWhoAmI.has(trip.id)) {
+          if (trip && this.context.isOwner() && !this.context.me() && trip.participants.length && !this.context.askedWhoAmI.has(trip.id)) {
             this.context.askedWhoAmI.add(trip.id);
             this.showWhoAmI = true;
           }
@@ -70,11 +71,15 @@ export class TripComponent {
   }
 
   chooseMe(participantId: string | null) {
-    const trip = this.trip();
-    if (!trip) return;
     this.showWhoAmI = false;
-    this.context.setMe(trip.id, participantId).subscribe({
-      error: err => this.notify.showToastErrorWithTranslate('trip.load-error', err),
+    if (participantId === this.context.me()) return;
+    this.context.setMe(participantId).subscribe({
+      error: err => this.notify.showToastErrorWithTranslate(err?.status === 409 ? 'trip.me.taken' : 'trip.load-error', err),
     });
+  }
+
+  /** A participant already linked to someone else's account cannot be chosen. */
+  protected takenByOther(p: Participant): boolean {
+    return !!p.userId && p.id !== this.context.me();
   }
 }

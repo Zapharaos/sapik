@@ -111,3 +111,13 @@
   background: var(--card-hover-background);
   color: var(--text-secondary-hover-color);
 }
+
+.me-chip-static {
+  cursor: default;
+  opacity: 1;
+}
+
+.me-option:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}

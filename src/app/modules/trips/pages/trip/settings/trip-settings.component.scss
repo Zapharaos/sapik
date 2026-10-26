@@ -41,3 +41,24 @@
 .danger {
   border-color: color-mix(in srgb, var(--negative-color), transparent 70%);
 }
+
+.access-status {
+  font-size: .75rem;
+  color: var(--text-secondary-color);
+
+  i {
+    font-size: .65rem;
+  }
+}
+
+.link-box {
+  padding: .75rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--p-primary-color), transparent 90%);
+}
+
+.link-text {
+  font-family: ui-monospace, monospace;
+  font-size: .75rem;
+  word-break: break-all;
+}

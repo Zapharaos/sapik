@@ -14,6 +14,7 @@ import {NotificationUtilsService} from '@shared/services/notification-utils.serv
 import {dayToDate} from '@shared/utils/date';
 import {TripFormDialogComponent} from '../../components/trip-form-dialog/trip-form-dialog.component';
 import {TripActionsService} from '../../services/trip-actions.service';
+import {SessionService} from '@core/services/session.service';
 
 @Component({
   selector: 'app-trip-list',
@@ -31,7 +32,10 @@ export class TripListComponent implements OnInit {
   private readonly notify = inject(NotificationUtilsService);
   private readonly actions = inject(TripActionsService);
   private readonly translate = inject(TranslateService);
+  private readonly session = inject(SessionService);
 
+  /** Only accounts create trips: people who came with a participant link take part in one. */
+  protected readonly canCreate = computed(() => !!this.session.user());
   protected readonly trips = signal<Trip[]>([]);
   protected readonly activeTrips = computed(() => this.trips().filter(t => !t.archivedAt));
   protected readonly archivedTrips = computed(() => this.trips().filter(t => !!t.archivedAt));

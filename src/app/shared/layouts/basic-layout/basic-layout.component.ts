@@ -6,6 +6,7 @@ import {MenuModule} from 'primeng/menu';
 import {MenuItem} from 'primeng/api';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {LocaleService} from '@core/services/locale.service';
+import {SessionService} from '@core/services/session.service';
 
 @Component({
   selector: 'app-basic-layout',
@@ -26,6 +27,7 @@ export class BasicLayoutComponent {
   private readonly router = inject(Router);
   private readonly localeService = inject(LocaleService);
   private readonly translate = inject(TranslateService);
+  protected readonly session = inject(SessionService);
 
   protected readonly languages: MenuItem[] = this.localeService.getAvailableLocales().map(l => ({
     label: l.label,

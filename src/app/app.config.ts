@@ -5,7 +5,7 @@ import {provideAnimations} from '@angular/platform-browser/animations';
 import {providePrimeNG} from 'primeng/config';
 import {provideTranslateService} from '@ngx-translate/core';
 import {provideTranslateHttpLoader} from '@ngx-translate/http-loader';
-import {provideHttpClient} from '@angular/common/http';
+import {provideHttpClient, withInterceptors} from '@angular/common/http';
 
 import {routes} from './app.routes';
 import {DEFAULT_LOCALE, LocaleService} from '@core/services/locale.service';
@@ -13,13 +13,14 @@ import {PresetDefault} from '../assets/presets/default';
 import {ConfirmationService, MessageService} from 'primeng/api';
 import {environment} from '../environments/environment';
 import {provideApi} from '@core/api';
+import {sessionInterceptor} from '@core/services/session.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({eventCoalescing: true}),
     provideRouter(routes, withComponentInputBinding()),
     provideAnimations(),
-    provideHttpClient(),
+    provideHttpClient(withInterceptors([sessionInterceptor])),
     provideApi(environment.apiUrl),
     providePrimeNG({
       theme: {

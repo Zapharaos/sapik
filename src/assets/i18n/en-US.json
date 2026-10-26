@@ -39,7 +39,9 @@
       "expense-count": "{{count}} expense(s)",
       "error": "Could not load the trips",
       "archived": "Archived trips ({{count}})",
-      "all-archived": "All your trips are archived."
+      "all-archived": "All your trips are archived.",
+      "empty-guest": "Open the link of a trip to find it here, or sign in.",
+      "shared": "Trip shared with you"
     },
     "form": {
       "create-title": "New trip",
@@ -76,10 +78,11 @@
     },
     "me": {
       "title": "Who are you?",
-      "text": "Sapik remembers your choice on this device: you will see your personal expenses, which others do not see.",
+      "text": "Choose who you are in this trip: you will see your personal expenses, which the others do not see.",
       "who": "Who are you?",
       "is": "I am {{name}}",
-      "none": "I am not in the list"
+      "none": "I am not in the list",
+      "taken": "This person is already linked to another account"
     },
     "actions": {
       "menu": "Trip actions",
@@ -249,7 +252,8 @@
       "hint": "Excel: expenses (amounts in both currencies, each one's share), balances and reimbursements. CSV: the list of expenses. Your personal expenses are included, others' are not.",
       "xlsx": "Excel",
       "csv": "CSV"
-    }
+    },
+    "member-hint": "Only the trip organizer changes these settings."
   },
   "primeng": {
     "firstDayOfWeek": 1,
@@ -300,5 +304,91 @@
     "tickets": "Tickets",
     "change": "Change the label",
     "hint": "Pictures or PDFs (tickets, bookings). Tap the label to change it."
+  },
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "name": "First name or nickname",
+    "password-hint": "At least 8 characters",
+    "too-many": "Too many attempts, try again in a quarter of an hour",
+    "error": "Something went wrong, try again",
+    "login": {
+      "title": "Welcome back!",
+      "subtitle": "Sign in to find your trips",
+      "submit": "Sign in",
+      "wrong": "Wrong email or password",
+      "invite-only": "No account yet? Sapik is invitation only: ask whoever introduced you to it for a link."
+    },
+    "signup": {
+      "title": "Welcome to Sapik",
+      "subtitle": "Create your account to follow your trips",
+      "admin-title": "First account",
+      "admin-subtitle": "This account will run Sapik and take over the trips already created",
+      "submit": "Create my account",
+      "invalid-title": "Invalid invitation",
+      "invalid-text": "This link expired, was already used or does not exist. Ask for a new one.",
+      "email-taken": "This email already has an account: sign in",
+      "refused": "Check the fields, or the invitation is no longer valid"
+    },
+    "join": {
+      "opening": "Opening the trip…",
+      "invalid-title": "Invalid link",
+      "invalid-text": "This link was replaced or revoked. Ask the trip organizer for a new one."
+    }
+  },
+  "account": {
+    "title": "My account",
+    "profile": "Profile",
+    "saved": "Saved",
+    "password": {
+      "title": "Password",
+      "current": "Current password",
+      "new": "New password",
+      "hint": "At least 8 characters. Your other devices will be signed out.",
+      "submit": "Change",
+      "changed": "Password changed",
+      "wrong": "Wrong current password"
+    },
+    "invites": {
+      "title": "Invitations",
+      "note-placeholder": "Who for? (optional)",
+      "create": "Invite",
+      "ready": "Invitation for {{note}} ready",
+      "once": "Copy or share this link now: it will not be shown again. It works once.",
+      "no-note": "Invitation",
+      "used": "Used by {{name}}",
+      "expired": "Expired",
+      "pending": "Pending, until {{date}}",
+      "revoke": "Revoke",
+      "revoke-confirm": "This invitation link will stop working.",
+      "share-text": "Join me on Sapik for our trip expenses:"
+    },
+    "users": "Accounts",
+    "logout": "Sign out"
+  },
+  "share": {
+    "title": "Share with {{name}}",
+    "text": "With this link, {{name}} opens the trip without an account: add and edit expenses, see the balances. Only their own personal expenses are visible to them, not anyone else's.",
+    "once": "Send it now: it will not be shown again.",
+    "share": "Share",
+    "copy": "Copy",
+    "create": "Create the link",
+    "renew": "New link",
+    "renew-hint": "A link was already created. Creating a new one disables the old one.",
+    "renew-confirm": "The old link of {{name}} will stop working. Continue?",
+    "revoke": "Revoke the link",
+    "revoke-confirm": "The link of {{name}} will stop working.",
+    "unlink": "Unlink {{name}}'s account",
+    "unlink-confirm": "{{user}} will no longer be {{name}} in this trip.",
+    "message": "{{name}}, here is your access to the trip “{{trip}}” on Sapik:",
+    "copied": "Link copied",
+    "copy-failed": "Could not copy: select the link by hand",
+    "error": "Sharing failed",
+    "status": {
+      "you": "You",
+      "account": "{{name}}'s account",
+      "link": "Link sent",
+      "none": "No link yet"
+    }
   }
 }

@@ -5,7 +5,9 @@
       <h2 class="text-3xl font-extrabold tracking-tight">{{ 'trip.list.title' | translate }}</h2>
       <p class="text-light mt-1">{{ 'trip.list.subtitle' | translate }}</p>
     </div>
-    <p-button [label]="'trip.list.new' | translate" icon="pi pi-plus" (onClick)="showCreate = true" styleClass="hidden sm:inline-flex"/>
+    @if (canCreate()) {
+      <p-button [label]="'trip.list.new' | translate" icon="pi pi-plus" (onClick)="showCreate = true" styleClass="hidden sm:inline-flex"/>
+    }
   </div>
 
   @if (loading) {
@@ -19,8 +21,12 @@
     <div class="card empty flex flex-col items-center text-center gap-3 px-6 py-12">
       <span class="text-6xl">🌵</span>
       <h3 class="text-xl font-bold">{{ 'trip.list.empty-title' | translate }}</h3>
-      <p class="text-light max-w-sm">{{ 'trip.list.empty-text' | translate }}</p>
-      <p-button [label]="'trip.list.new' | translate" icon="pi pi-plus" (onClick)="showCreate = true" class="mt-2"/>
+      @if (canCreate()) {
+        <p class="text-light max-w-sm">{{ 'trip.list.empty-text' | translate }}</p>
+        <p-button [label]="'trip.list.new' | translate" icon="pi pi-plus" (onClick)="showCreate = true" class="mt-2"/>
+      } @else {
+        <p class="text-light max-w-sm">{{ 'trip.list.empty-guest' | translate }}</p>
+      }
     </div>
   } @else {
     <div class="flex flex-col gap-3">
@@ -53,7 +59,12 @@
           <div class="trip-emoji">{{ trip.emoji || '🌍' }}</div>
 
           <div class="flex-1 min-w-0">
-            <h3 class="text-lg font-bold truncate">{{ trip.name }}</h3>
+            <h3 class="text-lg font-bold truncate">
+              {{ trip.name }}
+              @if (trip.role !== 'owner') {
+                <i class="pi pi-users shared-icon" [title]="'trip.list.shared' | translate"></i>
+              }
+            </h3>
             <p class="text-light text-sm truncate">
               @if (trip.startDate) {
                 {{ dayToDate(trip.startDate) | date:'d MMM' }}
@@ -82,16 +93,20 @@
               {{ trip.currency }}@if (trip.altCurrency) { · {{ trip.altCurrency }} }
             </div>
           </div>
-          <p-button icon="pi pi-ellipsis-v" [text]="true" [rounded]="true" severity="secondary" class="-mr-2"
-                    (onClick)="openMenu($event, trip, menu)" [ariaLabel]="'trip.actions.menu' | translate"/>
+          @if (trip.role === 'owner') {
+            <p-button icon="pi pi-ellipsis-v" [text]="true" [rounded]="true" severity="secondary" class="-mr-2"
+                      (onClick)="openMenu($event, trip, menu)" [ariaLabel]="'trip.actions.menu' | translate"/>
+          }
         </div>
   </ng-template>
 
   <p-menu #menu [model]="menuItems" [popup]="true" appendTo="body"/>
 
-  <div class="fab sm:hidden">
-    <p-button icon="pi pi-plus" [rounded]="true" (onClick)="showCreate = true" [ariaLabel]="'trip.list.new' | translate"/>
-  </div>
+  @if (canCreate()) {
+    <div class="fab sm:hidden">
+      <p-button icon="pi pi-plus" [rounded]="true" (onClick)="showCreate = true" [ariaLabel]="'trip.list.new' | translate"/>
+    </div>
+  }
 
   <app-trip-form-dialog [(visible)]="showCreate" (saved)="onCreated($event)"/>
 </app-basic-layout>

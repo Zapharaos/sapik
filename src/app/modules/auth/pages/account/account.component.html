@@ -1,0 +1,99 @@
+<app-basic-layout [title]="'account.title' | translate" back="/" [backToRoute]="true">
+  @if (session.user(); as user) {
+
+    <!-- Profile -->
+    <h3 class="section-title px-1 mb-2">{{ 'account.profile' | translate }}</h3>
+    <form class="card p-4 mb-6 flex flex-col gap-3" (ngSubmit)="saveName()">
+      <div class="text-light text-sm"><i class="pi pi-envelope text-xs"></i> {{ user.email }}</div>
+      <label class="flex flex-col gap-1.5">
+        <span class="field-label">{{ 'auth.name' | translate }}</span>
+        <div class="flex gap-2">
+          <input pInputText name="name" [(ngModel)]="name" class="flex-1" autocomplete="name"/>
+          <p-button type="submit" [label]="'messages.save' | translate" [disabled]="!name.trim() || name.trim() === user.name"/>
+        </div>
+      </label>
+    </form>
+
+    <!-- Password -->
+    <h3 class="section-title px-1 mb-2">{{ 'account.password.title' | translate }}</h3>
+    <form class="card p-4 mb-6 flex flex-col gap-3" (ngSubmit)="changePassword()">
+      <input type="email" name="username" [value]="user.email" autocomplete="username" hidden/>
+      <label class="flex flex-col gap-1.5">
+        <span class="field-label">{{ 'account.password.current' | translate }}</span>
+        <p-password name="current" [(ngModel)]="current" [feedback]="false" [toggleMask]="true"
+                    autocomplete="current-password" styleClass="w-full" inputStyleClass="w-full"/>
+      </label>
+      <label class="flex flex-col gap-1.5">
+        <span class="field-label">{{ 'account.password.new' | translate }}</span>
+        <p-password name="password" [(ngModel)]="password" [feedback]="false" [toggleMask]="true"
+                    autocomplete="new-password" styleClass="w-full" inputStyleClass="w-full"/>
+        <span class="hint">{{ 'account.password.hint' | translate }}</span>
+      </label>
+      <div class="flex justify-end">
+        <p-button type="submit" [label]="'account.password.submit' | translate" [loading]="busy"
+                  [disabled]="!current || password.length < 8"/>
+      </div>
+    </form>
+
+    @if (user.admin) {
+      <!-- Invitations -->
+      <h3 class="section-title px-1 mb-2">{{ 'account.invites.title' | translate }}</h3>
+      <div class="card mb-6">
+        <form class="item" (ngSubmit)="createInvite()">
+          <input pInputText name="note" [(ngModel)]="inviteNote" class="flex-1" autocomplete="off"
+                 [placeholder]="'account.invites.note-placeholder' | translate"/>
+          <p-button type="submit" icon="pi pi-plus" [label]="'account.invites.create' | translate"/>
+        </form>
+        @if (newInvite; as created) {
+          <div class="item new-link">
+            <div class="flex-1 min-w-0">
+              <div class="font-bold">{{ 'account.invites.ready' | translate:{note: created.note || '…'} }}</div>
+              <div class="link-text">{{ created.url }}</div>
+              <div class="hint">{{ 'account.invites.once' | translate }}</div>
+            </div>
+            <p-button icon="pi pi-share-alt" [rounded]="true" (onClick)="shareInvite()" [ariaLabel]="'share.share' | translate"/>
+          </div>
+        }
+        @for (invite of invites(); track invite.id) {
+          <div class="item">
+            <i class="pi" [class.pi-check-circle]="!!invite.usedAt" [class.pi-clock]="!invite.usedAt"
+               [class.text-green-500]="!!invite.usedAt"></i>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold truncate">{{ invite.note || ('account.invites.no-note' | translate) }}</div>
+              <div class="hint">
+                @if (invite.usedAt) {
+                  {{ 'account.invites.used' | translate:{name: invite.usedBy} }}
+                } @else if (expired(invite)) {
+                  {{ 'account.invites.expired' | translate }}
+                } @else {
+                  {{ 'account.invites.pending' | translate:{date: (invite.expiresAt | date:'d MMM')} }}
+                }
+              </div>
+            </div>
+            @if (!invite.usedAt) {
+              <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" (onClick)="revokeInvite(invite)"
+                        [ariaLabel]="'account.invites.revoke' | translate"/>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Accounts -->
+      <h3 class="section-title px-1 mb-2">{{ 'account.users' | translate }}</h3>
+      <div class="card mb-6">
+        @for (u of users(); track u.id) {
+          <div class="item">
+            <i class="pi pi-user"></i>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold truncate">{{ u.name }} @if (u.admin) { <span class="hint">· admin</span> }</div>
+              <div class="hint truncate">{{ u.email }}</div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <p-button [label]="'account.logout' | translate" icon="pi pi-sign-out" severity="secondary" [outlined]="true"
+              styleClass="w-full" (onClick)="logout()"/>
+  }
+</app-basic-layout>

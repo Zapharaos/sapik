@@ -8,6 +8,7 @@ import {InputIconModule} from 'primeng/inputicon';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {Brand} from '@core/api';
 import {BrandCatalogService, normalizeBrandText} from '@core/services/brand-catalog.service';
+import {SessionService} from '@core/services/session.service';
 import {BrandLogoComponent} from '@shared/components/brand-logo/brand-logo.component';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
 
@@ -30,6 +31,7 @@ export class BrandPickerDialogComponent {
   protected readonly catalog = inject(BrandCatalogService);
   private readonly notify = inject(NotificationUtilsService);
   private readonly translate = inject(TranslateService);
+  protected readonly session = inject(SessionService);
 
   protected readonly search = signal('');
   protected creating = false;
@@ -53,6 +55,12 @@ export class BrandPickerDialogComponent {
       this.creating = false;
       this.catalog.load().subscribe({error: err => this.notify.showToastErrorWithTranslate('brand.load-error', err)});
     });
+  }
+
+  /** Custom brands are shared: who added one, or an administrator, removes it. */
+  protected canRemove(brand: Brand): boolean {
+    const user = this.session.user();
+    return brand.custom && !!user && (user.admin || brand.createdBy === user.id);
   }
 
   pick(brand: Brand) {

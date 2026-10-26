@@ -43,11 +43,10 @@ export class TripService {
 
   /**
    * URL of the export file of a trip (Excel workbook or CSV of the expenses).
-   * Personal expenses are only included for the viewer.
+   * Personal expenses are only included for the one exporting.
    */
-  exportUrl(tripId: string, format: 'xlsx' | 'csv', lang: string, viewer?: string | null): string {
+  exportUrl(tripId: string, format: 'xlsx' | 'csv', lang: string): string {
     const params = new URLSearchParams({format, lang});
-    if (viewer) params.set('viewer', viewer);
     return this.url(`/${tripId}/export?${params}`);
   }
 
@@ -69,6 +68,25 @@ export class TripService {
 
   deleteParticipant(tripId: string, participantId: string): Observable<void> {
     return this.http.delete<void>(this.url(`/${tripId}/participants/${participantId}`));
+  }
+
+  /** Creates the secret link of a participant, replacing (revoking) the previous one. Returns its token. */
+  createLink(tripId: string, participantId: string): Observable<{token: string}> {
+    return this.http.post<{token: string}>(this.url(`/${tripId}/participants/${participantId}/link`), null);
+  }
+
+  deleteLink(tripId: string, participantId: string): Observable<void> {
+    return this.http.delete<void>(this.url(`/${tripId}/participants/${participantId}/link`));
+  }
+
+  /** Makes the signed-in account this participant (trip owner only). */
+  claim(tripId: string, participantId: string): Observable<Trip> {
+    return this.http.post<Trip>(this.url(`/${tripId}/participants/${participantId}/claim`), null);
+  }
+
+  /** Unlinks a participant from its account. */
+  unclaim(tripId: string, participantId: string): Observable<Trip> {
+    return this.http.delete<Trip>(this.url(`/${tripId}/participants/${participantId}/claim`));
   }
 
   addCategory(tripId: string, input: CategoryInput): Observable<Category> {

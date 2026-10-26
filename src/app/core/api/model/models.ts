@@ -8,6 +8,11 @@ export interface Participant {
   name: string;
   color: string;
   position: number;
+  /** Account this participant is (null when none), and its name. */
+  userId: string | null;
+  userName: string;
+  /** Whether the participant has a secret link to the trip. */
+  hasLink: boolean;
 }
 
 export interface Category {
@@ -28,6 +33,8 @@ export interface Brand {
   /** Other spellings matched in expense titles. */
   aliases: string[];
   custom: boolean;
+  /** Account that added a custom brand. */
+  createdBy?: string;
 }
 
 export interface Trip {
@@ -49,7 +56,15 @@ export interface Trip {
   updatedAt: string;
   expenseCount: number;
   total: number;
+  /** Account managing the trip. */
+  ownerId: string | null;
+  /** What whoever asks may do: manage the trip, or take part in it. */
+  role: TripRole;
+  /** Participant whoever asks is (null when none). */
+  me: string | null;
 }
+
+export type TripRole = 'owner' | 'member';
 
 export interface TripInput {
   name: string;
@@ -195,4 +210,48 @@ export interface Rate {
 export interface ErrorResponse {
   title: string;
   message: string;
+}
+
+/** An account. */
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  admin: boolean;
+  createdAt: string;
+}
+
+/** Who is using the app. */
+export interface MeResponse {
+  /** Signed-in account, null when signed out. */
+  user: User | null;
+  /** Whether participant links were opened on this browser. */
+  guest: boolean;
+}
+
+/** An invitation to sign up. */
+export interface Invite {
+  id: string;
+  note: string;
+  admin: boolean;
+  createdAt: string;
+  expiresAt: string;
+  /** When someone signed up with it ('' before), and who. */
+  usedAt: string;
+  usedBy: string;
+  /** Only known when the invitation was just created. */
+  token?: string;
+}
+
+export interface SignupInput {
+  token: string;
+  email: string;
+  name: string;
+  password: string;
+}
+
+/** Where a participant link leads. */
+export interface JoinResponse {
+  tripId: string;
+  participantId: string;
 }

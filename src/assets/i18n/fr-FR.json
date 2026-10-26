@@ -39,7 +39,9 @@
       "expense-count": "{{count}} dépense(s)",
       "error": "Impossible de charger les voyages",
       "archived": "Voyages archivés ({{count}})",
-      "all-archived": "Tous vos voyages sont archivés."
+      "all-archived": "Tous vos voyages sont archivés.",
+      "empty-guest": "Ouvrez le lien d'un voyage pour le retrouver ici, ou connectez-vous.",
+      "shared": "Voyage partagé avec vous"
     },
     "form": {
       "create-title": "Nouveau voyage",
@@ -76,10 +78,11 @@
     },
     "me": {
       "title": "Qui êtes-vous ?",
-      "text": "Sapik retient votre choix sur cet appareil : vous verrez vos dépenses perso, que les autres ne voient pas.",
+      "text": "Choisissez qui vous êtes dans ce voyage : vous verrez vos dépenses perso, que les autres ne voient pas.",
       "who": "Qui êtes-vous ?",
       "is": "Je suis {{name}}",
-      "none": "Je ne suis pas dans la liste"
+      "none": "Je ne suis pas dans la liste",
+      "taken": "Cette personne est déjà liée à un autre compte"
     },
     "actions": {
       "menu": "Actions du voyage",
@@ -249,7 +252,8 @@
       "hint": "Excel : dépenses (montants dans les deux devises, part de chacun), équilibres et remboursements. CSV : la liste des dépenses. Vos dépenses perso sont incluses, celles des autres non.",
       "xlsx": "Excel",
       "csv": "CSV"
-    }
+    },
+    "member-hint": "Seul l'organisateur du voyage modifie ces réglages."
   },
   "primeng": {
     "dayNames": [
@@ -362,5 +366,91 @@
     "tickets": "Billets",
     "change": "Changer l'étiquette",
     "hint": "Photos ou PDF (billets, réservations). Touchez l’étiquette pour la changer."
+  },
+  "auth": {
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "name": "Prénom ou surnom",
+    "password-hint": "8 caractères minimum",
+    "too-many": "Trop de tentatives, réessayez dans un quart d'heure",
+    "error": "Un problème est survenu, réessayez",
+    "login": {
+      "title": "Bon retour !",
+      "subtitle": "Connectez-vous pour retrouver vos voyages",
+      "submit": "Se connecter",
+      "wrong": "E-mail ou mot de passe incorrect",
+      "invite-only": "Pas encore de compte ? Sapik fonctionne sur invitation : demandez un lien à qui vous l'a fait découvrir."
+    },
+    "signup": {
+      "title": "Bienvenue sur Sapik",
+      "subtitle": "Créez votre compte pour suivre vos voyages",
+      "admin-title": "Premier compte",
+      "admin-subtitle": "Ce compte administrera Sapik et reprendra les voyages déjà créés",
+      "submit": "Créer mon compte",
+      "invalid-title": "Invitation invalide",
+      "invalid-text": "Ce lien a expiré, a déjà servi ou n'existe pas. Demandez-en un nouveau.",
+      "email-taken": "Cet e-mail a déjà un compte : connectez-vous",
+      "refused": "Vérifiez les champs, ou l'invitation n'est plus valable"
+    },
+    "join": {
+      "opening": "Ouverture du voyage…",
+      "invalid-title": "Lien invalide",
+      "invalid-text": "Ce lien a été remplacé ou révoqué. Demandez un nouveau lien à l'organisateur du voyage."
+    }
+  },
+  "account": {
+    "title": "Mon compte",
+    "profile": "Profil",
+    "saved": "Enregistré",
+    "password": {
+      "title": "Mot de passe",
+      "current": "Mot de passe actuel",
+      "new": "Nouveau mot de passe",
+      "hint": "8 caractères minimum. Vos autres appareils seront déconnectés.",
+      "submit": "Changer",
+      "changed": "Mot de passe changé",
+      "wrong": "Mot de passe actuel incorrect"
+    },
+    "invites": {
+      "title": "Invitations",
+      "note-placeholder": "Pour qui ? (facultatif)",
+      "create": "Inviter",
+      "ready": "Invitation pour {{note}} prête",
+      "once": "Copiez ou partagez ce lien maintenant : il ne sera plus affiché. Il sert une fois.",
+      "no-note": "Invitation",
+      "used": "Utilisée par {{name}}",
+      "expired": "Expirée",
+      "pending": "En attente, jusqu'au {{date}}",
+      "revoke": "Révoquer",
+      "revoke-confirm": "Ce lien d'invitation ne fonctionnera plus.",
+      "share-text": "Je t'invite sur Sapik, pour nos comptes de voyage :"
+    },
+    "users": "Comptes",
+    "logout": "Se déconnecter"
+  },
+  "share": {
+    "title": "Partager avec {{name}}",
+    "text": "Avec ce lien, {{name}} ouvre le voyage sans compte : ajouter et modifier des dépenses, voir les équilibres. Seules ses dépenses perso lui sont visibles, pas celles des autres.",
+    "once": "Envoyez-le maintenant : il ne sera plus affiché.",
+    "share": "Partager",
+    "copy": "Copier",
+    "create": "Créer le lien",
+    "renew": "Nouveau lien",
+    "renew-hint": "Un lien a déjà été créé. En créer un nouveau désactive l'ancien.",
+    "renew-confirm": "L'ancien lien de {{name}} ne fonctionnera plus. Continuer ?",
+    "revoke": "Révoquer le lien",
+    "revoke-confirm": "Le lien de {{name}} ne fonctionnera plus.",
+    "unlink": "Délier le compte de {{name}}",
+    "unlink-confirm": "{{user}} ne sera plus {{name}} dans ce voyage.",
+    "message": "{{name}}, voici ton accès au voyage « {{trip}} » sur Sapik :",
+    "copied": "Lien copié",
+    "copy-failed": "Impossible de copier : sélectionnez le lien à la main",
+    "error": "Le partage a échoué",
+    "status": {
+      "you": "Vous",
+      "account": "Compte de {{name}}",
+      "link": "Lien envoyé",
+      "none": "Pas encore de lien"
+    }
   }
 }

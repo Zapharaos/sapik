@@ -1,9 +1,10 @@
-import {Component, inject} from '@angular/core';
+import {Component, computed, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {DatePipe} from '@angular/common';
 import {Router} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
+import {DialogModule} from 'primeng/dialog';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {Category, Participant, Trip, TripService} from '@core/api';
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
@@ -13,13 +14,14 @@ import {TripFormDialogComponent} from '../../../components/trip-form-dialog/trip
 import {TripActionsService} from '../../../services/trip-actions.service';
 import {LocaleService} from '@core/services/locale.service';
 import {dayToDate, daysBetween} from '@shared/utils/date';
+import {appLink, copyText, shareLink} from '@shared/utils/share';
 
 const COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#ec4899', '#64748b'];
 
 @Component({
   selector: 'app-trip-settings',
   standalone: true,
-  imports: [FormsModule, DatePipe, ButtonModule, InputTextModule, TranslateModule, ParticipantAvatarComponent, TripFormDialogComponent],
+  imports: [FormsModule, DatePipe, ButtonModule, InputTextModule, DialogModule, TranslateModule, ParticipantAvatarComponent, TripFormDialogComponent],
   templateUrl: './trip-settings.component.html',
   styleUrl: './trip-settings.component.scss',
 })
@@ -36,6 +38,14 @@ export class TripSettingsComponent {
   protected readonly dayToDate = dayToDate;
   protected readonly daysBetween = daysBetween;
   protected showEdit = false;
+  /** Settings are changed by the owner of the trip; participants see them. */
+  protected readonly owner = this.context.isOwner;
+
+  /** Participant whose sharing dialog is open (kept fresh across reloads). */
+  private readonly sharingId = signal<string | null>(null);
+  protected readonly sharing = computed(() => this.context.trip()?.participants.find(p => p.id === this.sharingId()) ?? null);
+  /** Link just created, shown until the dialog is closed (it cannot be shown again). */
+  protected shareUrl = '';
 
   protected newParticipant = '';
   protected editingParticipant: {id: string, name: string, color: string} | null = null;
@@ -100,6 +110,72 @@ export class TripSettingsComponent {
     }, undefined, this.translate.instant('settings.participants.delete-confirm', {name: p.name}));
   }
 
+  // ── Sharing ──────────────────────────────────────────────────────────────
+
+  openShare(p: Participant) {
+    this.shareUrl = '';
+    this.sharingId.set(p.id);
+  }
+
+  closeShare() {
+    this.sharingId.set(null);
+    this.shareUrl = '';
+  }
+
+  createLink(p: Participant) {
+    const create = () => this.tripService.createLink(this.tripId, p.id).subscribe({
+      next: ({token}) => {
+        this.shareUrl = appLink(`/join/${token}`);
+        this.reload();
+      },
+      error: this.fail('share.error'),
+    });
+    if (!p.hasLink) {
+      create();
+      return;
+    }
+    this.notify.showYesNoConfirmationDialog(this.translate.instant('share.renew-confirm', {name: p.name}),
+      this.translate.instant('share.renew'), create);
+  }
+
+  async share(p: Participant) {
+    const trip = this.context.trip();
+    const result = await shareLink(this.shareUrl, trip?.name ?? 'Sapik',
+      this.translate.instant('share.message', {name: p.name, trip: trip?.name ?? ''}));
+    this.tellCopied(result);
+  }
+
+  async copy() {
+    this.tellCopied(await copyText(this.shareUrl));
+  }
+
+  private tellCopied(result: 'shared' | 'copied' | 'failed') {
+    if (result === 'copied') this.notify.showToastSuccessWithTranslate('share.copied');
+    if (result === 'failed') this.notify.showToastWarningWithTranslate('share.copy-failed');
+  }
+
+  revokeLink(p: Participant) {
+    this.notify.showDeleteConfirmation(() => {
+      this.tripService.deleteLink(this.tripId, p.id).subscribe({
+        next: () => {
+          this.shareUrl = '';
+          this.reload();
+        },
+        error: this.fail('share.error'),
+      });
+    }, undefined, this.translate.instant('share.revoke-confirm', {name: p.name}));
+  }
+
+  unlink(p: Participant) {
+    this.notify.showYesNoConfirmationDialog(this.translate.instant('share.unlink-confirm', {name: p.name, user: p.userName}),
+      this.translate.instant('share.unlink', {name: p.userName}), () => {
+        this.tripService.unclaim(this.tripId, p.id).subscribe({
+          next: () => this.reload(),
+          error: this.fail('share.error'),
+        });
+      });
+  }
+
   // ── Categories ───────────────────────────────────────────────────────────
 
   addCategory() {
@@ -146,7 +222,7 @@ export class TripSettingsComponent {
     const trip = this.context.trip();
     if (!trip) return;
     const link = document.createElement('a');
-    link.href = this.tripService.exportUrl(trip.id, format, this.locale.getCurrentLocaleConfig().language, this.context.me());
+    link.href = this.tripService.exportUrl(trip.id, format, this.locale.getCurrentLocaleConfig().language);
     link.rel = 'noopener';
     document.body.appendChild(link);
     link.click();
