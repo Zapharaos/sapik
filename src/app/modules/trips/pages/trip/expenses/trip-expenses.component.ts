@@ -37,6 +37,11 @@ export class TripExpensesComponent {
   protected readonly categoryFilter = signal<string | null>(null);
   /** Shows only my personal expenses (paid by me, for me alone). */
   protected readonly personalOnly = signal(false);
+  /** Shows only the expenses with a ticket attached. */
+  protected readonly ticketsOnly = signal(false);
+
+  /** Whether any expense has a ticket attached (the filter is offered then). */
+  protected readonly hasTickets = computed(() => this.context.expenses().some(e => e.images.some(i => i.kind === 'ticket')));
 
   /** Shows my share of each expense rather than its whole amount (only once I said who I am). */
   protected readonly showMine = computed(() => !!this.context.me() && this.context.amountMode() === 'mine');
@@ -60,6 +65,7 @@ export class TripExpensesComponent {
 
     for (const e of this.context.expenses()) {
       if (personalOnly && !e.personal) continue;
+      if (this.ticketsOnly() && !e.images.some(i => i.kind === 'ticket')) continue;
       if (category && !e.categoryIds.includes(category)) continue;
       if (query && !this.matches(e, query)) continue;
 

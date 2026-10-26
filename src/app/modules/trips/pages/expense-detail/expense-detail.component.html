@@ -108,11 +108,34 @@
     <!-- Pictures -->
     @if (e.images.length) {
       <h3 class="section-title px-1 mb-2">{{ 'expense.form.pictures' | translate }}</h3>
-      <section class="gallery mb-4">
-        @for (img of e.images; track img.id) {
-          <p-image [src]="imageUrl(img.id)" [alt]="img.filename" [preview]="true" imageClass="gallery-img" appendTo="body"/>
-        }
-      </section>
+      @if (documents().length) {
+        <section class="card mb-3">
+          @for (doc of documents(); track doc.id) {
+            @let k = attachmentKind(doc.kind);
+            <a class="fact doc-link" [href]="imageUrl(doc.id)" target="_blank" rel="noopener">
+              <i class="pi pi-file-pdf doc-icon"></i>
+              <span class="flex-1 truncate">{{ doc.filename }}</span>
+              @if (k.value) {
+                <span class="kind-tag"><i [class]="k.icon"></i> {{ k.label | translate }}</span>
+              }
+              <i class="pi pi-external-link text-light text-xs"></i>
+            </a>
+          }
+        </section>
+      }
+      @if (pictures().length) {
+        <section class="gallery mb-4">
+          @for (img of pictures(); track img.id) {
+            @let k = attachmentKind(img.kind);
+            <div class="picture">
+              <p-image [src]="imageUrl(img.id)" [alt]="img.filename" [preview]="true" imageClass="gallery-img" appendTo="body"/>
+              @if (k.value) {
+                <span class="kind-tag kind-tag-over"><i [class]="k.icon"></i> {{ k.label | translate }}</span>
+              }
+            </div>
+          }
+        </section>
+      }
     }
 
     @if (e.notes) {

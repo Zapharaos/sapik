@@ -126,7 +126,7 @@
       "to": "À",
       "split": "Répartition",
       "categories": "Catégories",
-      "pictures": "Photos",
+      "pictures": "Photos & documents",
       "add-picture": "Ajouter",
       "notes": "Notes",
       "add": "Ajouter la dépense",
@@ -352,5 +352,15 @@
     "delete-confirm": "Supprimer la marque « {{name}} » ? Les dépenses sont conservées, sans logo.",
     "delete-error": "Impossible de supprimer la marque",
     "load-error": "Impossible de charger les marques"
+  },
+  "attachment": {
+    "none": "Étiquette",
+    "receipt": "Reçu",
+    "ticket": "Billet",
+    "photo": "Photo",
+    "other": "Autre",
+    "tickets": "Billets",
+    "change": "Changer l'étiquette",
+    "hint": "Photos ou PDF (billets, réservations). Touchez l’étiquette pour la changer."
   }
 }

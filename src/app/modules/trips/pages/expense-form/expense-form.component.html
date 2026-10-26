@@ -218,28 +218,49 @@
         <!-- Pictures -->
         <section class="flex flex-col gap-2">
           <h3 class="section-title">{{ 'expense.form.pictures' | translate }}</h3>
+          <small class="text-light -mt-1">{{ 'attachment.hint' | translate }}</small>
           <div class="thumbs">
             @for (img of images; track img.id) {
+              @let k = attachmentKind(imageKind(img));
               <div class="thumb" [class.thumb-removed]="removedImages.has(img.id)">
-                <img [src]="imageUrl(img)" [alt]="img.filename" loading="lazy"/>
+                @if (isDocument(img.contentType)) {
+                  <a class="doc" [href]="imageUrl(img)" target="_blank" rel="noopener">
+                    <i class="pi pi-file-pdf"></i><span>{{ img.filename }}</span>
+                  </a>
+                } @else {
+                  <img [src]="imageUrl(img)" [alt]="img.filename" loading="lazy"/>
+                }
                 <button type="button" class="thumb-action" (click)="toggleRemoveImage(img)"
                         [attr.aria-label]="'messages.delete' | translate">
                   <i [class]="removedImages.has(img.id) ? 'pi pi-undo' : 'pi pi-times'"></i>
                 </button>
+                <button type="button" class="kind-badge" [class.kind-empty]="!k.value" (click)="cycleImageKind(img)"
+                        [attr.aria-label]="'attachment.change' | translate">
+                  <i [class]="k.icon"></i>{{ k.label | translate }}
+                </button>
               </div>
             }
             @for (p of pending; track p.url) {
+              @let k = attachmentKind(p.kind);
               <div class="thumb thumb-new">
-                <img [src]="p.url" [alt]="p.file.name"/>
+                @if (isDocument(p.file.type)) {
+                  <div class="doc"><i class="pi pi-file-pdf"></i><span>{{ p.file.name }}</span></div>
+                } @else {
+                  <img [src]="p.url" [alt]="p.file.name"/>
+                }
                 <button type="button" class="thumb-action" (click)="removePending(p)" [attr.aria-label]="'messages.delete' | translate">
                   <i class="pi pi-times"></i>
+                </button>
+                <button type="button" class="kind-badge" [class.kind-empty]="!k.value" (click)="cyclePendingKind(p)"
+                        [attr.aria-label]="'attachment.change' | translate">
+                  <i [class]="k.icon"></i>{{ k.label | translate }}
                 </button>
               </div>
             }
             <label class="thumb thumb-add">
-              <i class="pi pi-camera text-xl"></i>
+              <i class="pi pi-paperclip text-xl"></i>
               <span class="text-xs">{{ 'expense.form.add-picture' | translate }}</span>
-              <input type="file" accept="image/*" multiple (change)="onFiles($event)" hidden/>
+              <input type="file" accept="image/*,application/pdf" multiple (change)="onFiles($event)" hidden/>
             </label>
           </div>
         </section>

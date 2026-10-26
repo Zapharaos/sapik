@@ -25,6 +25,11 @@
             <i class="pi pi-lock text-xs"></i>{{ 'expense.personal' | translate }}
           </button>
         }
+        @if (hasTickets()) {
+          <button type="button" class="chip" [class.chip-active]="ticketsOnly()" (click)="ticketsOnly.set(!ticketsOnly())">
+            <i class="pi pi-ticket text-xs"></i>{{ 'attachment.tickets' | translate }}
+          </button>
+        }
         @for (c of trip.categories; track c.id) {
           <button type="button" class="chip" [class.chip-active]="categoryFilter() === c.id"
                   [style.--chip-color]="c.color" (click)="toggleCategory(c.id)">

@@ -2,7 +2,7 @@ import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpParams} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {BASE_PATH} from '../variables';
-import {Expense, ExpenseImage, ExpenseInput, Rate} from '../model/models';
+import {AttachmentKind, Expense, ExpenseImage, ExpenseInput, Rate} from '../model/models';
 
 @Injectable({
   providedIn: 'root'
@@ -43,10 +43,18 @@ export class ExpenseService {
     return this.http.delete<void>(this.url(tripId, `/${expenseId}`));
   }
 
-  uploadImages(tripId: string, expenseId: string, files: File[]): Observable<ExpenseImage[]> {
+  /** Attaches pictures or PDF documents, each with an optional label. */
+  uploadImages(tripId: string, expenseId: string, files: {file: File, kind: AttachmentKind}[]): Observable<ExpenseImage[]> {
     const form = new FormData();
-    files.forEach(file => form.append('files', file, file.name));
+    files.forEach(({file, kind}) => {
+      form.append('files', file, file.name);
+      form.append('kinds', kind);
+    });
     return this.http.post<ExpenseImage[]>(this.url(tripId, `/${expenseId}/images`), form);
+  }
+
+  updateImageKind(imageId: string, kind: AttachmentKind): Observable<ExpenseImage> {
+    return this.http.put<ExpenseImage>(`${this.basePath}/api/v1/images/${imageId}`, {kind});
   }
 
   deleteImage(imageId: string): Observable<void> {

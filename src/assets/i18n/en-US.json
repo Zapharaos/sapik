@@ -126,7 +126,7 @@
       "to": "To",
       "split": "Split",
       "categories": "Categories",
-      "pictures": "Pictures",
+      "pictures": "Pictures & documents",
       "add-picture": "Add",
       "notes": "Notes",
       "add": "Add expense",
@@ -290,5 +290,15 @@
     "delete-confirm": "Delete the \"{{name}}\" brand? Expenses are kept, without logo.",
     "delete-error": "Could not delete the brand",
     "load-error": "Could not load the brands"
+  },
+  "attachment": {
+    "none": "Label",
+    "receipt": "Receipt",
+    "ticket": "Ticket",
+    "photo": "Photo",
+    "other": "Other",
+    "tickets": "Tickets",
+    "change": "Change the label",
+    "hint": "Pictures or PDFs (tickets, bookings). Tap the label to change it."
   }
 }

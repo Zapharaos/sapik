@@ -13,8 +13,9 @@ import {SelectButtonModule} from 'primeng/selectbutton';
 import {CheckboxModule} from 'primeng/checkbox';
 import {TooltipModule} from 'primeng/tooltip';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {Expense, ExpenseImage, ExpenseInput, ExpenseService, ExpenseType, PaymentMethod, Rate, ShareInput, SplitMode, Trip} from '@core/api';
+import {AttachmentKind, Expense, ExpenseImage, ExpenseInput, ExpenseService, ExpenseType, PaymentMethod, Rate, ShareInput, SplitMode, Trip} from '@core/api';
 import {PAYMENT_METHODS} from '@core/config/payment-methods.config';
+import {attachmentKind, isDocument, nextAttachmentKind} from '@core/config/attachment-kinds.config';
 import {BrandCatalogService} from '@core/services/brand-catalog.service';
 import {BrandLogoComponent} from '@shared/components/brand-logo/brand-logo.component';
 import {BrandPickerDialogComponent} from '../../components/brand-picker-dialog/brand-picker-dialog.component';
@@ -31,6 +32,7 @@ import {TripContextService} from '../../services/trip-context.service';
 interface PendingImage {
   file: File;
   url: string;
+  kind: AttachmentKind;
 }
 
 const LAST_CURRENCY_KEY = 'sapik.lastCurrency.';
@@ -103,6 +105,10 @@ export class ExpenseFormComponent implements OnDestroy {
 
   protected images: ExpenseImage[] = [];
   protected removedImages = new Set<string>();
+  /** New labels of attachments already saved, sent on save. */
+  protected kindChanges = new Map<string, AttachmentKind>();
+  protected readonly attachmentKind = attachmentKind;
+  protected readonly isDocument = isDocument;
   protected pending: PendingImage[] = [];
 
   // ── Exchange rate ────────────────────────────────────────────────────────
@@ -504,7 +510,12 @@ export class ExpenseFormComponent implements OnDestroy {
   onFiles(event: Event) {
     const input = event.target as HTMLInputElement;
     const files = Array.from(input.files ?? []);
-    this.pending = [...this.pending, ...files.map(file => ({file, url: URL.createObjectURL(file)}))];
+    // A PDF is most often a ticket or a booking; pictures are left unlabelled.
+    this.pending = [...this.pending, ...files.map(file => ({
+      file,
+      url: URL.createObjectURL(file),
+      kind: (file.type === 'application/pdf' ? 'ticket' : '') as AttachmentKind,
+    }))];
     input.value = '';
   }
 
@@ -517,6 +528,23 @@ export class ExpenseFormComponent implements OnDestroy {
     const next = new Set(this.removedImages);
     if (next.has(img.id)) next.delete(img.id); else next.add(img.id);
     this.removedImages = next;
+  }
+
+  /** Label currently shown for a saved attachment (changed or not). */
+  imageKind(img: ExpenseImage): AttachmentKind {
+    return this.kindChanges.get(img.id) ?? img.kind ?? '';
+  }
+
+  /** Taps on the badge cycle through the labels. */
+  cycleImageKind(img: ExpenseImage) {
+    const next = nextAttachmentKind(this.imageKind(img));
+    const changes = new Map(this.kindChanges);
+    if (next === (img.kind ?? '')) changes.delete(img.id); else changes.set(img.id, next);
+    this.kindChanges = changes;
+  }
+
+  cyclePendingKind(p: PendingImage) {
+    this.pending = this.pending.map(x => x === p ? {...x, kind: nextAttachmentKind(x.kind)} : x);
   }
 
   imageUrl(img: ExpenseImage): string {
@@ -580,8 +608,11 @@ export class ExpenseFormComponent implements OnDestroy {
     request.pipe(
       switchMap(saved => {
         const steps: Observable<unknown>[] = [...this.removedImages].map(imageId => this.expenseService.deleteImage(imageId));
+        this.kindChanges.forEach((kind, imageId) => {
+          if (!this.removedImages.has(imageId)) steps.push(this.expenseService.updateImageKind(imageId, kind));
+        });
         if (this.pending.length) {
-          steps.push(this.expenseService.uploadImages(trip.id, saved.id, this.pending.map(p => p.file)));
+          steps.push(this.expenseService.uploadImages(trip.id, saved.id, this.pending.map(p => ({file: p.file, kind: p.kind}))));
         }
         const done$: Observable<unknown> = steps.length ? forkJoin(steps) : of(null);
         return done$.pipe(map(() => saved));

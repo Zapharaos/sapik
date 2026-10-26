@@ -90,12 +90,17 @@ export interface Share {
   owed: number;
 }
 
+/** Label of an attachment ('' when not said). */
+export type AttachmentKind = '' | 'receipt' | 'ticket' | 'photo' | 'other';
+
+/** A file attached to an expense: a picture or a PDF document. */
 export interface ExpenseImage {
   id: string;
   expenseId: string;
   filename: string;
   contentType: string;
   size: number;
+  kind: AttachmentKind;
   createdAt: string;
 }
 

@@ -12,6 +12,7 @@ import {NotificationUtilsService} from '@shared/services/notification-utils.serv
 import {hasTime, offsetLabel, splitDate} from '@shared/utils/date';
 import {formatRate} from '@shared/utils/money';
 import {paymentMethod} from '@core/config/payment-methods.config';
+import {attachmentKind, isDocument} from '@core/config/attachment-kinds.config';
 import {BrandCatalogService} from '@core/services/brand-catalog.service';
 import {BrandLogoComponent} from '@shared/components/brand-logo/brand-logo.component';
 import {TripContextService} from '../../services/trip-context.service';
@@ -42,6 +43,11 @@ export class ExpenseDetailComponent {
     (this.expense()?.categoryIds ?? []).map(id => this.context.category(id)).filter((c): c is Category => !!c));
 
   protected readonly brands = inject(BrandCatalogService);
+  protected readonly attachmentKind = attachmentKind;
+
+  /** Pictures, shown in a gallery, and documents, opened in a new tab. */
+  protected readonly pictures = computed(() => (this.expense()?.images ?? []).filter(i => !isDocument(i.contentType)));
+  protected readonly documents = computed(() => (this.expense()?.images ?? []).filter(i => isDocument(i.contentType)));
   protected readonly brand = computed(() => this.brands.get(this.expense()?.brand));
 
   protected readonly payment = computed(() => paymentMethod(this.expense()?.paymentMethod));
