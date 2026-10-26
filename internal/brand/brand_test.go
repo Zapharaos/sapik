@@ -117,12 +117,12 @@ func TestCustomBrandLifecycle(t *testing.T) {
 	ctx := context.Background()
 	s, _ := newTestService(t, func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) })
 
-	if _, err := s.Create(ctx, "Chez Mama", nil, strings.NewReader("not an image")); err == nil {
+	if _, err := s.Create(ctx, "Chez Mama", nil, strings.NewReader("not an image"), ""); err == nil {
 		t.Fatal("expected an error for a logo that is not an image")
 	}
 
 	logo := pngOfSize(t, 32)
-	b, err := s.Create(ctx, " Chez Mama ", []string{" mama ", "", "chez mama bkk"}, bytes.NewReader(logo))
+	b, err := s.Create(ctx, " Chez Mama ", []string{" mama ", "", "chez mama bkk"}, bytes.NewReader(logo), "")
 	if err != nil {
 		t.Fatal(err)
 	}

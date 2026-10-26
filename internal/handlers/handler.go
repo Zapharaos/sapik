@@ -8,7 +8,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
+	"github.com/Zapharaos/sapik-backend/internal/auth"
 	"github.com/Zapharaos/sapik-backend/internal/brand"
 	"github.com/Zapharaos/sapik-backend/internal/expense"
 	"github.com/Zapharaos/sapik-backend/internal/handlers/render"
@@ -20,13 +22,17 @@ import (
 )
 
 type Handler struct {
-	db         *sql.DB
-	trips      *trip.Repository
-	expenses   *expense.Repository
-	rates      *rates.Service
-	brands     *brand.Service
-	uploadsDir string
-	maxUpload  int64
+	db       *sql.DB
+	trips    *trip.Repository
+	expenses *expense.Repository
+	rates    *rates.Service
+	brands   *brand.Service
+	auth     *auth.Store
+	// loginLimiter slows down password guessing, tokenLimiter token guessing.
+	loginLimiter *auth.Limiter
+	tokenLimiter *auth.Limiter
+	uploadsDir   string
+	maxUpload    int64
 }
 
 // NewHandler creates a new handler wrapping the repositories and the rate service.
@@ -49,14 +55,22 @@ func NewHandler(db *sql.DB) (*Handler, error) {
 		return nil, err
 	}
 
+	sessionDays := viper.GetInt("auth.session_days")
+	if sessionDays <= 0 {
+		sessionDays = 180
+	}
+
 	return &Handler{
-		db:         db,
-		trips:      trip.NewRepository(db),
-		expenses:   expense.NewRepository(db),
-		rates:      rates.NewService(db),
-		brands:     brands,
-		uploadsDir: uploadsDir,
-		maxUpload:  maxUploadMB << 20,
+		db:           db,
+		trips:        trip.NewRepository(db),
+		expenses:     expense.NewRepository(db),
+		rates:        rates.NewService(db),
+		brands:       brands,
+		auth:         auth.NewStore(db, time.Duration(sessionDays)*24*time.Hour),
+		loginLimiter: auth.NewLimiter(10, 15*time.Minute),
+		tokenLimiter: auth.NewLimiter(30, 15*time.Minute),
+		uploadsDir:   uploadsDir,
+		maxUpload:    maxUploadMB << 20,
 	}, nil
 }
 
@@ -74,7 +88,7 @@ func renderRepoError(w http.ResponseWriter, r *http.Request, err error, message 
 	switch {
 	case errors.Is(err, trip.ErrNotFound), errors.Is(err, expense.ErrNotFound), errors.Is(err, brand.ErrNotFound):
 		render.NotFound(w, r, err)
-	case errors.Is(err, trip.ErrInUse), errors.Is(err, brand.ErrBuiltin):
+	case errors.Is(err, trip.ErrInUse), errors.Is(err, trip.ErrClaimed), errors.Is(err, brand.ErrBuiltin):
 		render.Conflict(w, r, err)
 	default:
 		render.Error(w, r, err, message)

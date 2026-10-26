@@ -3,6 +3,7 @@ package trip
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
@@ -20,7 +21,7 @@ func NewRepository(db *sql.DB) *Repository {
 	return &Repository{db: db}
 }
 
-const tripColumns = `t.id, t.name, t.description, t.emoji, t.currency, t.alt_currency, t.start_date, t.end_date, t.created_at, t.updated_at, t.archived_at,
+const tripColumns = `t.id, t.name, t.description, t.emoji, t.currency, t.alt_currency, t.start_date, t.end_date, t.created_at, t.updated_at, t.archived_at, t.owner_id,
 	(SELECT COUNT(*) FROM expenses e WHERE e.trip_id = t.id AND e.personal = 0),
 	(SELECT COALESCE(SUM(e.base_amount), 0) FROM expenses e WHERE e.trip_id = t.id AND e.type = 'expense' AND e.personal = 0)`
 
@@ -31,12 +32,14 @@ type scanner interface {
 func scanTrip(row scanner) (Trip, error) {
 	var t Trip
 	var id, createdAt, updatedAt string
+	var owner sql.NullString
 	err := row.Scan(&id, &t.Name, &t.Description, &t.Emoji, &t.Currency, &t.AltCurrency, &t.StartDate, &t.EndDate,
-		&createdAt, &updatedAt, &t.ArchivedAt, &t.ExpenseCount, &t.Total)
+		&createdAt, &updatedAt, &t.ArchivedAt, &owner, &t.ExpenseCount, &t.Total)
 	if err != nil {
 		return Trip{}, err
 	}
 	t.ID = uuid.MustParse(id)
+	t.OwnerID = parseNullUUID(owner)
 	t.CreatedAt, _ = time.Parse(time.RFC3339Nano, createdAt)
 	t.UpdatedAt, _ = time.Parse(time.RFC3339Nano, updatedAt)
 	t.Participants = []Participant{}
@@ -44,10 +47,19 @@ func scanTrip(row scanner) (Trip, error) {
 	return t, nil
 }
 
-// List returns every trip, most recent first, with participants and categories.
-func (r *Repository) List(ctx context.Context) ([]Trip, error) {
+// ListFor returns the trips an account owns or takes part in, and those of
+// the participants a session opened the links of (userID may be uuid.Nil),
+// most recent first, with participants and categories.
+func (r *Repository) ListFor(ctx context.Context, userID uuid.UUID, participants []uuid.UUID) ([]Trip, error) {
+	ids := make([]string, len(participants))
+	for i, p := range participants {
+		ids[i] = p.String()
+	}
+	encoded, _ := json.Marshal(ids)
 	rows, err := r.db.QueryContext(ctx, `SELECT `+tripColumns+` FROM trips t
-		ORDER BY CASE WHEN t.start_date = '' THEN t.created_at ELSE t.start_date END DESC`)
+		WHERE t.owner_id = ?1 OR EXISTS (SELECT 1 FROM participants p WHERE p.trip_id = t.id
+			AND (p.user_id = ?1 OR p.id IN (SELECT value FROM json_each(?2))))
+		ORDER BY CASE WHEN t.start_date = '' THEN t.created_at ELSE t.start_date END DESC`, userID.String(), string(encoded))
 	if err != nil {
 		return nil, err
 	}
@@ -97,8 +109,9 @@ func (r *Repository) loadChildren(ctx context.Context, t *Trip) error {
 	return err
 }
 
-// Create inserts a trip, its first participants and the default categories.
-func (r *Repository) Create(ctx context.Context, in Input) (Trip, error) {
+// Create inserts a trip owned by an account, its first participants and the
+// default categories.
+func (r *Repository) Create(ctx context.Context, in Input, ownerID uuid.UUID) (Trip, error) {
 	id := uuid.New()
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 
@@ -108,9 +121,9 @@ func (r *Repository) Create(ctx context.Context, in Input) (Trip, error) {
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	_, err = tx.ExecContext(ctx, `INSERT INTO trips (id, name, description, emoji, currency, alt_currency, start_date, end_date, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		id.String(), in.Name, in.Description, in.Emoji, in.Currency, in.AltCurrency, in.StartDate, in.EndDate, now, now)
+	_, err = tx.ExecContext(ctx, `INSERT INTO trips (id, name, description, emoji, currency, alt_currency, start_date, end_date, owner_id, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		id.String(), in.Name, in.Description, in.Emoji, in.Currency, in.AltCurrency, in.StartDate, in.EndDate, nullUUID(ownerID), now, now)
 	if err != nil {
 		return Trip{}, err
 	}
@@ -176,8 +189,9 @@ func (r *Repository) SetArchived(ctx context.Context, id uuid.UUID, archived boo
 
 // Duplicate creates a new trip with the same settings, participants and
 // categories as an existing one, without its expenses: the same group can
-// set off on a new trip.
-func (r *Repository) Duplicate(ctx context.Context, id uuid.UUID, name string) (Trip, error) {
+// set off on a new trip. The copy belongs to ownerID, who stays the
+// participant they were.
+func (r *Repository) Duplicate(ctx context.Context, id uuid.UUID, name string, ownerID uuid.UUID) (Trip, error) {
 	source, err := r.Get(ctx, id)
 	if err != nil {
 		return Trip{}, err
@@ -195,15 +209,19 @@ func (r *Repository) Duplicate(ctx context.Context, id uuid.UUID, name string) (
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	_, err = tx.ExecContext(ctx, `INSERT INTO trips (id, name, description, emoji, currency, alt_currency, start_date, end_date, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, '', '', ?, ?)`,
-		copyID.String(), name, source.Description, source.Emoji, source.Currency, source.AltCurrency, now, now)
+	_, err = tx.ExecContext(ctx, `INSERT INTO trips (id, name, description, emoji, currency, alt_currency, start_date, end_date, owner_id, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, '', '', ?, ?, ?)`,
+		copyID.String(), name, source.Description, source.Emoji, source.Currency, source.AltCurrency, nullUUID(ownerID), now, now)
 	if err != nil {
 		return Trip{}, err
 	}
 	for _, p := range source.Participants {
-		_, err = tx.ExecContext(ctx, `INSERT INTO participants (id, trip_id, name, color, position, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-			uuid.NewString(), copyID.String(), p.Name, p.Color, p.Position, now)
+		var user any
+		if p.UserID != nil && *p.UserID == ownerID {
+			user = ownerID.String()
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO participants (id, trip_id, name, color, position, user_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			uuid.NewString(), copyID.String(), p.Name, p.Color, p.Position, user, now)
 		if err != nil {
 			return Trip{}, err
 		}
@@ -245,7 +263,9 @@ func (r *Repository) Delete(ctx context.Context, id uuid.UUID) error {
 
 // Participants returns the participants of a trip, in display order.
 func (r *Repository) Participants(ctx context.Context, tripID uuid.UUID) ([]Participant, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT id, name, color, position FROM participants WHERE trip_id = ? ORDER BY position, created_at`, tripID.String())
+	rows, err := r.db.QueryContext(ctx, `SELECT p.id, p.name, p.color, p.position, p.user_id, COALESCE(u.name, ''), p.link_hash IS NOT NULL
+		FROM participants p LEFT JOIN users u ON u.id = p.user_id
+		WHERE p.trip_id = ? ORDER BY p.position, p.created_at`, tripID.String())
 	if err != nil {
 		return nil, err
 	}
@@ -255,10 +275,12 @@ func (r *Repository) Participants(ctx context.Context, tripID uuid.UUID) ([]Part
 	for rows.Next() {
 		p := Participant{TripID: tripID}
 		var id string
-		if err := rows.Scan(&id, &p.Name, &p.Color, &p.Position); err != nil {
+		var user sql.NullString
+		if err := rows.Scan(&id, &p.Name, &p.Color, &p.Position, &user, &p.UserName, &p.HasLink); err != nil {
 			return nil, err
 		}
 		p.ID = uuid.MustParse(id)
+		p.UserID = parseNullUUID(user)
 		list = append(list, p)
 	}
 	return list, rows.Err()

@@ -53,7 +53,7 @@ func (h *Handler) CreateBrand(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	b, err := h.brands.Create(r.Context(), r.FormValue("name"), strings.Split(r.FormValue("aliases"), ","), file)
+	b, err := h.brands.Create(r.Context(), r.FormValue("name"), strings.Split(r.FormValue("aliases"), ","), file, userFrom(r).ID.String())
 	if err != nil {
 		render.BadRequest(w, r, err)
 		return
@@ -63,14 +63,22 @@ func (h *Handler) CreateBrand(w http.ResponseWriter, r *http.Request) {
 
 // DeleteBrand handles DELETE /api/v1/brands/{brandKey}
 //
-//	@Summary	Delete a custom brand (expenses tagged with it lose their brand)
+//	@Summary	Delete a custom brand (expenses tagged with it lose their brand), by who added it or an administrator
 //	@Tags		brands
 //	@Param		brandKey	path	string	true	"Brand key"
 //	@Success	204
 //	@Failure	409	{object}	render.ErrorResponse	"Built-in brand"
 //	@Router		/api/v1/brands/{brandKey} [delete]
 func (h *Handler) DeleteBrand(w http.ResponseWriter, r *http.Request) {
-	if err := h.brands.Delete(r.Context(), chi.URLParam(r, "brandKey")); err != nil {
+	key := chi.URLParam(r, "brandKey")
+	// Custom brands are shared by everyone: only who added one, or an administrator, removes it.
+	if b, err := h.brands.Get(r.Context(), key); err == nil && b.Custom {
+		if u := userFrom(r); !u.Admin && b.CreatedBy != u.ID.String() {
+			render.Forbidden(w, r)
+			return
+		}
+	}
+	if err := h.brands.Delete(r.Context(), key); err != nil {
 		renderRepoError(w, r, err, "Delete brand")
 		return
 	}

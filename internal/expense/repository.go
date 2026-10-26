@@ -370,3 +370,17 @@ func (r *Repository) DeleteImage(ctx context.Context, id uuid.UUID) error {
 	}
 	return nil
 }
+
+// ImageTrip returns the trip and the expense an image belongs to.
+func (r *Repository) ImageTrip(ctx context.Context, id uuid.UUID) (uuid.UUID, uuid.UUID, error) {
+	var tripID, expenseID string
+	err := r.db.QueryRowContext(ctx, `SELECT e.trip_id, e.id FROM expense_images i JOIN expenses e ON e.id = i.expense_id WHERE i.id = ?`, id.String()).
+		Scan(&tripID, &expenseID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return uuid.Nil, uuid.Nil, ErrNotFound
+	}
+	if err != nil {
+		return uuid.Nil, uuid.Nil, err
+	}
+	return uuid.MustParse(tripID), uuid.MustParse(expenseID), nil
+}

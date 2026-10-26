@@ -18,7 +18,7 @@ func TestListHidesOthersPersonalExpenses(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
-	tr, err := trip.NewRepository(db).Create(ctx, trip.Input{Name: "Test", Currency: "EUR", Participants: []string{"A", "B"}})
+	tr, err := trip.NewRepository(db).Create(ctx, trip.Input{Name: "Test", Currency: "EUR", Participants: []string{"A", "B"}}, uuid.Nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestAttachmentKind(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
-	tr, err := trip.NewRepository(db).Create(ctx, trip.Input{Name: "Test", Currency: "EUR", Participants: []string{"A"}})
+	tr, err := trip.NewRepository(db).Create(ctx, trip.Input{Name: "Test", Currency: "EUR", Participants: []string{"A"}}, uuid.Nil)
 	if err != nil {
 		t.Fatal(err)
 	}

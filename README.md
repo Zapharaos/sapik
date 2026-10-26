@@ -59,6 +59,12 @@ make test     # Run the tests
 make docker-build docker-up
 ```
 
+## 🌍 Deploying
+
+On a server with Docker, `deploy/` runs the API, the app and Caddy (HTTPS) together: see [deploy/README.md](deploy/README.md).
+
+Sign-up is by invitation: on the first start, the backend prints a link that creates the administrator account, who then invites the others. People can also join a single trip through the secret link of one of its participants, without an account.
+
 ## ⚙️ Configuration
 
 Everything lives in [`config/config.yaml`](config/config.yaml) and can be overridden with `SAPIK_`-prefixed environment variables (`storage.database` → `SAPIK_STORAGE_DATABASE`). Set `APP_ENV=prod` to merge `config/config.prod.yaml` on top.

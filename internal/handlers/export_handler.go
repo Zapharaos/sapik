@@ -16,7 +16,7 @@ import (
 //
 // The Excel workbook holds the expenses, the balances and the reimbursements;
 // the CSV file holds the expenses. Personal expenses are only included for
-// the participant passed as viewer, like in the app.
+// the participant exporting, like in the app.
 //
 //	@Summary	Export a trip to Excel or CSV
 //	@Tags		trips
@@ -24,15 +24,10 @@ import (
 //	@Param		tripID	path	string	true	"Trip ID"
 //	@Param		format	query	string	false	"xlsx (default) or csv"
 //	@Param		lang	query	string	false	"fr (default) or en"
-//	@Param		viewer	query	string	false	"Participant exporting the trip"
 //	@Success	200
 //	@Router		/api/v1/trips/{tripID}/export [get]
 func (h *Handler) ExportTrip(w http.ResponseWriter, r *http.Request) {
 	tripID, ok := ParseParamUUID(w, r, "tripID")
-	if !ok {
-		return
-	}
-	viewer, ok := parseViewer(w, r)
 	if !ok {
 		return
 	}
@@ -50,7 +45,7 @@ func (h *Handler) ExportTrip(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Get trip")
 		return
 	}
-	expenses, err := h.expenses.List(r.Context(), tripID, expense.Visibility{Viewer: viewer})
+	expenses, err := h.expenses.List(r.Context(), tripID, expense.Visibility{Viewer: accessFrom(r).Me})
 	if err != nil {
 		render.Error(w, r, err, "List expenses")
 		return

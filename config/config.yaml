@@ -41,9 +41,11 @@ logger:
 
 # CORS configuration
 cors:
-  # Enable or disable CORS
-  # Default value: true
-  enabled: true
+  # Enable or disable CORS. The app is served from the same origin as the API
+  # (behind Caddy in production, through the Angular proxy in development), so
+  # CORS is only needed to call the API from another website.
+  # Default value: false
+  enabled: false
 
   # Specify allowed origins for CORS
   # Default value: ["https://*", "http://*"]
@@ -129,3 +131,41 @@ rates:
 
   # Daily fallback covering most currencies (used when the ECB does not quote one)
   fallback_url: "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api"
+
+# Accounts and sessions
+auth:
+  # Public address of the app, used to print the link that creates the first
+  # account (the administrator) when there is none yet
+  # Default value: ""
+  public_url: "http://localhost:4200"
+
+  # Days a session lasts without being used (it is extended on use)
+  # Default value: 180
+  session_days: 180
+
+  # Days an invitation can be used
+  # Default value: 7
+  invite_days: 7
+
+  # Always mark the session cookie Secure. Not needed behind Caddy: requests
+  # received over HTTPS (or forwarded as such) get a Secure cookie anyway.
+  # Default value: false
+  secure_cookie: false
+
+# Nightly backups of the database and of the uploaded files
+backup:
+  # Enable or disable the nightly backup
+  # Default value: true
+  enabled: true
+
+  # Directory holding one directory per backup ("2026-10-25_0330")
+  # Default value: "data/backups"
+  dir: "data/backups"
+
+  # Local time of the backup (HH:MM)
+  # Default value: "03:30"
+  at: "03:30"
+
+  # Number of backups kept, older ones are removed
+  # Default value: 14
+  keep: 14

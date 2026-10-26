@@ -58,49 +58,98 @@ func New(handler *handlers.Handler) *Router {
 	r.Head("/health", router.handler.Health)
 
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Get("/rates", router.handler.GetRate)
+		h := router.handler
+		r.Use(handlers.SameOrigin)
+		r.Use(h.LoadSession)
+		r.Use(noStore)
 
-		r.Get("/brands", router.handler.ListBrands)
-		r.Post("/brands", router.handler.CreateBrand)
-		r.Get("/brands/{brandKey}/logo", router.handler.GetBrandLogo)
-		r.Delete("/brands/{brandKey}", router.handler.DeleteBrand)
-
-		r.Route("/trips", func(r chi.Router) {
-			r.Get("/", router.handler.ListTrips)
-			r.Post("/", router.handler.CreateTrip)
-
-			r.Route("/{tripID}", func(r chi.Router) {
-				r.Get("/", router.handler.GetTrip)
-				r.Put("/", router.handler.UpdateTrip)
-				r.Delete("/", router.handler.DeleteTrip)
-				r.Post("/archive", router.handler.ArchiveTrip)
-				r.Post("/duplicate", router.handler.DuplicateTrip)
-				r.Get("/export", router.handler.ExportTrip)
-				r.Get("/balances", router.handler.GetBalances)
-
-				r.Post("/participants", router.handler.AddParticipant)
-				r.Put("/participants/{participantID}", router.handler.UpdateParticipant)
-				r.Delete("/participants/{participantID}", router.handler.DeleteParticipant)
-
-				r.Post("/categories", router.handler.AddCategory)
-				r.Put("/categories/{categoryID}", router.handler.UpdateCategory)
-				r.Delete("/categories/{categoryID}", router.handler.DeleteCategory)
-
-				r.Get("/expenses", router.handler.ListExpenses)
-				r.Post("/expenses", router.handler.CreateExpense)
-				r.Get("/expenses/{expenseID}", router.handler.GetExpense)
-				r.Put("/expenses/{expenseID}", router.handler.UpdateExpense)
-				r.Delete("/expenses/{expenseID}", router.handler.DeleteExpense)
-				r.Post("/expenses/{expenseID}/images", router.handler.UploadImages)
-			})
+		r.Route("/auth", func(r chi.Router) {
+			r.Get("/me", h.Me)
+			r.Post("/login", h.Login)
+			r.Post("/logout", h.Logout)
+			r.Get("/invites/{token}", h.CheckInvite)
+			r.Post("/signup", h.Signup)
+			r.Post("/join", h.Join)
+			r.With(handlers.RequireUser).Put("/me", h.UpdateMe)
+			r.With(handlers.RequireUser).Post("/password", h.ChangePassword)
 		})
 
-		r.Get("/images/{imageID}", router.handler.GetImage)
-		r.Put("/images/{imageID}", router.handler.UpdateImage)
-		r.Delete("/images/{imageID}", router.handler.DeleteImage)
+		r.Route("/admin", func(r chi.Router) {
+			r.Use(handlers.RequireAdmin)
+			r.Get("/users", h.ListUsers)
+			r.Get("/invites", h.ListInvites)
+			r.Post("/invites", h.CreateInvite)
+			r.Delete("/invites/{inviteID}", h.DeleteInvite)
+		})
+
+		// Everything else needs an account or a participant link.
+		r.Group(func(r chi.Router) {
+			r.Use(handlers.RequireSession)
+
+			r.Get("/rates", h.GetRate)
+
+			r.Get("/brands", h.ListBrands)
+			r.Get("/brands/{brandKey}/logo", h.GetBrandLogo)
+			r.With(handlers.RequireUser).Post("/brands", h.CreateBrand)
+			r.With(handlers.RequireUser).Delete("/brands/{brandKey}", h.DeleteBrand)
+
+			r.Route("/trips", func(r chi.Router) {
+				r.Get("/", h.ListTrips)
+				r.With(handlers.RequireUser).Post("/", h.CreateTrip)
+
+				r.Route("/{tripID}", func(r chi.Router) {
+					r.Use(h.TripAccess)
+
+					// Participants of the trip.
+					r.Get("/", h.GetTrip)
+					r.Get("/export", h.ExportTrip)
+					r.Get("/balances", h.GetBalances)
+					r.Delete("/participants/{participantID}/claim", h.Unclaim)
+
+					r.Get("/expenses", h.ListExpenses)
+					r.Post("/expenses", h.CreateExpense)
+					r.Get("/expenses/{expenseID}", h.GetExpense)
+					r.Put("/expenses/{expenseID}", h.UpdateExpense)
+					r.Delete("/expenses/{expenseID}", h.DeleteExpense)
+					r.Post("/expenses/{expenseID}/images", h.UploadImages)
+
+					// Its owner only.
+					r.Group(func(r chi.Router) {
+						r.Use(handlers.RequireOwner)
+						r.Put("/", h.UpdateTrip)
+						r.Delete("/", h.DeleteTrip)
+						r.Post("/archive", h.ArchiveTrip)
+						r.Post("/duplicate", h.DuplicateTrip)
+
+						r.Post("/participants", h.AddParticipant)
+						r.Put("/participants/{participantID}", h.UpdateParticipant)
+						r.Delete("/participants/{participantID}", h.DeleteParticipant)
+						r.Post("/participants/{participantID}/link", h.CreateLink)
+						r.Delete("/participants/{participantID}/link", h.DeleteLink)
+						r.Post("/participants/{participantID}/claim", h.Claim)
+
+						r.Post("/categories", h.AddCategory)
+						r.Put("/categories/{categoryID}", h.UpdateCategory)
+						r.Delete("/categories/{categoryID}", h.DeleteCategory)
+					})
+				})
+			})
+
+			r.Get("/images/{imageID}", h.GetImage)
+			r.Put("/images/{imageID}", h.UpdateImage)
+			r.Delete("/images/{imageID}", h.DeleteImage)
+		})
 	})
 
 	return router
+}
+
+// noStore keeps API answers out of shared caches (they depend on the session).
+func noStore(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Vary", "Cookie")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // PrintAllRoutes prints all routes to the console

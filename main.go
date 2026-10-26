@@ -8,8 +8,10 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/Zapharaos/sapik-backend/internal/app"
+	"github.com/Zapharaos/sapik-backend/internal/backup"
 	"github.com/Zapharaos/sapik-backend/internal/database"
 	"github.com/Zapharaos/sapik-backend/internal/handlers"
 	"github.com/Zapharaos/sapik-backend/internal/router"
@@ -50,6 +52,25 @@ func main() {
 	if err != nil {
 		zap.L().Fatal("Failed to initialize handlers", zap.Error(err))
 	}
+	if err := handler.Bootstrap(context.Background()); err != nil {
+		zap.L().Fatal("Failed to prepare the first account", zap.Error(err))
+	}
+
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	if viper.GetBool("backup.enabled") {
+		cfg := backup.Config{
+			Dir:        viper.GetString("backup.dir"),
+			UploadsDir: viper.GetString("storage.uploads"),
+			At:         viper.GetString("backup.at"),
+			Keep:       viper.GetInt("backup.keep"),
+		}
+		if err := backup.Schedule(ctx, db, cfg, handler.Tidy); err != nil {
+			zap.L().Fatal("Failed to schedule backups", zap.Error(err))
+		}
+		zap.L().Info("Nightly backups scheduled", zap.String("at", cfg.At), zap.String("dir", cfg.Dir))
+	}
+
 	r := router.New(handler)
 
 	// Get server configuration from config
@@ -58,8 +79,9 @@ func main() {
 	serverAddr := fmt.Sprintf("%s:%d", host, port)
 
 	srv := &http.Server{
-		Addr:    serverAddr,
-		Handler: r.Router,
+		Addr:              serverAddr,
+		Handler:           r.Router,
+		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	done := make(chan os.Signal, 1)
@@ -82,6 +104,7 @@ func main() {
 		zap.L().Fatal("User forced shutdown")
 	}()
 
+	stop()
 	if err := srv.Shutdown(context.Background()); err != nil {
 		zap.L().Fatal("Server shutdown failed", zap.Error(err))
 	}

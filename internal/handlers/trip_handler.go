@@ -13,16 +13,24 @@ import (
 
 // ListTrips handles GET /api/v1/trips
 //
-//	@Summary	List trips
+//	@Summary	List the trips the account owns or takes part in, and those of the participant links opened
 //	@Tags		trips
 //	@Produce	json
 //	@Success	200	{array}	trip.Trip
 //	@Router		/api/v1/trips [get]
 func (h *Handler) ListTrips(w http.ResponseWriter, r *http.Request) {
-	trips, err := h.trips.List(r.Context())
+	s := sessionFrom(r)
+	userID := uuid.Nil
+	if s.User != nil {
+		userID = s.User.ID
+	}
+	trips, err := h.trips.ListFor(r.Context(), userID, s.Participants)
 	if err != nil {
 		render.Error(w, r, err, "List trips")
 		return
+	}
+	for i := range trips {
+		decorate(r, &trips[i])
 	}
 	render.JSON(w, r, trips)
 }
@@ -47,11 +55,12 @@ func (h *Handler) CreateTrip(w http.ResponseWriter, r *http.Request) {
 		render.BadRequest(w, r, err)
 		return
 	}
-	t, err := h.trips.Create(r.Context(), in)
+	t, err := h.trips.Create(r.Context(), in, userFrom(r).ID)
 	if err != nil {
 		render.Error(w, r, err, "Create trip")
 		return
 	}
+	decorate(r, &t)
 	render.Created(w, r, t)
 }
 
@@ -65,15 +74,8 @@ func (h *Handler) CreateTrip(w http.ResponseWriter, r *http.Request) {
 //	@Failure	404		{object}	render.ErrorResponse
 //	@Router		/api/v1/trips/{tripID} [get]
 func (h *Handler) GetTrip(w http.ResponseWriter, r *http.Request) {
-	id, ok := ParseParamUUID(w, r, "tripID")
-	if !ok {
-		return
-	}
-	t, err := h.trips.Get(r.Context(), id)
-	if err != nil {
-		renderRepoError(w, r, err, "Get trip")
-		return
-	}
+	t := tripFrom(r)
+	decorate(r, &t)
 	render.JSON(w, r, t)
 }
 
@@ -126,6 +128,7 @@ func (h *Handler) UpdateTrip(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	decorate(r, &t)
 	render.JSON(w, r, t)
 }
 
@@ -201,6 +204,7 @@ func (h *Handler) ArchiveTrip(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Archive trip")
 		return
 	}
+	decorate(r, &t)
 	render.JSON(w, r, t)
 }
 
@@ -224,11 +228,12 @@ func (h *Handler) DuplicateTrip(w http.ResponseWriter, r *http.Request) {
 	if r.ContentLength != 0 && !decodeJSON(w, r, &in) {
 		return
 	}
-	t, err := h.trips.Duplicate(r.Context(), id, in.Name)
+	t, err := h.trips.Duplicate(r.Context(), id, in.Name, userFrom(r).ID)
 	if err != nil {
 		renderRepoError(w, r, err, "Duplicate trip")
 		return
 	}
+	decorate(r, &t)
 	render.Created(w, r, t)
 }
 

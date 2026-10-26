@@ -51,6 +51,8 @@ type Brand struct {
 	Aliases []string `json:"aliases"`
 	// Custom is set on brands added by users, with an uploaded logo.
 	Custom bool `json:"custom"`
+	// CreatedBy is the ID of the account that added a custom brand (empty for older ones).
+	CreatedBy string `json:"createdBy,omitempty"`
 
 	contentType string
 }
@@ -147,7 +149,7 @@ func (s *Service) Get(ctx context.Context, key string) (Brand, error) {
 
 // custom lists the custom brands, or one of them when id is set.
 func (s *Service) custom(ctx context.Context, id string) ([]Brand, error) {
-	query := `SELECT id, name, aliases, content_type FROM brands`
+	query := `SELECT id, name, aliases, content_type, created_by FROM brands`
 	args := []any{}
 	if id != "" {
 		query += ` WHERE id = ?`
@@ -163,7 +165,7 @@ func (s *Service) custom(ctx context.Context, id string) ([]Brand, error) {
 	for rows.Next() {
 		var b Brand
 		var rawID, aliases string
-		if err := rows.Scan(&rawID, &b.Name, &aliases, &b.contentType); err != nil {
+		if err := rows.Scan(&rawID, &b.Name, &aliases, &b.contentType, &b.CreatedBy); err != nil {
 			return nil, err
 		}
 		b.Key = customPrefix + rawID
@@ -176,8 +178,8 @@ func (s *Service) custom(ctx context.Context, id string) ([]Brand, error) {
 	return list, rows.Err()
 }
 
-// Create adds a custom brand with its logo.
-func (s *Service) Create(ctx context.Context, name string, aliases []string, logo io.Reader) (Brand, error) {
+// Create adds a custom brand with its logo, on behalf of an account.
+func (s *Service) Create(ctx context.Context, name string, aliases []string, logo io.Reader, createdBy string) (Brand, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return Brand{}, errors.New("name is required")
@@ -215,13 +217,13 @@ func (s *Service) Create(ctx context.Context, name string, aliases []string, log
 	}
 
 	encoded, _ := json.Marshal(clean)
-	_, err = s.db.ExecContext(ctx, `INSERT INTO brands (id, name, aliases, content_type, created_at) VALUES (?, ?, ?, ?, ?)`,
-		id.String(), name, string(encoded), contentType, time.Now().UTC().Format(time.RFC3339Nano))
+	_, err = s.db.ExecContext(ctx, `INSERT INTO brands (id, name, aliases, content_type, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		id.String(), name, string(encoded), contentType, createdBy, time.Now().UTC().Format(time.RFC3339Nano))
 	if err != nil {
 		_ = os.Remove(path)
 		return Brand{}, err
 	}
-	return Brand{Key: customPrefix + id.String(), Name: name, Aliases: clean, Custom: true, contentType: contentType}, nil
+	return Brand{Key: customPrefix + id.String(), Name: name, Aliases: clean, Custom: true, CreatedBy: createdBy, contentType: contentType}, nil
 }
 
 // Delete removes a custom brand; the expenses tagged with it lose their brand.

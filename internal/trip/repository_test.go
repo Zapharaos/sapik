@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/Zapharaos/sapik-backend/internal/database"
+	"github.com/google/uuid"
 )
 
 func newTestRepository(t *testing.T) *Repository {
@@ -21,7 +22,7 @@ func newTestRepository(t *testing.T) *Repository {
 func TestArchiveAndRestore(t *testing.T) {
 	ctx := context.Background()
 	r := newTestRepository(t)
-	tr, err := r.Create(ctx, Input{Name: "Japon", Currency: "EUR"})
+	tr, err := r.Create(ctx, Input{Name: "Japon", Currency: "EUR"}, uuid.Nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +44,7 @@ func TestDuplicateCopiesGroupButNotExpenses(t *testing.T) {
 	ctx := context.Background()
 	r := newTestRepository(t)
 	tr, err := r.Create(ctx, Input{Name: "Japon", Emoji: "🗾", Currency: "EUR", AltCurrency: "JPY",
-		StartDate: "2026-10-01", EndDate: "2026-10-15", Participants: []string{"Alice", "Bob"}})
+		StartDate: "2026-10-01", EndDate: "2026-10-15", Participants: []string{"Alice", "Bob"}}, uuid.Nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +53,7 @@ func TestDuplicateCopiesGroupButNotExpenses(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	copied, err := r.Duplicate(ctx, tr.ID, "Japon 2027")
+	copied, err := r.Duplicate(ctx, tr.ID, "Japon 2027", uuid.Nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +70,7 @@ func TestDuplicateCopiesGroupButNotExpenses(t *testing.T) {
 		t.Fatalf("categories should be copied: %d vs %d", len(copied.Categories), len(tr.Categories))
 	}
 
-	if _, err := r.Duplicate(ctx, tr.ID, " "); err != nil {
+	if _, err := r.Duplicate(ctx, tr.ID, " ", uuid.Nil); err != nil {
 		t.Fatal(err)
 	}
 }

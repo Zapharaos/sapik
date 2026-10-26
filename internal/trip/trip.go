@@ -14,6 +14,8 @@ var (
 	ErrNotFound = errors.New("not found")
 	// ErrInUse is returned when deleting a participant still referenced by expenses.
 	ErrInUse = errors.New("still used by expenses")
+	// ErrClaimed is returned when a participant is already someone else's account.
+	ErrClaimed = errors.New("participant already linked to another account")
 )
 
 // Trip is a group of expenses shared between participants.
@@ -34,6 +36,12 @@ type Trip struct {
 	ArchivedAt string    `json:"archivedAt"`
 	CreatedAt  time.Time `json:"createdAt"`
 	UpdatedAt  time.Time `json:"updatedAt"`
+	// OwnerID is the account managing the trip (nil for a trip from before accounts).
+	OwnerID *uuid.UUID `json:"ownerId"`
+
+	// For whoever asks: "owner" or "member", and the participant they are (nil when none).
+	Role string     `json:"role,omitempty"`
+	Me   *uuid.UUID `json:"me"`
 
 	// Summary of the shared expenses (personal ones excluded), computed on reads.
 	ExpenseCount int     `json:"expenseCount"`
@@ -47,6 +55,11 @@ type Participant struct {
 	Name     string    `json:"name"`
 	Color    string    `json:"color"`
 	Position int       `json:"position"`
+	// UserID is the account this participant is (nil when none), named UserName.
+	UserID   *uuid.UUID `json:"userId"`
+	UserName string     `json:"userName"`
+	// HasLink is set while the participant has a secret link to the trip.
+	HasLink bool `json:"hasLink"`
 }
 
 // Category labels expenses (an expense can have several).

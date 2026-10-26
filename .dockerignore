@@ -1,0 +1,10 @@
+# Keep local data, secrets and build output out of the image
+data
+logs
+bin
+.env
+.env.*
+.git
+.idea
+.vscode
+deploy

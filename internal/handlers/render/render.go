@@ -173,3 +173,19 @@ func BadGateway(w http.ResponseWriter, r *http.Request, err error) {
 	}
 	JSONStatus(w, r, http.StatusBadGateway, resp)
 }
+
+// Unauthorized returns an HTTP status 401: signing in is needed
+func Unauthorized(w http.ResponseWriter, r *http.Request) {
+	JSONStatus(w, r, http.StatusUnauthorized, ErrorResponse{Title: "Unauthorized", Message: "sign in or open your invitation link"})
+}
+
+// Forbidden returns an HTTP status 403: signed in, but not allowed
+func Forbidden(w http.ResponseWriter, r *http.Request) {
+	JSONStatus(w, r, http.StatusForbidden, ErrorResponse{Title: "Forbidden", Message: "not allowed"})
+}
+
+// TooManyRequests returns an HTTP status 429, when too many attempts were made
+func TooManyRequests(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Retry-After", "900")
+	JSONStatus(w, r, http.StatusTooManyRequests, ErrorResponse{Title: "Too Many Requests", Message: "too many attempts, try again later"})
+}
