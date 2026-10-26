@@ -95,19 +95,11 @@ func ExpensesTable(t Trip, l Labels, withPreamble bool) *spit.Table {
 		spit.NewColumn("notes", l.Notes).WithWidth(30),
 	}
 
-	// Every cell starts empty: go-spit's CSV export skips the keys missing
-	// from a row, which would shift the following columns.
-	leaves := columns.GetFlattenedColumns()
-
 	// Oldest first reads like a logbook.
 	data := make(spit.DataSlice, 0, len(t.Expenses))
 	for i := len(t.Expenses) - 1; i >= 0; i-- {
 		e := t.Expenses[i]
-		row := spit.Data{}
-		for _, c := range leaves {
-			row[c.Name] = ""
-		}
-		for key, value := range map[string]interface{}{
+		row := spit.Data{
 			"date":       l.FormatDate(e.Date),
 			"time":       timeOf(e.Date),
 			"title":      e.Title,
@@ -119,8 +111,6 @@ func ExpensesTable(t Trip, l Labels, withPreamble bool) *spit.Table {
 			"baseAmount": e.BaseAmount,
 			"split":      l.SplitMode(e.SplitMode),
 			"notes":      e.Notes,
-		} {
-			row[key] = value
 		}
 		if e.Brand != "" && t.BrandName != nil {
 			row["brand"] = t.BrandName(e.Brand)

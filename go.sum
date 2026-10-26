@@ -1,5 +1,5 @@
-github.com/Zapharaos/go-spit v1.2.0 h1:RimXE81x1OuendWHDc9goEiPtwuIWXM/YZYMag37Xhs=
-github.com/Zapharaos/go-spit v1.2.0/go.mod h1:0oRx068CqQedw+sdxrBG17PbYzPCUpeUY5BhW4J6N5E=
+github.com/Zapharaos/go-spit v1.2.1 h1:ZaQTog1aPbJxOSaFVZ6U5/A9XxBrvfCapFjaJ4SDEc4=
+github.com/Zapharaos/go-spit v1.2.1/go.mod h1:0oRx068CqQedw+sdxrBG17PbYzPCUpeUY5BhW4J6N5E=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/dustin/go-humanize v1.1.0 h1:dbKTrvD0klcbBV/h4AWJdMuZogJACoMlvWIWZ5b2xWg=

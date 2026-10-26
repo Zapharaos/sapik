@@ -3,7 +3,7 @@ module github.com/Zapharaos/sapik-backend
 go 1.26.0
 
 require (
-	github.com/Zapharaos/go-spit v1.2.0
+	github.com/Zapharaos/go-spit v1.2.1
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-chi/cors v1.2.2
 	github.com/google/uuid v1.6.0
