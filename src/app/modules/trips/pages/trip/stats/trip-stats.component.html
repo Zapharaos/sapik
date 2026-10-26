@@ -77,7 +77,14 @@
 
   @if (byCategory().length) {
     <!-- Categories -->
-    <h3 class="section-title px-1 mb-2">{{ 'stats.by-category' | translate }}</h3>
+    <div class="flex items-center justify-between gap-2 px-1 mb-2">
+      <h3 class="section-title">{{ 'stats.by-category' | translate }}</h3>
+      <p-selectbutton [options]="categoryModes" [ngModel]="categoryPerDay()" (ngModelChange)="setCategoryPerDay($event)"
+                      optionValue="value" [allowEmpty]="false" size="small">
+        <ng-template #item let-item>{{ item.label | translate }}</ng-template>
+      </p-selectbutton>
+    </div>
+    @let catDays = categoryPerDay() && days() ? days() : 1;
     <div class="card p-4 mb-6">
       <div class="stack mb-4">
         @for (bar of byCategory(); track bar.key) {
@@ -90,7 +97,7 @@
           <div class="flex-1 min-w-0">
             <div class="flex justify-between gap-2">
               <span class="font-semibold truncate">{{ bar.label }}</span>
-              <span class="amount font-bold">{{ bar.value | money:cur }} <span class="text-light text-xs">{{ bar.percent }} %</span></span>
+              <span class="amount font-bold">{{ bar.value / catDays | money:cur }}@if (categoryPerDay()) {<span class="text-light text-xs font-normal">{{ 'stats.per-day-suffix' | translate }}</span>}<span class="text-light text-xs ml-1.5">{{ bar.percent }} %</span></span>
             </div>
             <div class="bar-track"><div class="bar" [style.width.%]="bar.percent" [style.background]="bar.color"></div></div>
           </div>

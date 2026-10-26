@@ -211,7 +211,10 @@
     "from": "From",
     "to": "To",
     "my-personal": "My personal expenses",
-    "count": "Expenses"
+    "count": "Expenses",
+    "category-total": "Total",
+    "category-per-day": "Per day",
+    "per-day-suffix": " /day"
   },
   "settings": {
     "trip": {

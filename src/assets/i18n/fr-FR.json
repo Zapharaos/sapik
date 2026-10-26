@@ -211,7 +211,10 @@
     "from": "Du",
     "to": "Au",
     "my-personal": "Mes dépenses perso",
-    "count": "Dépenses"
+    "count": "Dépenses",
+    "category-total": "Total",
+    "category-per-day": "Par jour",
+    "per-day-suffix": " /j"
   },
   "settings": {
     "trip": {

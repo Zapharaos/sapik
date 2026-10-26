@@ -18,6 +18,9 @@ import {TripContextService} from '../../../services/trip-context.service';
 /** Value of the person selector showing my personal expenses only. */
 const PERSONAL = 'personal';
 
+/** Remembers whether categories show totals or averages per day. */
+const CATEGORY_PER_DAY_KEY = 'sapik.categoryPerDay';
+
 interface Bar {
   key: string;
   label: string;
@@ -46,6 +49,14 @@ export class TripStatsComponent {
   protected readonly currency = signal<string | null>(null);
   /** Participant whose share is shown, PERSONAL for my personal expenses, null for the whole group. */
   protected readonly person = signal<string | null>(null);
+  /** Shows each category as an average per day rather than a total. */
+  protected readonly categoryPerDay = signal(this.readCategoryPerDay());
+
+  protected readonly categoryModes = [
+    {value: false, label: 'stats.category-total'},
+    {value: true, label: 'stats.category-per-day'},
+  ];
+
   /** Period shown: first and last day, each optional (open-ended). */
   protected readonly from = signal<Date | null>(null);
   protected readonly to = signal<Date | null>(null);
@@ -250,6 +261,23 @@ export class TripStatsComponent {
       key: p.id, label: p.name, color: p.color, value: sums.get(p.id) ?? 0, percent: 0, participant: p,
     }));
     return this.withPercent(bars);
+  }
+
+  setCategoryPerDay(perDay: boolean) {
+    this.categoryPerDay.set(perDay);
+    try {
+      localStorage.setItem(CATEGORY_PER_DAY_KEY, perDay ? '1' : '0');
+    } catch {
+      // Without storage the choice lasts for this page only.
+    }
+  }
+
+  private readCategoryPerDay(): boolean {
+    try {
+      return localStorage.getItem(CATEGORY_PER_DAY_KEY) === '1';
+    } catch {
+      return false;
+    }
   }
 
   private withPercent(bars: Bar[]): Bar[] {
