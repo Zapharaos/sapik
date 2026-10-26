@@ -214,7 +214,9 @@
     "count": "Expenses",
     "category-total": "Total",
     "category-per-day": "Per day",
-    "per-day-suffix": " /day"
+    "per-day-suffix": " /day",
+    "over-days": "over {{count}} day(s)",
+    "over-expense-days": "over {{count}} day(s) with expenses"
   },
   "settings": {
     "trip": {
@@ -224,7 +226,10 @@
       "delete-hint": "Including expenses and pictures.",
       "delete-confirm": "Delete \"{{name}}\" with all its expenses and pictures?",
       "deleted": "Trip deleted",
-      "error": "Could not delete the trip"
+      "error": "Could not delete the trip",
+      "dates": "Dates",
+      "day-count": "{{count}} days",
+      "no-dates": "not set"
     },
     "participants": {
       "title": "Participants",

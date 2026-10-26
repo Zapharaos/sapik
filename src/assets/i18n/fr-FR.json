@@ -214,7 +214,9 @@
     "count": "Dépenses",
     "category-total": "Total",
     "category-per-day": "Par jour",
-    "per-day-suffix": " /j"
+    "per-day-suffix": " /j",
+    "over-days": "sur {{count}} jour(s)",
+    "over-expense-days": "sur {{count}} jour(s) de dépenses"
   },
   "settings": {
     "trip": {
@@ -224,7 +226,10 @@
       "delete-hint": "Dépenses et photos comprises.",
       "delete-confirm": "Supprimer « {{name}} » avec toutes ses dépenses et photos ?",
       "deleted": "Voyage supprimé",
-      "error": "Impossible de supprimer le voyage"
+      "error": "Impossible de supprimer le voyage",
+      "dates": "Dates",
+      "day-count": "{{count}} jours",
+      "no-dates": "non renseignées"
     },
     "participants": {
       "title": "Participants",

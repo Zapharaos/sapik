@@ -1,5 +1,7 @@
 import {Component, computed, effect, inject, input} from '@angular/core';
 import {Router, RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
+import {DatePipe} from '@angular/common';
+import {dayToDate} from '@shared/utils/date';
 import {SkeletonModule} from 'primeng/skeleton';
 import {DialogModule} from 'primeng/dialog';
 import {TranslateModule} from '@ngx-translate/core';
@@ -13,7 +15,7 @@ import {TripContextService} from '../../services/trip-context.service';
 @Component({
   selector: 'app-trip',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, SkeletonModule, DialogModule, TranslateModule, BasicLayoutComponent, MoneyPipe, ParticipantAvatarComponent],
+  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, SkeletonModule, DialogModule, TranslateModule, BasicLayoutComponent, MoneyPipe, ParticipantAvatarComponent],
   templateUrl: './trip.component.html',
   styleUrl: './trip.component.scss',
 })
@@ -26,6 +28,7 @@ export class TripComponent {
   private readonly notify = inject(NotificationUtilsService);
 
   protected readonly trip = this.context.trip;
+  protected readonly dayToDate = dayToDate;
   protected readonly me = computed(() => {
     const id = this.context.me();
     return id ? this.context.participant(id) : undefined;

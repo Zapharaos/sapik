@@ -110,3 +110,9 @@ export const OFFSETS: number[] = [
 function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
+
+/** Number of calendar days from one day to another, both included (0 when not a valid range). */
+export function daysBetween(from: string, to: string): number {
+  if (!from || !to || to < from) return 0;
+  return Math.round((dayToDate(to).getTime() - dayToDate(from).getTime()) / 86400000) + 1;
+}

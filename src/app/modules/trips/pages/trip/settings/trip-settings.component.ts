@@ -1,5 +1,6 @@
 import {Component, inject} from '@angular/core';
 import {FormsModule} from '@angular/forms';
+import {DatePipe} from '@angular/common';
 import {Router} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
@@ -11,13 +12,14 @@ import {TripContextService} from '../../../services/trip-context.service';
 import {TripFormDialogComponent} from '../../../components/trip-form-dialog/trip-form-dialog.component';
 import {TripActionsService} from '../../../services/trip-actions.service';
 import {LocaleService} from '@core/services/locale.service';
+import {dayToDate, daysBetween} from '@shared/utils/date';
 
 const COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#06b6d4', '#3b82f6', '#6366f1', '#8b5cf6', '#ec4899', '#64748b'];
 
 @Component({
   selector: 'app-trip-settings',
   standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, TranslateModule, ParticipantAvatarComponent, TripFormDialogComponent],
+  imports: [FormsModule, DatePipe, ButtonModule, InputTextModule, TranslateModule, ParticipantAvatarComponent, TripFormDialogComponent],
   templateUrl: './trip-settings.component.html',
   styleUrl: './trip-settings.component.scss',
 })
@@ -31,6 +33,8 @@ export class TripSettingsComponent {
   private readonly locale = inject(LocaleService);
 
   protected readonly colors = COLORS;
+  protected readonly dayToDate = dayToDate;
+  protected readonly daysBetween = daysBetween;
   protected showEdit = false;
 
   protected newParticipant = '';

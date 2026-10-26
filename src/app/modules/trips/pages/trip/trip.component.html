@@ -10,6 +10,13 @@
           @if (t.archivedAt) {
             <span class="archived-tag"><i class="pi pi-inbox"></i> {{ 'trip.actions.archived-tag' | translate }}</span>
           }
+          @if (t.startDate) {
+            <p class="text-light text-sm truncate">
+              <i class="pi pi-calendar text-xs"></i>
+              {{ dayToDate(t.startDate) | date:'d MMM' }}
+              @if (t.endDate && t.endDate !== t.startDate) { → {{ dayToDate(t.endDate) | date:'d MMM y' }} }
+            </p>
+          }
           @if (t.description) {
             <p class="text-light text-sm truncate">{{ t.description }}</p>
           }

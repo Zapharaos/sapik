@@ -9,7 +9,7 @@ import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
 import {amountIn, observedAltRate} from '@shared/utils/expense';
-import {dayKey, dayToDate, toDayKey} from '@shared/utils/date';
+import {dayKey, dayToDate, daysBetween, toDayKey} from '@shared/utils/date';
 import {roundMoney} from '@shared/utils/money';
 import {Expense, Participant} from '@core/api';
 import {paymentMethod} from '@core/config/payment-methods.config';
@@ -169,15 +169,24 @@ export class TripStatsComponent {
   protected readonly expenseCount = computed(() => this.spending().length);
 
   /**
-   * Days to average over: the calendar days of a period closed on both sides,
-   * otherwise the days with expenses.
+   * Days to average over: the days on site. That is the chosen period, its
+   * open ends taken from the trip dates; without trip dates nor a closed
+   * period, the days with expenses. Expenses paid before leaving (bookings)
+   * count in the totals but add no day.
    */
   protected readonly days = computed(() => {
+    const t = this.context.trip();
     const p = this.period();
-    if (p?.from && p.to && p.to >= p.from) {
-      return Math.round((dayToDate(p.to).getTime() - dayToDate(p.from).getTime()) / 86400000) + 1;
-    }
+    const days = daysBetween(p?.from || t?.startDate || '', p?.to || t?.endDate || '');
+    if (days) return days;
     return new Set(this.spending().map(e => dayKey(e.date))).size;
+  });
+
+  /** Whether the days come from dates (trip or period) rather than from the expenses. */
+  protected readonly daysFromDates = computed(() => {
+    const t = this.context.trip();
+    const p = this.period();
+    return daysBetween(p?.from || t?.startDate || '', p?.to || t?.endDate || '') > 0;
   });
 
   /**

@@ -60,6 +60,9 @@
     <div class="card p-3">
       <div class="section-title">{{ 'stats.per-day' | translate }}</div>
       <div class="amount text-lg font-extrabold">{{ (days() ? total() / days() : 0) | money:cur }}</div>
+      <div class="text-light text-xs">
+        {{ (daysFromDates() ? 'stats.over-days' : 'stats.over-expense-days') | translate:{count: days()} }}
+      </div>
     </div>
     <div class="card p-3">
       @if (personalMode()) {

@@ -10,6 +10,18 @@
         {{ 'settings.trip.currencies' | translate }} : <b>{{ trip.currency }}</b>
         @if (trip.altCurrency) { · <b>{{ trip.altCurrency }}</b> }
       </div>
+      <div class="text-light text-sm">
+        {{ 'settings.trip.dates' | translate }} :
+        @if (trip.startDate) {
+          <b>{{ dayToDate(trip.startDate) | date:'d MMM y' }}</b>
+          @if (trip.endDate && trip.endDate !== trip.startDate) {
+            → <b>{{ dayToDate(trip.endDate) | date:'d MMM y' }}</b>
+            ({{ 'settings.trip.day-count' | translate:{count: daysBetween(trip.startDate, trip.endDate)} }})
+          }
+        } @else {
+          <i>{{ 'settings.trip.no-dates' | translate }}</i>
+        }
+      </div>
     </div>
     <p-button [label]="'messages.edit' | translate" icon="pi pi-pencil" [outlined]="true" size="small" (onClick)="showEdit = true"/>
   </div>
