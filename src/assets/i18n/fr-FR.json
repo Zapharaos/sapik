@@ -205,7 +205,9 @@
     "paid": "A payé",
     "empty-filter": "Aucune dépense pour ce filtre.",
     "from": "Du",
-    "to": "Au"
+    "to": "Au",
+    "my-personal": "Mes dépenses perso",
+    "count": "Dépenses"
   },
   "settings": {
     "trip": {

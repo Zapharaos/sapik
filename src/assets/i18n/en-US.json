@@ -205,7 +205,9 @@
     "paid": "Paid",
     "empty-filter": "No expense for this filter.",
     "from": "From",
-    "to": "To"
+    "to": "To",
+    "my-personal": "My personal expenses",
+    "count": "Expenses"
   },
   "settings": {
     "trip": {

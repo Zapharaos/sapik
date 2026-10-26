@@ -15,6 +15,9 @@ import {Expense, Participant} from '@core/api';
 import {paymentMethod} from '@core/config/payment-methods.config';
 import {TripContextService} from '../../../services/trip-context.service';
 
+/** Value of the person selector showing my personal expenses only. */
+const PERSONAL = 'personal';
+
 interface Bar {
   key: string;
   label: string;
@@ -41,7 +44,7 @@ export class TripStatsComponent {
 
   /** Currency the stats are shown in: the trip currency or its second currency. */
   protected readonly currency = signal<string | null>(null);
-  /** Participant whose share is shown, null for the whole group. */
+  /** Participant whose share is shown, PERSONAL for my personal expenses, null for the whole group. */
   protected readonly person = signal<string | null>(null);
   /** Period shown: first and last day, each optional (open-ended). */
   protected readonly from = signal<Date | null>(null);
@@ -55,14 +58,24 @@ export class TripStatsComponent {
 
   protected readonly shownCurrency = computed(() => this.currency() ?? this.context.trip()?.currency ?? 'EUR');
 
+  /** Whether I have personal expenses in this trip (their view is offered then). */
+  private readonly hasPersonal = computed(() => {
+    const me = this.context.me();
+    return !!me && this.context.expenses().some(e => e.personal && e.paidBy === me);
+  });
+
   protected readonly personOptions = computed(() => [
-    {id: null as string | null, name: this.translate.instant('stats.whole-group'), participant: undefined as Participant | undefined},
-    ...(this.context.trip()?.participants ?? []).map(p => ({id: p.id as string | null, name: p.name, participant: p})),
+    {id: null as string | null, name: this.translate.instant('stats.whole-group'), participant: undefined as Participant | undefined, personal: false},
+    ...(this.hasPersonal() ? [{id: PERSONAL as string | null, name: this.translate.instant('stats.my-personal'), participant: undefined, personal: true}] : []),
+    ...(this.context.trip()?.participants ?? []).map(p => ({id: p.id as string | null, name: p.name, participant: p, personal: false})),
   ]);
+
+  /** Shows my personal expenses only. */
+  protected readonly personalMode = computed(() => this.person() === PERSONAL && this.hasPersonal());
 
   protected readonly selectedPerson = computed(() => {
     const id = this.person();
-    return id ? this.context.participant(id) : undefined;
+    return id && id !== PERSONAL ? this.context.participant(id) : undefined;
   });
 
   /** Days of the period as "2026-10-18" (empty when open on that side), null when not limited. */
@@ -98,9 +111,11 @@ export class TripStatsComponent {
    * they have a share in (their own personal ones when it is "me").
    */
   private readonly spending = computed(() => {
-    const person = this.person();
+    const person = this.selectedPerson()?.id ?? null;
+    const personal = this.personalMode();
     return this.context.expenses().filter(e => {
       if (e.type !== 'expense' || !this.inPeriod(e)) return false;
+      if (personal) return e.personal && e.paidBy === this.context.me();
       if (!person) return !e.personal;
       return e.shares.some(s => s.participantId === person && s.owed > 0);
     });
@@ -119,7 +134,7 @@ export class TripStatsComponent {
 
   /** Value of each expense in the shown currency: the whole of it, or the share of the person. */
   private readonly values = computed(() => {
-    const person = this.person();
+    const person = this.selectedPerson()?.id ?? null;
     return new Map(this.spending().map(e => [e.id, this.valueOf(e) * (person ? this.shareOf(e, person) : 1)]));
   });
 
@@ -131,13 +146,16 @@ export class TripStatsComponent {
 
   /** What the selected person paid during the period (for anyone, personal expenses aside). */
   protected readonly paidByPerson = computed(() => {
-    const person = this.person();
+    const person = this.selectedPerson()?.id ?? null;
     if (!person) return 0;
     const sum = this.context.expenses()
       .filter(e => e.type === 'expense' && e.paidBy === person && this.inPeriod(e) && (!e.personal || e.paidBy === this.context.me()))
       .reduce((a, e) => a + this.valueOf(e), 0);
     return roundMoney(sum, this.shownCurrency());
   });
+
+  /** Number of expenses shown. */
+  protected readonly expenseCount = computed(() => this.spending().length);
 
   /**
    * Days to average over: the calendar days of a period closed on both sides,

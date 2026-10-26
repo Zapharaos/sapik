@@ -10,6 +10,11 @@
       </p-iconfield>
 
       <div class="chips">
+        @if (hasPersonal()) {
+          <button type="button" class="chip" [class.chip-active]="personalOnly()" (click)="personalOnly.set(!personalOnly())">
+            <i class="pi pi-lock text-xs"></i>{{ 'expense.personal' | translate }}
+          </button>
+        }
         @for (c of trip.categories; track c.id) {
           <button type="button" class="chip" [class.chip-active]="categoryFilter() === c.id"
                   [style.--chip-color]="c.color" (click)="toggleCategory(c.id)">

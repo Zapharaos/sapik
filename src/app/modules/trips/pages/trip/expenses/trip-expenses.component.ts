@@ -33,13 +33,23 @@ export class TripExpensesComponent {
 
   protected readonly search = signal('');
   protected readonly categoryFilter = signal<string | null>(null);
+  /** Shows only my personal expenses (paid by me, for me alone). */
+  protected readonly personalOnly = signal(false);
+
+  /** Whether I have personal expenses in this trip (the "Perso" filter is offered then). */
+  protected readonly hasPersonal = computed(() => {
+    const me = this.context.me();
+    return !!me && this.context.expenses().some(e => e.personal && e.paidBy === me);
+  });
 
   protected readonly groups = computed<DayGroup[]>(() => {
     const query = this.search().trim().toLowerCase();
     const category = this.categoryFilter();
+    const personalOnly = this.personalOnly() && this.hasPersonal();
     const groups = new Map<string, DayGroup>();
 
     for (const e of this.context.expenses()) {
+      if (personalOnly && !e.personal) continue;
       if (category && !e.categoryIds.includes(category)) continue;
       if (query && !this.matches(e, query)) continue;
 
@@ -50,7 +60,8 @@ export class TripExpensesComponent {
         groups.set(day, group);
       }
       group.expenses.push(e);
-      if (e.type === 'expense' && !e.personal) group.total += e.baseAmount;
+      // Day totals are the group's spending, or mine when only my personal expenses are shown.
+      if (e.type === 'expense' && e.personal === personalOnly) group.total += e.baseAmount;
     }
 
     // Expenses come sorted by instant; days are sorted by their local date.

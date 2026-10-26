@@ -10,6 +10,8 @@
           <span class="flex items-center gap-2">
             @if (item.participant) {
               <app-participant-avatar [participant]="item.participant" [size]="22"/>
+            } @else if (item.personal) {
+              <i class="pi pi-lock"></i>
             } @else {
               <i class="pi pi-users"></i>
             }
@@ -21,6 +23,8 @@
         <span class="flex items-center gap-2">
           @if (item.participant) {
             <app-participant-avatar [participant]="item.participant" [size]="24"/>
+          } @else if (item.personal) {
+            <i class="pi pi-lock w-6 text-center"></i>
           } @else {
             <i class="pi pi-users w-6 text-center"></i>
           }
@@ -58,7 +62,10 @@
       <div class="amount text-lg font-extrabold">{{ (days() ? total() / days() : 0) | money:cur }}</div>
     </div>
     <div class="card p-3">
-      @if (selectedPerson()) {
+      @if (personalMode()) {
+        <div class="section-title">{{ 'stats.count' | translate }}</div>
+        <div class="amount text-lg font-extrabold">{{ expenseCount() }}</div>
+      } @else if (selectedPerson()) {
         <div class="section-title">{{ 'stats.paid' | translate }}</div>
         <div class="amount text-lg font-extrabold">{{ paidByPerson() | money:cur }}</div>
       } @else {
@@ -121,7 +128,7 @@
       </div>
     </div>
 
-    @if (!selectedPerson()) {
+    @if (!selectedPerson() && !personalMode()) {
       <!-- People -->
       <div class="grid sm:grid-cols-2 gap-x-3">
         @for (section of [{title: 'stats.by-consumer', bars: byConsumer()}, {title: 'stats.by-payer', bars: byPayer()}]; track section.title) {
@@ -147,7 +154,7 @@
     }
   } @else {
     <div class="card p-8 text-center text-light">
-      {{ (period() || selectedPerson() ? 'stats.empty-filter' : 'stats.empty') | translate }}
+      {{ (period() || person() ? 'stats.empty-filter' : 'stats.empty') | translate }}
     </div>
   }
 }
