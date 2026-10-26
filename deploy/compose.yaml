@@ -1,0 +1,38 @@
+# Sapik on a server, behind your own reverse proxy (Caddy...).
+#
+# The images are built by GitHub Actions and published on GHCR; Komodo (or
+# `docker compose pull && docker compose up -d`) runs them. The ui container
+# serves the app and forwards /api to the backend: point your reverse proxy
+# at it, nothing else is exposed.
+
+services:
+
+  backend:
+    image: ghcr.io/zapharaos/sapik-backend:${SAPIK_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      - APP_ENV=prod
+      - TZ=${TZ:-Europe/Paris}
+      - SAPIK_AUTH_PUBLIC_URL=https://${SAPIK_DOMAIN:?set SAPIK_DOMAIN}
+      - SAPIK_AUTH_SECURE_COOKIE=true
+      - SAPIK_LOGGER_PRODUCTION=true
+    volumes:
+      # Database, pictures and nightly backups: kept across deployments.
+      - ${SAPIK_DATA_DIR:-./data}:/root/data
+      - ${SAPIK_LOGS_DIR:-./logs}:/root/logs
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  ui:
+    image: ghcr.io/zapharaos/sapik-ui:${SAPIK_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      # Only reachable from the server itself: your reverse proxy forwards to it.
+      - "127.0.0.1:${SAPIK_PORT:-8090}:80"
