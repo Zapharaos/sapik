@@ -340,7 +340,35 @@ export class ExpenseFormComponent implements OnDestroy {
     if (!this.amountManual) this.recompute();
   }
 
-  /** Goes back to converting the second amount from the first one. */
+  /**
+   * Makes the second currency the main one (the amount paid, in which the
+   * expense is split), keeping both amounts and the rate between them.
+   */
+  swapCurrencies() {
+    if (!this.altCurrency) return;
+    const oldTotal = this.amount ?? 0;
+    [this.currency, this.altCurrency] = [this.altCurrency, this.currency];
+    [this.amount, this.altAmount] = [this.altAmount, this.amount];
+    [this.amountManual, this.altManual] = [this.altManual, this.amountManual];
+    const r = this.rate;
+    this.rate = r && r.rate ? {...r, base: r.quote, quote: r.base, rate: 1 / r.rate} : null;
+    if (this.splitMode === 'amounts') this.scaleAmounts(oldTotal, this.amount ?? 0);
+  }
+
+  /** Converts the amounts typed per participant to a new total, in the main currency, still adding up. */
+  private scaleAmounts(from: number, to: number) {
+    const ids = Object.keys(this.shareValues).filter(id => this.shareValues[id] > 0);
+    if (!from || !to || !ids.length) return;
+    const values = {...this.shareValues};
+    ids.forEach(id => values[id] = roundMoney(values[id] * to / from, this.currency));
+    // The rounding difference goes to the largest share.
+    const largest = ids.reduce((a, b) => values[b] > values[a] ? b : a);
+    const sum = ids.reduce((s, id) => s + values[id], 0);
+    values[largest] = roundMoney(values[largest] + to - sum, this.currency);
+    this.shareValues = values;
+  }
+
+  /** Converts the second amount again from the first one, at the rate of the date. */
   resetAlt() {
     this.altManual = false;
     this.amountManual = this.amount !== null;

@@ -108,7 +108,10 @@
       "add-participants": "Ajouter des participants",
       "amounts": "Montants",
       "amount-total": "Total",
-      "amount-mine": "Ma part"
+      "amount-mine": "Ma part",
+      "paid-by-me": "J'ai payé",
+      "paid-for-me": "Payé pour moi",
+      "hide-personal": "Masquer perso"
     },
     "row": {
       "paid-by": "Payé par {{name}}",
@@ -117,6 +120,8 @@
     },
     "form": {
       "new-title": "Nouvelle dépense",
+      "main-currency": "Partagée en {{currency}}",
+      "swap-currency": "{{currency}} en principal",
       "edit-title": "Modifier la dépense",
       "type-expense": "Dépense",
       "type-transfer": "Remboursement",
@@ -159,7 +164,7 @@
       "converted": "Calculé depuis le 2ᵉ montant",
       "loading": "Recherche du taux…",
       "error": "Taux indisponible, saisissez les deux montants",
-      "auto": "Taux auto",
+      "recompute": "Recalculer {{currency}}",
       "hint": "Saisissez un montant, l'autre est converti. Saisissez les deux pour fixer le taux."
     },
     "split": {

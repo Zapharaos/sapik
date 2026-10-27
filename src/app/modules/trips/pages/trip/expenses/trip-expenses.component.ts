@@ -15,6 +15,11 @@ import {shareFraction} from '@shared/utils/expense';
 import {TripContextService} from '../../../services/trip-context.service';
 import {ExpenseRowComponent} from '../../../components/expense-row/expense-row.component';
 
+/** Narrows the list to the expenses I paid, those paid for me by someone else, or my personal ones. */
+type MineFilter = 'paid' | 'paid-for-me' | 'personal';
+
+const HIDE_PERSONAL_KEY = 'sapik.hidePersonal';
+
 interface DayGroup {
   day: string;
   date: Date;
@@ -35,8 +40,9 @@ export class TripExpensesComponent {
 
   protected readonly search = signal('');
   protected readonly categoryFilter = signal<string | null>(null);
-  /** Shows only my personal expenses (paid by me, for me alone). */
-  protected readonly personalOnly = signal(false);
+  protected readonly mineFilter = signal<MineFilter | null>(null);
+  /** Leaves my personal expenses out of the list (remembered on this device). */
+  protected readonly hidePersonal = signal(readHidePersonal());
   /** Shows only the expenses with a ticket attached. */
   protected readonly ticketsOnly = signal(false);
 
@@ -60,11 +66,17 @@ export class TripExpensesComponent {
   protected readonly groups = computed<DayGroup[]>(() => {
     const query = this.search().trim().toLowerCase();
     const category = this.categoryFilter();
-    const personalOnly = this.personalOnly() && this.hasPersonal();
+    const me = this.context.me();
+    const mine = me ? this.mineFilter() : null;
+    const personalOnly = mine === 'personal' && this.hasPersonal();
+    const hidePersonal = !personalOnly && this.hidePersonal() && this.hasPersonal();
     const groups = new Map<string, DayGroup>();
 
     for (const e of this.context.expenses()) {
       if (personalOnly && !e.personal) continue;
+      if (hidePersonal && e.personal) continue;
+      if (mine === 'paid' && e.paidBy !== me) continue;
+      if (mine === 'paid-for-me' && (e.paidBy === me || !e.shares.some(s => s.participantId === me))) continue;
       if (this.ticketsOnly() && !e.images.some(i => i.kind === 'ticket')) continue;
       if (category && !e.categoryIds.includes(category)) continue;
       if (query && !this.matches(e, query)) continue;
@@ -76,12 +88,13 @@ export class TripExpensesComponent {
         groups.set(day, group);
       }
       group.expenses.push(e);
-      // Day totals are the group's spending, or mine when only my personal expenses
-      // are shown; with my shares shown, what I consumed that day.
+      // Day totals are the group's spending, or what the "mine" filter shows
+      // (what I paid, what was paid for me, my personal spending); with my shares
+      // shown, what I consumed that day.
       if (e.type === 'expense') {
         if (this.showMine()) {
-          group.total += e.baseAmount * shareFraction(e, this.context.me()!);
-        } else if (e.personal === personalOnly) {
+          group.total += e.baseAmount * shareFraction(e, me!);
+        } else if (mine || !e.personal) {
           group.total += e.baseAmount;
         }
       }
@@ -97,11 +110,34 @@ export class TripExpensesComponent {
     return e.categoryIds.some(id => this.context.category(id)?.name.toLowerCase().includes(query));
   }
 
+  toggleMine(filter: MineFilter) {
+    this.mineFilter.update(current => current === filter ? null : filter);
+  }
+
+  toggleHidePersonal() {
+    const hide = !this.hidePersonal();
+    this.hidePersonal.set(hide);
+    if (hide && this.mineFilter() === 'personal') this.mineFilter.set(null);
+    try {
+      localStorage.setItem(HIDE_PERSONAL_KEY, String(hide));
+    } catch {
+      // Without storage the choice lasts for this page only.
+    }
+  }
+
   toggleCategory(id: string) {
     this.categoryFilter.update(current => current === id ? null : id);
   }
 
   open(e: Expense) {
     this.router.navigate(['/trips', e.tripId, 'expenses', e.id]);
+  }
+}
+
+function readHidePersonal(): boolean {
+  try {
+    return localStorage.getItem(HIDE_PERSONAL_KEY) === 'true';
+  } catch {
+    return false;
   }
 }

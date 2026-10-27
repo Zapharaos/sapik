@@ -19,12 +19,28 @@
         </div>
       }
 
-      <div class="chips">
-        @if (hasPersonal()) {
-          <button type="button" class="chip" [class.chip-active]="personalOnly()" (click)="personalOnly.set(!personalOnly())">
-            <i class="pi pi-lock text-xs"></i>{{ 'expense.personal' | translate }}
+      @if (context.me()) {
+        <div class="chips">
+          <button type="button" class="chip" [class.chip-active]="mineFilter() === 'paid'" (click)="toggleMine('paid')">
+            <i class="pi pi-arrow-up-right text-xs"></i>{{ 'expense.list.paid-by-me' | translate }}
           </button>
-        }
+          <button type="button" class="chip" [class.chip-active]="mineFilter() === 'paid-for-me'" (click)="toggleMine('paid-for-me')">
+            <i class="pi pi-arrow-down-left text-xs"></i>{{ 'expense.list.paid-for-me' | translate }}
+          </button>
+          @if (hasPersonal()) {
+            @if (!hidePersonal()) {
+              <button type="button" class="chip" [class.chip-active]="mineFilter() === 'personal'" (click)="toggleMine('personal')">
+                <i class="pi pi-lock text-xs"></i>{{ 'expense.personal' | translate }}
+              </button>
+            }
+            <button type="button" class="chip" [class.chip-active]="hidePersonal()" (click)="toggleHidePersonal()">
+              <i class="pi pi-eye-slash text-xs"></i>{{ 'expense.list.hide-personal' | translate }}
+            </button>
+          }
+        </div>
+      }
+
+      <div class="chips">
         @if (hasTickets()) {
           <button type="button" class="chip" [class.chip-active]="ticketsOnly()" (click)="ticketsOnly.set(!ticketsOnly())">
             <i class="pi pi-ticket text-xs"></i>{{ 'attachment.tickets' | translate }}

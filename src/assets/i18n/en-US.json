@@ -108,7 +108,10 @@
       "add-participants": "Add participants",
       "amounts": "Amounts",
       "amount-total": "Total",
-      "amount-mine": "My share"
+      "amount-mine": "My share",
+      "paid-by-me": "I paid",
+      "paid-for-me": "Paid for me",
+      "hide-personal": "Hide personal"
     },
     "row": {
       "paid-by": "Paid by {{name}}",
@@ -117,6 +120,8 @@
     },
     "form": {
       "new-title": "New expense",
+      "main-currency": "Split in {{currency}}",
+      "swap-currency": "Make {{currency}} main",
       "edit-title": "Edit expense",
       "type-expense": "Expense",
       "type-transfer": "Reimbursement",
@@ -159,7 +164,7 @@
       "converted": "Converted from the second amount",
       "loading": "Looking up the rate…",
       "error": "Rate unavailable, enter both amounts",
-      "auto": "Auto rate",
+      "recompute": "Recompute {{currency}}",
       "hint": "Enter one amount and the other is converted. Enter both to set the rate."
     },
     "split": {

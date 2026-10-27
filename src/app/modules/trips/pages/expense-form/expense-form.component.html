@@ -74,11 +74,17 @@
                 <span class="text-negative"><i class="pi pi-exclamation-triangle"></i> {{ 'expense.rate.error' | translate }}</span>
               }
               <span class="flex-1"></span>
-              @if (amountManual && altManual) {
-                <p-button type="button" [label]="'expense.rate.auto' | translate" icon="pi pi-refresh" [text]="true" size="small" (onClick)="resetAlt()"/>
+              @if (amount !== null && (amountManual && altManual || !rateLoading)) {
+                <p-button type="button" [label]="'expense.rate.recompute' | translate:{currency: altCurrency}" icon="pi pi-refresh"
+                          [text]="true" size="small" (onClick)="resetAlt()"/>
               } @else if (!altManual && altAmount === null && !rateLoading) {
                 <small class="text-light">{{ 'expense.rate.hint' | translate }}</small>
               }
+            </div>
+            <div class="flex items-center gap-2 -mt-1">
+              <small class="text-light flex-1">{{ 'expense.form.main-currency' | translate:{currency: currency} }}</small>
+              <p-button type="button" [label]="'expense.form.swap-currency' | translate:{currency: altCurrency}" icon="pi pi-arrow-right-arrow-left"
+                        [text]="true" size="small" severity="secondary" (onClick)="swapCurrencies()"/>
             </div>
           }
         </section>
