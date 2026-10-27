@@ -2,7 +2,7 @@
 
 ```
 push to main (sapik-backend or sapik-ui)
-  → GitHub Actions: tests, Docker image published on GHCR (tags latest and the commit SHA)
+  → GitHub Actions: tests, Docker image published on GHCR (tags latest and sha-<commit>; a v* tag publishes :<version>)
   → signed call to the Komodo webhook
   → Komodo pulls the new images and restarts the stack
 ```
@@ -75,7 +75,8 @@ Database migrations run by themselves when the backend starts.
 
 ### Rolling back
 
-Set `SAPIK_TAG` to the commit SHA of a previous version in the stack's environment and deploy; set it
+Set `SAPIK_BACKEND_TAG` or `SAPIK_UI_TAG` to an older image of that repository, `sha-<commit>` or a
+version tag (`v1.2.0`, published by pushing that git tag), in the stack's environment and deploy; set it
 back to `latest` afterwards.
 
 ## Backups

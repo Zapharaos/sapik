@@ -9,7 +9,7 @@ name: sapik
 services:
 
   backend:
-    image: ghcr.io/zapharaos/sapik-backend:${SAPIK_TAG:-latest}
+    image: ghcr.io/zapharaos/sapik-backend:${SAPIK_BACKEND_TAG:-latest}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -34,7 +34,7 @@ services:
       this.project: "sapik"
 
   ui:
-    image: ghcr.io/zapharaos/sapik-ui:${SAPIK_TAG:-latest}
+    image: ghcr.io/zapharaos/sapik-ui:${SAPIK_UI_TAG:-latest}
     pull_policy: always
     restart: unless-stopped
     depends_on:

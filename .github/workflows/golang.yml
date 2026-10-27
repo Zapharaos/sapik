@@ -5,6 +5,11 @@ on:
     branches:
       - main
       - develop
+  # Also run by the build workflow before publishing an image.
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
 
