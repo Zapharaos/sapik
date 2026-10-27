@@ -1,29 +1,30 @@
-# Sapik on a server, behind caddy-docker-proxy.
+# Sapik in production (Komodo stack), behind caddy-docker-proxy.
 #
-# The images are built by GitHub Actions and published on the registry; Komodo (or
-# `docker compose pull && docker compose up -d`) runs them. The ui container
-# serves the app and forwards /api to the backend: it is the only one on the
-# proxy network, and Caddy finds it through its labels (HTTPS included).
+# Images built by GitHub Actions on registry.schawnndev.fr. Komodo variables:
+#   BACK_TAG / FRONT_TAG: latest, a version (v1.2.0) or sha-<commit> to roll back.
+#
+# Only the frontend is on the proxy network: it serves the app and forwards
+# /api to the backend.
 name: sapik
 
 services:
-
   backend:
-    image: ${SAPIK_REGISTRY:-registry.schawnndev.fr}/sapik-backend:${SAPIK_BACKEND_TAG:-latest}
-    pull_policy: always
+    image: registry.schawnndev.fr/sapik-backend:${BACK_TAG:-latest}
     restart: unless-stopped
     environment:
       - APP_ENV=prod
-      - TZ=${TZ:-Europe/Paris}
-      - SAPIK_AUTH_PUBLIC_URL=https://${SAPIK_DOMAIN:?set SAPIK_DOMAIN}
+      - TZ=Europe/Paris
+      - SAPIK_AUTH_PUBLIC_URL=https://sapik.freits.fr
       - SAPIK_AUTH_SECURE_COOKIE=true
       - SAPIK_LOGGER_PRODUCTION=true
     volumes:
       # Database, pictures and nightly backups: kept across deployments.
-      - ${SAPIK_DATA_DIR:-./data}:/root/data
-      - ${SAPIK_LOGS_DIR:-./logs}:/root/logs
+      - /home/dev/matthieu/sapik/data:/root/data
+      - /home/dev/matthieu/sapik/logs:/root/logs
     networks:
       - default
+    security_opt:
+      - "no-new-privileges:true"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
       interval: 30s
@@ -33,28 +34,24 @@ services:
       this.author: "matthieu"
       this.project: "sapik"
 
-  ui:
-    image: ${SAPIK_REGISTRY:-registry.schawnndev.fr}/sapik-ui:${SAPIK_UI_TAG:-latest}
-    pull_policy: always
+  frontend:
+    image: registry.schawnndev.fr/sapik-ui:${FRONT_TAG:-latest}
     restart: unless-stopped
     depends_on:
       - backend
-    # No published port: Caddy reaches it on the proxy network.
     networks:
       - default
       - proxy
+    security_opt:
+      - "no-new-privileges:true"
     labels:
       this.author: "matthieu"
       this.project: "sapik"
-      caddy: "${SAPIK_DOMAIN:?set SAPIK_DOMAIN}"
-      caddy.tls.issuer: "acme"
-      caddy.tls.issuer.email: "${ACME_EMAIL:?set ACME_EMAIL}"
-      caddy.tls.issuer.dns: "cloudflare {env.${CADDY_CF_TOKEN_VAR:-CF_TOKEN}}"
+      caddy: "sapik.freits.fr"
       caddy.reverse_proxy: "{{upstreams 80}}"
+      caddy.tls.dns: "cloudflare {env.CF_TOKEN_FREITS}"
       caddy.header.Strict-Transport-Security: "max-age=31536000"
 
 networks:
-  # Shared with caddy-docker-proxy.
   proxy:
     external: true
-    name: ${PROXY_NETWORK:-proxy}
