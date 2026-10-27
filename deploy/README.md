@@ -10,36 +10,19 @@ push to main (sapik-backend or sapik-ui)
 The stack (`compose.yaml`) has two containers:
 
 - **backend**: the API, with the SQLite database, the pictures and the nightly backups in `SAPIK_DATA_DIR`.
-- **ui**: the app, which also forwards `/api` to the backend. It listens on `127.0.0.1:SAPIK_PORT` only:
-  your reverse proxy (Caddy) handles HTTPS and forwards to it.
+- **ui**: the app, which also forwards `/api` to the backend. It is the only one on the network shared
+  with [caddy-docker-proxy](https://github.com/lucaslorentz/caddy-docker-proxy), and its `caddy.*` labels
+  give Caddy the domain, the certificate (Let's Encrypt, Cloudflare DNS challenge) and the upstream.
+  No port is published.
 
 ## 1. Caddy
 
-Add a site to your Caddyfile, then reload Caddy:
+Nothing to change in Caddy: it picks the site up from the labels once the stack runs. Make sure that:
 
-```
-sapik.example.com {
-	reverse_proxy 127.0.0.1:8090
-}
-```
-
-If your Caddy itself runs in Docker, `127.0.0.1` is the Caddy container, not the server. Put the
-`ui` service on Caddy's network instead and point at it by name: in `compose.yaml`, add to `ui`
-
-```yaml
-    networks: [default, caddy]
-```
-
-and at the end of the file
-
-```yaml
-networks:
-  caddy:
-    external: true
-    name: <name of Caddy's network>
-```
-
-then use `reverse_proxy <stack name>-ui-1:80` in the Caddyfile.
+- `SAPIK_DOMAIN` has a DNS record in Cloudflare pointing to the server;
+- `CADDY_CF_TOKEN_VAR` is the name of the variable holding the Cloudflare token **in the Caddy
+  container** (e.g. `CF_TOKEN_FREITS`);
+- `PROXY_NETWORK` is the external network Caddy watches (`proxy`).
 
 ## 2. The Komodo stack
 
@@ -47,8 +30,8 @@ In Komodo, create a **Stack**:
 
 - **Server**: your VPS.
 - **Source**: Git repo `Zapharaos/sapik-backend`, branch `main`, run directory `deploy`, file `compose.yaml`.
-- **Environment**: the variables of [`.env.example`](.env.example), with your domain, and `SAPIK_DATA_DIR`
-  / `SAPIK_LOGS_DIR` set to folders of the server (e.g. `/opt/sapik/data`).
+- **Environment**: the variables of [`.env.example`](.env.example): domain, Let's Encrypt email, Caddy
+  settings, and `SAPIK_DATA_DIR` / `SAPIK_LOGS_DIR` set to folders of the server (e.g. `/opt/sapik/data`).
 
 The images are on GHCR. They are private when first published: either make them public (on GitHub,
 **Packages → sapik-backend / sapik-ui → Package settings → Change visibility**), or add in Komodo a

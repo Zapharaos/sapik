@@ -61,7 +61,7 @@ make docker-build docker-up
 
 ## 🌍 Deploying
 
-Every push to `main` publishes a Docker image on GHCR and redeploys the Komodo stack in `deploy/`, behind your reverse proxy: see [deploy/README.md](deploy/README.md).
+Every push to `main` publishes a Docker image on GHCR and redeploys the Komodo stack in `deploy/`, behind caddy-docker-proxy: see [deploy/README.md](deploy/README.md).
 
 Sign-up is by invitation: on the first start, the backend prints a link that creates the administrator account, who then invites the others. People can also join a single trip through the secret link of one of its participants, without an account.
 

@@ -1,9 +1,10 @@
-# Sapik on a server, behind your own reverse proxy (Caddy...).
+# Sapik on a server, behind caddy-docker-proxy.
 #
 # The images are built by GitHub Actions and published on GHCR; Komodo (or
 # `docker compose pull && docker compose up -d`) runs them. The ui container
-# serves the app and forwards /api to the backend: point your reverse proxy
-# at it, nothing else is exposed.
+# serves the app and forwards /api to the backend: it is the only one on the
+# proxy network, and Caddy finds it through its labels (HTTPS included).
+name: sapik
 
 services:
 
@@ -21,11 +22,16 @@ services:
       # Database, pictures and nightly backups: kept across deployments.
       - ${SAPIK_DATA_DIR:-./data}:/root/data
       - ${SAPIK_LOGS_DIR:-./logs}:/root/logs
+    networks:
+      - default
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
       interval: 30s
       timeout: 5s
       retries: 3
+    labels:
+      this.author: "matthieu"
+      this.project: "sapik"
 
   ui:
     image: ghcr.io/zapharaos/sapik-ui:${SAPIK_TAG:-latest}
@@ -33,6 +39,22 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
-    ports:
-      # Only reachable from the server itself: your reverse proxy forwards to it.
-      - "127.0.0.1:${SAPIK_PORT:-8090}:80"
+    # No published port: Caddy reaches it on the proxy network.
+    networks:
+      - default
+      - proxy
+    labels:
+      this.author: "matthieu"
+      this.project: "sapik"
+      caddy: "${SAPIK_DOMAIN:?set SAPIK_DOMAIN}"
+      caddy.tls.issuer: "acme"
+      caddy.tls.issuer.email: "${ACME_EMAIL:?set ACME_EMAIL}"
+      caddy.tls.issuer.dns: "cloudflare {env.${CADDY_CF_TOKEN_VAR:-CF_TOKEN}}"
+      caddy.reverse_proxy: "{{upstreams 80}}"
+      caddy.header.Strict-Transport-Security: "max-age=31536000"
+
+networks:
+  # Shared with caddy-docker-proxy.
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-proxy}
