@@ -48,12 +48,13 @@ func scanExpense(row scanner) (Expense, error) {
 	return e, nil
 }
 
-// Visibility tells which personal expenses a listing includes.
+// Visibility tells which expenses a listing includes.
 type Visibility struct {
-	// All includes every personal expense (internal use: recomputing a trip).
+	// All includes every expense (internal use: recomputing a trip).
 	All bool
-	// Viewer includes the personal expenses this participant paid. With
-	// uuid.Nil, no personal expense is listed.
+	// Viewer limits the listing to the expenses this participant paid or
+	// shares, their personal ones included. With uuid.Nil, every expense
+	// shared by the group is listed and no personal one.
 	Viewer uuid.UUID
 }
 
@@ -62,7 +63,26 @@ var Shared = Visibility{}
 
 // Visible reports whether an expense is visible with this visibility.
 func (v Visibility) Visible(e Expense) bool {
-	return !e.Personal || v.All || (v.Viewer != uuid.Nil && e.PaidBy == v.Viewer)
+	switch {
+	case v.All:
+		return true
+	case v.Viewer == uuid.Nil:
+		return !e.Personal
+	}
+	return e.Involves(v.Viewer)
+}
+
+// Involves reports whether a participant paid the expense or has a share of it.
+func (e Expense) Involves(participant uuid.UUID) bool {
+	if e.PaidBy == participant {
+		return true
+	}
+	for _, s := range e.Shares {
+		if s.ParticipantID == participant {
+			return true
+		}
+	}
+	return false
 }
 
 // List returns the expenses of a trip visible with the given visibility, most recent first.
@@ -145,7 +165,14 @@ func (r *Repository) List(ctx context.Context, tripID uuid.UUID, visibility Visi
 		return nil, err
 	}
 
-	return list, nil
+	// Who is involved is only known once the shares are loaded.
+	visible := list[:0]
+	for _, e := range list {
+		if visibility.Visible(e) {
+			visible = append(visible, e)
+		}
+	}
+	return visible, nil
 }
 
 func (r *Repository) eachRow(ctx context.Context, query string, tripID uuid.UUID, fn func(scanner) error) error {

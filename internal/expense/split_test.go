@@ -338,6 +338,15 @@ func TestVisibility(t *testing.T) {
 	if (Visibility{Viewer: b}).Visible(personal) {
 		t.Fatal("others do not see a personal expense")
 	}
+
+	c := uuid.New()
+	dinner := Expense{PaidBy: a, Shares: []Share{{ParticipantID: a}, {ParticipantID: b}}}
+	if !(Visibility{Viewer: b}).Visible(dinner) || (Visibility{Viewer: c}).Visible(dinner) {
+		t.Fatal("an expense is seen by its payer and beneficiaries only")
+	}
+	if !Shared.Visible(dinner) {
+		t.Fatal("shared listings hold every shared expense")
+	}
 }
 
 func TestBuildPaymentMethod(t *testing.T) {

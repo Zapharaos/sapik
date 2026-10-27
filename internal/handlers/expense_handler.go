@@ -20,8 +20,9 @@ import (
 
 // ListExpenses handles GET /api/v1/trips/{tripID}/expenses
 //
-// Personal expenses (paid by their only beneficiary) are listed for that
-// participant only.
+// A participant only sees the expenses they paid or share (their personal
+// ones included); the owner of a trip who is no participant sees every
+// shared one.
 //
 //	@Summary	List the expenses of a trip, most recent first
 //	@Tags		expenses
@@ -208,8 +209,8 @@ func (h *Handler) GetBalances(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, r, expense.ComputeBalances(participantIDs(t), list, t.Currency))
 }
 
-// visibleExpense returns an expense the request may see (someone else's
-// personal expense answers 404, as if it did not exist).
+// visibleExpense returns an expense the request may see (an expense the
+// participant is not part of answers 404, as if it did not exist).
 func (h *Handler) visibleExpense(w http.ResponseWriter, r *http.Request, tripID, id uuid.UUID) (expense.Expense, bool) {
 	e, err := h.expenses.Get(r.Context(), tripID, id)
 	if err == nil && !(expense.Visibility{Viewer: accessFrom(r).Me}).Visible(e) {

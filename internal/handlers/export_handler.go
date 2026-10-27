@@ -15,8 +15,8 @@ import (
 // ExportTrip handles GET /api/v1/trips/{tripID}/export
 //
 // The Excel workbook holds the expenses, the balances and the reimbursements;
-// the CSV file holds the expenses. Personal expenses are only included for
-// the participant exporting, like in the app.
+// the CSV file holds the expenses. Like in the app, it only lists the expenses
+// the participant exporting paid or shares.
 //
 //	@Summary	Export a trip to Excel or CSV
 //	@Tags		trips

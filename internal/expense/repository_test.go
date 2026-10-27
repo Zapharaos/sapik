@@ -18,11 +18,11 @@ func TestListHidesOthersPersonalExpenses(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
-	tr, err := trip.NewRepository(db).Create(ctx, trip.Input{Name: "Test", Currency: "EUR", Participants: []string{"A", "B"}}, uuid.Nil)
+	tr, err := trip.NewRepository(db).Create(ctx, trip.Input{Name: "Test", Currency: "EUR", Participants: []string{"A", "B", "C"}}, uuid.Nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, b := tr.Participants[0].ID, tr.Participants[1].ID
+	a, b, c := tr.Participants[0].ID, tr.Participants[1].ID, tr.Participants[2].ID
 	repo := NewRepository(db)
 
 	save := func(title string, paidBy uuid.UUID, shares ...ShareInput) {
@@ -52,6 +52,9 @@ func TestListHidesOthersPersonalExpenses(t *testing.T) {
 
 	if got := titles(Visibility{Viewer: a}); len(got) != 2 || got["Dinner"] != 2 || got["A's souvenir"] != 1 {
 		t.Fatalf("A should see the dinner and their own souvenir, with their shares: %v", got)
+	}
+	if got := titles(Visibility{Viewer: c}); len(got) != 0 {
+		t.Fatalf("C is in none of the expenses: %v", got)
 	}
 	if got := titles(Shared); len(got) != 1 || got["Dinner"] != 2 {
 		t.Fatalf("shared listing should only hold the dinner: %v", got)
