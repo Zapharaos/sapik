@@ -1,6 +1,6 @@
 # Sapik on a server, behind caddy-docker-proxy.
 #
-# The images are built by GitHub Actions and published on GHCR; Komodo (or
+# The images are built by GitHub Actions and published on the registry; Komodo (or
 # `docker compose pull && docker compose up -d`) runs them. The ui container
 # serves the app and forwards /api to the backend: it is the only one on the
 # proxy network, and Caddy finds it through its labels (HTTPS included).
@@ -9,7 +9,7 @@ name: sapik
 services:
 
   backend:
-    image: ghcr.io/zapharaos/sapik-backend:${SAPIK_BACKEND_TAG:-latest}
+    image: ${SAPIK_REGISTRY:-registry.schawnndev.fr}/sapik-backend:${SAPIK_BACKEND_TAG:-latest}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -34,7 +34,7 @@ services:
       this.project: "sapik"
 
   ui:
-    image: ghcr.io/zapharaos/sapik-ui:${SAPIK_UI_TAG:-latest}
+    image: ${SAPIK_REGISTRY:-registry.schawnndev.fr}/sapik-ui:${SAPIK_UI_TAG:-latest}
     pull_policy: always
     restart: unless-stopped
     depends_on:

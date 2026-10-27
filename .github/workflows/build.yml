@@ -1,6 +1,7 @@
 name: build
 
-# Tests, then publishes the image on GHCR:
+# Tests, then publishes the image on the registry (secrets REGISTRY_USER and
+# REGISTRY_PASSWORD):
 #   push on main   -> :latest (and :sha-<commit>), then redeploys the Komodo stack
 #   push of a tag  -> :<tag> (e.g. v1.2.0)
 # The redeploy needs the repository secrets KOMODO_WEBHOOK_URL (the stack's
@@ -18,8 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  REGISTRY: ghcr.io
-  IMAGE: zapharaos/sapik-backend
+  REGISTRY: registry.schawnndev.fr
+  IMAGE: sapik-backend
 
 jobs:
   test:
@@ -32,7 +33,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v6
 
@@ -41,8 +41,8 @@ jobs:
       - uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          username: ${{ secrets.REGISTRY_USER }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
 
       # push sur main  -> :latest et :sha-<commit> (pour revenir en arrière)
       # push d'un tag  -> :<tag> (ex: v1.2.0)

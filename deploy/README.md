@@ -2,7 +2,7 @@
 
 ```
 push to main (sapik-backend or sapik-ui)
-  → GitHub Actions: tests, Docker image published on GHCR (tags latest and sha-<commit>; a v* tag publishes :<version>)
+  → GitHub Actions: tests, Docker image published on registry.schawnndev.fr (tags latest and sha-<commit>; a v* tag publishes :<version>)
   → signed call to the Komodo webhook
   → Komodo pulls the new images and restarts the stack
 ```
@@ -33,9 +33,8 @@ In Komodo, create a **Stack**:
 - **Environment**: the variables of [`.env.example`](.env.example): domain, Let's Encrypt email, Caddy
   settings, and `SAPIK_DATA_DIR` / `SAPIK_LOGS_DIR` set to folders of the server (e.g. `/opt/sapik/data`).
 
-The images are on GHCR. They are private when first published: either make them public (on GitHub,
-**Packages → sapik-backend / sapik-ui → Package settings → Change visibility**), or add in Komodo a
-GHCR registry account with a token that can read packages (`read:packages`), and select it in the stack.
+The images are on `registry.schawnndev.fr`: select the Komodo registry account of that registry in the
+stack (the one the other stacks pulling from it use).
 
 ### Bringing your existing data
 
@@ -66,7 +65,8 @@ In the stack's **Config → Webhooks**, copy the **deploy** URL
 
 - `KOMODO_WEBHOOK_URL`: that URL;
 - `KOMODO_WEBHOOK_SECRET`: the webhook secret of your Komodo (`KOMODO_WEBHOOK_SECRET` of Komodo core,
-  or the custom secret set on the stack).
+  or the custom secret set on the stack);
+- `REGISTRY_USER` and `REGISTRY_PASSWORD`: an account allowed to push to `registry.schawnndev.fr`.
 
 The `Deploy` workflow calls the webhook once the image is published. Do not also add a GitHub webhook
 to the repository settings: it would redeploy before the new image exists.
