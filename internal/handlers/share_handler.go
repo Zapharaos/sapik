@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"github.com/Zapharaos/sapik-backend/internal/activity"
 	"net/http"
 
 	"github.com/Zapharaos/sapik-backend/internal/auth"
@@ -35,6 +36,7 @@ func (h *Handler) CreateLink(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Create link")
 		return
 	}
+	h.record(r, tripFrom(r), activity.Entry{Action: activity.LinkCreated, Subject: participantName(tripFrom(r), id)})
 	render.Created(w, r, LinkResponse{Token: token})
 }
 
@@ -55,6 +57,7 @@ func (h *Handler) DeleteLink(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Delete link")
 		return
 	}
+	h.record(r, tripFrom(r), activity.Entry{Action: activity.LinkRevoked, Subject: participantName(tripFrom(r), id)})
 	render.NoContent(w, r)
 }
 
@@ -77,6 +80,7 @@ func (h *Handler) Claim(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Claim participant")
 		return
 	}
+	h.record(r, tripFrom(r), activity.Entry{Action: activity.ParticipantLinked, Subject: participantName(tripFrom(r), id)})
 	h.renderTrip(w, r, tripID)
 }
 
@@ -102,6 +106,7 @@ func (h *Handler) Unclaim(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Unclaim participant")
 		return
 	}
+	h.record(r, tripFrom(r), activity.Entry{Action: activity.ParticipantUnlinked, Subject: participantName(tripFrom(r), id)})
 	h.renderTrip(w, r, tripID)
 }
 

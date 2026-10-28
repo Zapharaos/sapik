@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/Zapharaos/sapik-backend/internal/activity"
 	"io"
 	"net/http"
 	"os"
@@ -130,7 +131,7 @@ func (h *Handler) ImportTrip(w http.ResponseWriter, r *http.Request) {
 	if r.FormValue("files") == "false" {
 		open = nil
 	}
-	h.restore(w, r, a, open)
+	h.restore(w, r, a, "sapik", open)
 }
 
 // ImportTricount handles POST /api/v1/trips/import/tricount
@@ -169,12 +170,12 @@ func (h *Handler) ImportTricount(w http.ResponseWriter, r *http.Request) {
 	if in.Files {
 		open = func(file string) (io.ReadCloser, error) { return archive.Download(r.Context(), file, h.maxUpload) }
 	}
-	h.restore(w, r, a, open)
+	h.restore(w, r, a, "tricount", open)
 }
 
 // restore creates a trip from an archive, with the attachments read by open
 // (none when nil). Expenses that do not hold together are left out and listed.
-func (h *Handler) restore(w http.ResponseWriter, r *http.Request, a archive.Archive, open func(string) (io.ReadCloser, error)) {
+func (h *Handler) restore(w http.ResponseWriter, r *http.Request, a archive.Archive, source string, open func(string) (io.ReadCloser, error)) {
 	ctx := r.Context()
 	in, participants, categories, err := a.TripInput()
 	if err != nil {
@@ -239,6 +240,8 @@ func (h *Handler) restore(w http.ResponseWriter, r *http.Request, a archive.Arch
 		render.Error(w, r, err, "Get trip")
 		return
 	}
+	h.record(r, t, activity.Entry{Action: activity.TripCreated, Subject: t.Name,
+		Changes: []activity.Change{{Field: "importedFrom", To: source}}})
 	decorate(r, &t)
 	result.Trip = t
 	zap.L().Info("Trip imported", zap.String("tripID", t.ID.String()), zap.Int("expenses", result.Imported),

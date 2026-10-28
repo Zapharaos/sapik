@@ -106,6 +106,7 @@ func New(handler *handlers.Handler) *Router {
 					r.Get("/", h.GetTrip)
 					r.Get("/export", h.ExportTrip)
 					r.Get("/balances", h.GetBalances)
+					r.Get("/activity", h.ListActivity)
 					r.Delete("/participants/{participantID}/claim", h.Unclaim)
 
 					r.Get("/expenses", h.ListExpenses)

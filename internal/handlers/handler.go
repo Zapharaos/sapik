@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/Zapharaos/sapik-backend/internal/activity"
 	"github.com/Zapharaos/sapik-backend/internal/archive"
 	"github.com/Zapharaos/sapik-backend/internal/auth"
 	"github.com/Zapharaos/sapik-backend/internal/brand"
@@ -30,6 +31,7 @@ type Handler struct {
 	brands   *brand.Service
 	auth     *auth.Store
 	tricount *archive.Tricount
+	activity *activity.Repository
 	// loginLimiter slows down password guessing, tokenLimiter token guessing.
 	loginLimiter *auth.Limiter
 	tokenLimiter *auth.Limiter
@@ -77,6 +79,7 @@ func NewHandler(db *sql.DB) (*Handler, error) {
 		brands:       brands,
 		auth:         auth.NewStore(db, time.Duration(sessionDays)*24*time.Hour),
 		tricount:     archive.NewTricount(),
+		activity:     activity.NewRepository(db),
 		loginLimiter: auth.NewLimiter(10, 15*time.Minute),
 		tokenLimiter: auth.NewLimiter(30, 15*time.Minute),
 		uploadsDir:   uploadsDir,

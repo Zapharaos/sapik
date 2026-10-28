@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Zapharaos/sapik-backend/internal/activity"
 	"github.com/Zapharaos/sapik-backend/internal/archive"
 	"github.com/Zapharaos/sapik-backend/internal/expense"
 	"github.com/Zapharaos/sapik-backend/internal/handlers/render"
@@ -85,7 +86,7 @@ func (h *Handler) CreateExpense(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	h.saveExpense(w, r, tripID, uuid.Nil)
+	h.saveExpense(w, r, tripID, nil)
 }
 
 // UpdateExpense handles PUT /api/v1/trips/{tripID}/expenses/{expenseID}
@@ -104,13 +105,15 @@ func (h *Handler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, ok := h.visibleExpense(w, r, tripID, id); !ok {
+	before, ok := h.visibleExpense(w, r, tripID, id)
+	if !ok {
 		return
 	}
-	h.saveExpense(w, r, tripID, id)
+	h.saveExpense(w, r, tripID, &before)
 }
 
-func (h *Handler) saveExpense(w http.ResponseWriter, r *http.Request, tripID, id uuid.UUID) {
+// saveExpense creates an expense, or updates the one given as it was.
+func (h *Handler) saveExpense(w http.ResponseWriter, r *http.Request, tripID uuid.UUID, before *expense.Expense) {
 	var in expense.Input
 	if !decodeJSON(w, r, &in) {
 		return
@@ -137,16 +140,20 @@ func (h *Handler) saveExpense(w http.ResponseWriter, r *http.Request, tripID, id
 		return
 	}
 
-	e.ID = id
+	if before != nil {
+		e.ID = before.ID
+	}
 	saved, err := h.expenses.Save(r.Context(), e)
 	if err != nil {
 		renderRepoError(w, r, err, "Save expense")
 		return
 	}
-	if id == uuid.Nil {
+	if before == nil {
+		h.recordExpense(r, t, activity.ExpenseCreated, nil, &saved)
 		render.Created(w, r, saved)
 		return
 	}
+	h.recordExpense(r, t, activity.ExpenseUpdated, before, &saved)
 	render.JSON(w, r, saved)
 }
 
@@ -163,7 +170,8 @@ func (h *Handler) DeleteExpense(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, ok := h.visibleExpense(w, r, tripID, id); !ok {
+	deleted, ok := h.visibleExpense(w, r, tripID, id)
+	if !ok {
 		return
 	}
 	images, err := h.expenses.Images(r.Context(), id)
@@ -180,6 +188,7 @@ func (h *Handler) DeleteExpense(w http.ResponseWriter, r *http.Request) {
 		ids[i] = img.ID
 	}
 	h.removeImageFiles(ids)
+	h.recordExpense(r, tripFrom(r), activity.ExpenseDeleted, &deleted, nil)
 	render.NoContent(w, r)
 }
 
@@ -226,20 +235,26 @@ func (h *Handler) visibleExpense(w http.ResponseWriter, r *http.Request, tripID,
 
 // imageAccess checks that the request may see the expense an image belongs to.
 func (h *Handler) imageAccess(w http.ResponseWriter, r *http.Request, id uuid.UUID) bool {
+	_, _, ok := h.imageExpense(w, r, id)
+	return ok
+}
+
+// imageExpense returns the trip and the expense of an image the request may see.
+func (h *Handler) imageExpense(w http.ResponseWriter, r *http.Request, id uuid.UUID) (trip.Trip, expense.Expense, bool) {
 	tripID, expenseID, err := h.expenses.ImageTrip(r.Context(), id)
 	if err != nil {
 		renderRepoError(w, r, err, "Get image")
-		return false
+		return trip.Trip{}, expense.Expense{}, false
 	}
 	t, err := h.trips.Get(r.Context(), tripID)
 	if err != nil {
 		renderRepoError(w, r, err, "Get trip")
-		return false
+		return trip.Trip{}, expense.Expense{}, false
 	}
 	a := accessFor(sessionFrom(r), t)
 	if !a.Allowed() {
 		render.NotFound(w, r, expense.ErrNotFound)
-		return false
+		return trip.Trip{}, expense.Expense{}, false
 	}
 	e, err := h.expenses.Get(r.Context(), tripID, expenseID)
 	if err == nil && !(expense.Visibility{Viewer: a.Me}).Visible(e) {
@@ -247,9 +262,9 @@ func (h *Handler) imageAccess(w http.ResponseWriter, r *http.Request, id uuid.UU
 	}
 	if err != nil {
 		renderRepoError(w, r, err, "Get expense")
-		return false
+		return trip.Trip{}, expense.Expense{}, false
 	}
-	return true
+	return t, e, true
 }
 
 func participantIDs(t trip.Trip) []uuid.UUID {
@@ -276,7 +291,8 @@ func (h *Handler) UploadImages(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, ok := h.visibleExpense(w, r, tripID, expenseID); !ok {
+	target, ok := h.visibleExpense(w, r, tripID, expenseID)
+	if !ok {
 		return
 	}
 
@@ -315,6 +331,11 @@ func (h *Handler) UploadImages(w http.ResponseWriter, r *http.Request) {
 		}
 		saved = append(saved, img)
 	}
+	names := make([]string, len(saved))
+	for i, img := range saved {
+		names[i] = img.Filename
+	}
+	h.recordAttachments(r, tripFrom(r), activity.AttachmentAdded, target, names)
 	render.Created(w, r, saved)
 }
 
@@ -442,7 +463,16 @@ func (h *Handler) UpdateImage(w http.ResponseWriter, r *http.Request) {
 //	@Router		/api/v1/images/{imageID} [delete]
 func (h *Handler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 	id, ok := ParseParamUUID(w, r, "imageID")
-	if !ok || !h.imageAccess(w, r, id) {
+	if !ok {
+		return
+	}
+	t, target, ok := h.imageExpense(w, r, id)
+	if !ok {
+		return
+	}
+	img, err := h.expenses.GetImage(r.Context(), id)
+	if err != nil {
+		renderRepoError(w, r, err, "Get image")
 		return
 	}
 	if err := h.expenses.DeleteImage(r.Context(), id); err != nil {
@@ -450,6 +480,7 @@ func (h *Handler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.removeImageFiles([]uuid.UUID{id})
+	h.recordAttachments(r, t, activity.AttachmentRemoved, target, []string{img.Filename})
 	render.NoContent(w, r)
 }
 

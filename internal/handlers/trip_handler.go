@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"github.com/Zapharaos/sapik-backend/internal/activity"
 	"net/http"
 	"strings"
 
@@ -60,6 +61,7 @@ func (h *Handler) CreateTrip(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err, "Create trip")
 		return
 	}
+	h.record(r, t, activity.Entry{Action: activity.TripCreated, Subject: t.Name})
 	decorate(r, &t)
 	render.Created(w, r, t)
 }
@@ -127,6 +129,9 @@ func (h *Handler) UpdateTrip(w http.ResponseWriter, r *http.Request) {
 			renderRepoError(w, r, err, "Get trip")
 			return
 		}
+	}
+	if changes := activity.TripChanges(before, t); len(changes) > 0 {
+		h.record(r, t, activity.Entry{Action: activity.TripUpdated, Subject: t.Name, Changes: changes})
 	}
 	decorate(r, &t)
 	render.JSON(w, r, t)
@@ -204,6 +209,11 @@ func (h *Handler) ArchiveTrip(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Archive trip")
 		return
 	}
+	action := activity.TripRestored
+	if in.Archived {
+		action = activity.TripArchived
+	}
+	h.record(r, t, activity.Entry{Action: action, Subject: t.Name})
 	decorate(r, &t)
 	render.JSON(w, r, t)
 }
@@ -233,6 +243,8 @@ func (h *Handler) DuplicateTrip(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Duplicate trip")
 		return
 	}
+	h.record(r, t, activity.Entry{Action: activity.TripCreated, Subject: t.Name,
+		Changes: []activity.Change{{Field: "duplicateOf", To: tripFrom(r).Name}}})
 	decorate(r, &t)
 	render.Created(w, r, t)
 }
@@ -295,6 +307,7 @@ func (h *Handler) AddParticipant(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err, "Add participant")
 		return
 	}
+	h.record(r, tripFrom(r), activity.Entry{Action: activity.ParticipantAdded, Subject: p.Name})
 	render.Created(w, r, p)
 }
 
@@ -328,6 +341,10 @@ func (h *Handler) UpdateParticipant(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Update participant")
 		return
 	}
+	if old := participantName(tripFrom(r), id); old != p.Name {
+		h.record(r, tripFrom(r), activity.Entry{Action: activity.ParticipantUpdated, Subject: p.Name,
+			Changes: []activity.Change{{Field: "name", From: old, To: p.Name}}})
+	}
 	render.JSON(w, r, p)
 }
 
@@ -349,6 +366,7 @@ func (h *Handler) DeleteParticipant(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Delete participant")
 		return
 	}
+	h.record(r, tripFrom(r), activity.Entry{Action: activity.ParticipantRemoved, Subject: participantName(tripFrom(r), id)})
 	render.NoContent(w, r)
 }
 
@@ -385,6 +403,7 @@ func (h *Handler) AddCategory(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err, "Add category")
 		return
 	}
+	h.record(r, tripFrom(r), activity.Entry{Action: activity.CategoryAdded, Subject: categoryLabel(c)})
 	render.Created(w, r, c)
 }
 
@@ -418,6 +437,12 @@ func (h *Handler) UpdateCategory(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Update category")
 		return
 	}
+	for _, old := range tripFrom(r).Categories {
+		if old.ID == id && categoryLabel(old) != categoryLabel(c) {
+			h.record(r, tripFrom(r), activity.Entry{Action: activity.CategoryUpdated, Subject: categoryLabel(c),
+				Changes: []activity.Change{{Field: "name", From: categoryLabel(old), To: categoryLabel(c)}}})
+		}
+	}
 	render.JSON(w, r, c)
 }
 
@@ -438,10 +463,19 @@ func (h *Handler) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 		renderRepoError(w, r, err, "Delete category")
 		return
 	}
+	for _, old := range tripFrom(r).Categories {
+		if old.ID == id {
+			h.record(r, tripFrom(r), activity.Entry{Action: activity.CategoryRemoved, Subject: categoryLabel(old)})
+		}
+	}
 	render.NoContent(w, r)
 }
 
 // parseTripChild parses the trip ID and the ID of one of its children.
+func categoryLabel(c trip.Category) string {
+	return strings.TrimSpace(c.Icon + " " + c.Name)
+}
+
 func parseTripChild(w http.ResponseWriter, r *http.Request, key string) (uuid.UUID, uuid.UUID, bool) {
 	tripID, ok := ParseParamUUID(w, r, "tripID")
 	if !ok {

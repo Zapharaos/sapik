@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"github.com/Zapharaos/sapik-backend/internal/activity"
 	"net/http"
 	"strings"
 	"time"
@@ -376,6 +377,7 @@ func (h *Handler) Join(w http.ResponseWriter, r *http.Request) {
 				renderRepoError(w, r, err, "Claim participant")
 				return
 			}
+			h.record(r, t, activity.Entry{Action: activity.ParticipantLinked, Subject: p.Name})
 			render.JSON(w, r, resp)
 			return
 		}
@@ -388,6 +390,11 @@ func (h *Handler) Join(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.setSessionCookie(w, r, token)
+		// The first time someone opens the link (no session yet: the request has no actor).
+		if err := h.activity.Record(context.WithoutCancel(r.Context()), activity.Entry{TripID: p.TripID,
+			Action: activity.ParticipantJoined, ActorName: p.Name, Subject: p.Name}); err != nil {
+			zap.L().Error("Could not record activity", zap.Error(err))
+		}
 	} else if err := h.auth.AddParticipant(r.Context(), *s, p.ID); err != nil {
 		render.Error(w, r, err, "Open link")
 		return
