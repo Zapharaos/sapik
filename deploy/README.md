@@ -57,7 +57,7 @@ Sapik sends no email. When someone forgets their password, an administrator make
 (`auth.reset_hours`). An administrator who forgot their own password gets a link from the server:
 
 ```bash
-docker compose -p sapik exec backend ./sapik-backend reset-password you@example.com
+docker exec sapik-backend-1 ./sapik-backend reset-password you@example.com
 ```
 
 (or the same command in the backend container from Komodo’s terminal).
