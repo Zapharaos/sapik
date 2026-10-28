@@ -87,6 +87,12 @@ func TestBudget(t *testing.T) {
 		t.Fatalf("Ana's budget: %+v", rep.Mine)
 	}
 
+	// Without a total, the category budgets add up to one, against the spending in those categories.
+	bob.expect(200, "PUT", tripURL+"/budget/mine", budget.Input{Categories: map[uuid.UUID]float64{shopping: 15, restaurant: 40}}, &rep)
+	if !rep.Mine.Derived || rep.Mine.Total.Budget != 55 || rep.Mine.Total.Spent != 55 || rep.Mine.Elsewhere != 25 {
+		t.Fatalf("derived total: %+v", rep.Mine)
+	}
+
 	// Removing a budget: zero or missing.
 	ana.expect(200, "PUT", tripURL+"/budget/group", budget.Input{Total: ptr(250)}, &rep)
 	if rep.Group.Total.Budget != 250 || len(rep.Group.Categories) != 0 {

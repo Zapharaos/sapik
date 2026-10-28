@@ -32,7 +32,12 @@ type Line struct {
 
 // Scope is the budget of the group or of a participant.
 type Scope struct {
-	Total Line `json:"total"`
+	// Total is the total budget against all the spending; without one, it is
+	// the sum of the category budgets against the spending in those categories
+	// (Derived set), the rest being Elsewhere.
+	Total     Line    `json:"total"`
+	Derived   bool    `json:"derived"`
+	Elsewhere float64 `json:"elsewhere"`
 	// Categories lists the categories with a budget, in the trip's order.
 	Categories []Line `json:"categories"`
 }
@@ -211,6 +216,16 @@ func scope(t trip.Trip, budgets amounts, expenses []expense.Expense, value func(
 			id := c.ID
 			s.Categories = append(s.Categories, Line{CategoryID: &id, Budget: b, Spent: money.Round(perCategory[c.ID], t.Currency)})
 		}
+	}
+	if s.Total.Budget == 0 && len(s.Categories) > 0 {
+		budgeted, spent := 0.0, 0.0
+		for _, l := range s.Categories {
+			budgeted += l.Budget
+			spent += l.Spent
+		}
+		s.Derived = true
+		s.Elsewhere = money.Round(total-spent, t.Currency)
+		s.Total.Budget, s.Total.Spent = money.Round(budgeted, t.Currency), money.Round(spent, t.Currency)
 	}
 	return s
 }
