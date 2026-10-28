@@ -243,9 +243,12 @@ var tricountCategories = []struct{ words, category string }{
 	{"GROCER SUPERMARKET", "Courses"},
 	{"TRANSPORT TRAVEL CAR FUEL TAXI FLIGHT TRAIN PARKING", "Transport"},
 	{"ACCOMMODATION LODGING HOTEL RENT", "Hébergement"},
+	{"SIGHTSEE TOURIS MUSEUM", "Tourisme"},
 	{"ENTERTAINMENT LEISURE ACTIVIT SPORT CULTURE", "Activités"},
 	{"BAR NIGHTLIFE DRINK PARTY", "Bar & sorties"},
-	{"SHOPPING GIFT CLOTH", "Shopping"},
+	{"GIFT", "Cadeaux"},
+	{"SOUVENIR", "Souvenirs"},
+	{"SHOPPING CLOTH", "Shopping"},
 }
 
 func tricountCategory(code string) string {
@@ -301,9 +304,17 @@ func (r *tricountRegistry) archive() (Archive, error) {
 		a.Trip.Categories = append(a.Trip.Categories, Category{Ref: "default:" + c.Name, Name: c.Name, Icon: c.Icon, Color: c.Color})
 	}
 	custom := map[string]bool{}
+	defaults := map[string]string{}
+	for _, c := range trip.DefaultCategories() {
+		defaults[strings.ToLower(c.Name)] = "default:" + c.Name
+	}
 	categoryOf := func(e tricountEntry) []string {
 		if e.CategoryCustom != nil && strings.TrimSpace(*e.CategoryCustom) != "" {
 			name := strings.TrimSpace(*e.CategoryCustom)
+			// A custom category named like a default one is that one.
+			if ref, ok := defaults[strings.ToLower(name)]; ok {
+				return []string{ref}
+			}
 			ref := "custom:" + strings.ToLower(name)
 			if !custom[ref] {
 				custom[ref] = true

@@ -161,6 +161,9 @@ var defaultCategories = []CategoryInput{
 	{Name: "Activités", Icon: "🎟️", Color: "#ec4899"},
 	{Name: "Bar & sorties", Icon: "🍻", Color: "#eab308"},
 	{Name: "Shopping", Icon: "🛍️", Color: "#14b8a6"},
+	{Name: "Tourisme", Icon: "⛩️", Color: "#0ea5e9"},
+	{Name: "Souvenirs", Icon: "🎗️", Color: "#d946ef"},
+	{Name: "Cadeaux", Icon: "🎁", Color: "#e11d48"},
 	{Name: "Autre", Icon: "📦", Color: "#64748b"},
 }
 

@@ -66,10 +66,12 @@ func registryJSON() map[string]any {
 	hotel["RegistryEntry"].(map[string]any)["attachment"] = []any{map[string]any{"urls": []any{map[string]any{"url": "https://files.example.com/a/receipt.jpg?sig=1"}}}}
 	sushi := entry("NORMAL", "Sushi", "JPY", "-3000", "-18.30", "2024-07-01 12:00:00.000000", brian,
 		allocation(alex, "-1000", "-6.10", 1), allocation(brian, "-1000", "-6.10", 1), allocation(julia, "-1000", "-6.10", 1))
-	custom := "Souvenirs"
+	custom := "Street food"
 	sushi["RegistryEntry"].(map[string]any)["category_custom"] = custom
 	taxi := entry("NORMAL", "Taxi", "EUR", "-30.00", "-30.00", "2024-07-03 08:00:00.000000", julia,
 		allocation(alex, "-10.00", "-10.00", 2), allocation(julia, "-20.00", "-20.00", 4))
+	taxiSouvenirs := "souvenirs"
+	taxi["RegistryEntry"].(map[string]any)["category_custom"] = taxiSouvenirs
 	back := entry("BALANCE", "Payback", "EUR", "-40.00", "-40.00", "2024-07-04 08:00:00.000000", brian,
 		allocation(alex, "-40.00", "-40.00", nil))
 	refund := entry("INCOME", "Refund", "EUR", "30.00", "30.00", "2024-07-05 08:00:00.000000", alex,
@@ -128,7 +130,7 @@ func TestTricountFetch(t *testing.T) {
 	if len(a.Trip.Participants) != 4 || a.Trip.Participants[3].Name != "Thomas" {
 		t.Fatalf("participants: %+v", a.Trip.Participants)
 	}
-	if last := a.Trip.Categories[len(a.Trip.Categories)-1]; last.Name != "Souvenirs" {
+	if last := a.Trip.Categories[len(a.Trip.Categories)-1]; last.Name != "Street food" {
 		t.Fatalf("custom category missing: %+v", a.Trip.Categories)
 	}
 
@@ -175,6 +177,10 @@ func TestTricountFetch(t *testing.T) {
 		len(a.Expenses[1].Attachments) != 1 || a.Expenses[1].Attachments[0].Filename != "receipt.jpg" ||
 		hotel.CategoryIDs[0] != tr.Categories[3].ID {
 		t.Fatalf("hotel: %+v %+v", hotel, a.Expenses[1].Attachments)
+	}
+	// A custom category named like a default one is that one.
+	if taxi := built[2]; len(taxi.CategoryIDs) != 1 || taxi.CategoryIDs[0] != tr.Categories[8].ID {
+		t.Fatalf("taxi category: %+v", taxi.CategoryIDs)
 	}
 	if taxi := built[2]; taxi.SplitMode != expense.SplitShares || taxi.Shares[0].Owed != 10 || taxi.Shares[1].Owed != 20 {
 		t.Fatalf("taxi: %+v", taxi)
