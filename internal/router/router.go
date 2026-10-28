@@ -70,6 +70,8 @@ func New(handler *handlers.Handler) *Router {
 			r.Get("/invites/{token}", h.CheckInvite)
 			r.Post("/signup", h.Signup)
 			r.Post("/join", h.Join)
+			r.Get("/reset/{token}", h.CheckReset)
+			r.Post("/reset", h.ResetPassword)
 			r.With(handlers.RequireUser).Put("/me", h.UpdateMe)
 			r.With(handlers.RequireUser).Post("/password", h.ChangePassword)
 		})
@@ -77,6 +79,7 @@ func New(handler *handlers.Handler) *Router {
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(handlers.RequireAdmin)
 			r.Get("/users", h.ListUsers)
+			r.Post("/users/{userID}/reset", h.CreateReset)
 			r.Get("/invites", h.ListInvites)
 			r.Post("/invites", h.CreateInvite)
 			r.Delete("/invites/{inviteID}", h.DeleteInvite)

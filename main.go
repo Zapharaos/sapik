@@ -52,6 +52,18 @@ func main() {
 	if err != nil {
 		zap.L().Fatal("Failed to initialize handlers", zap.Error(err))
 	}
+	// sapik-backend reset-password <email>: prints a link to choose a new
+	// password, for an administrator who forgot theirs.
+	if len(os.Args) == 3 && os.Args[1] == "reset-password" {
+		link, err := handler.PasswordLink(context.Background(), os.Args[2])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "No password link for", os.Args[2]+":", err)
+			os.Exit(1)
+		}
+		fmt.Println(link)
+		return
+	}
+
 	if err := handler.Bootstrap(context.Background()); err != nil {
 		zap.L().Fatal("Failed to prepare the first account", zap.Error(err))
 	}

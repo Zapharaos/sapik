@@ -50,6 +50,18 @@ No account yet: create the administrator account by opening https://sapik.freits
 Open it: this first account is the administrator and takes over the trips created before accounts.
 Then invite people from **My account → Invitations**.
 
+### Forgotten passwords
+
+Sapik sends no email. When someone forgets their password, an administrator makes them a link from
+**My account → Accounts** (key button) and sends it to them; it works once, for 48 hours
+(`auth.reset_hours`). An administrator who forgot their own password gets a link from the server:
+
+```bash
+docker compose -p sapik exec backend ./sapik-backend reset-password you@example.com
+```
+
+(or the same command in the backend container from Komodo’s terminal).
+
 ## 2. Deploying on every push
 
 In the stack's **Config → Webhooks**, copy the **deploy** URL

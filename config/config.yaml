@@ -151,6 +151,11 @@ auth:
   # Default value: 7
   invite_days: 7
 
+  # How long a link to choose a new password works (in hours), made by an
+  # administrator or with: sapik-backend reset-password <email>
+  # Default value: 48
+  reset_hours: 48
+
   # Always mark the session cookie Secure. Not needed behind Caddy: requests
   # received over HTTPS (or forwarded as such) get a Secure cookie anyway.
   # Default value: false
