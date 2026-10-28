@@ -1,4 +1,5 @@
 import {Component, computed, effect, inject, input} from '@angular/core';
+import {budgetLevel} from '../../components/budget-card/budget-card.component';
 import {Router, RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
 import {DatePipe} from '@angular/common';
 import {dayToDate} from '@shared/utils/date';
@@ -42,6 +43,14 @@ export class TripComponent {
     const t = this.trip();
     if (!t?.altCurrency) return null;
     return totalIn(this.context.expenses(), t.altCurrency, t);
+  });
+
+  /** Budget shown in the header: the group's, or mine when the group has none. */
+  protected readonly headerBudget = computed(() => {
+    const report = this.context.budget();
+    if (report?.group.total.budget) return {mine: false, ...budgetLevel(report.group.total)};
+    if (report?.mine?.total.budget) return {mine: true, ...budgetLevel(report.mine.total)};
+    return null;
   });
 
   protected readonly tabs = [

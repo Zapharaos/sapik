@@ -192,6 +192,33 @@ export interface Settlement {
   amount: number;
 }
 
+/** A budget and what was spent against it, in the trip currency (budget 0: none set). */
+export interface BudgetLine {
+  categoryId: string | null;
+  budget: number;
+  spent: number;
+}
+
+/** The budget of the group, or of a participant. */
+export interface BudgetScope {
+  total: BudgetLine;
+  /** The categories with a budget, in the trip's order. */
+  categories: BudgetLine[];
+}
+
+/** The group's budget, and mine (null when I am no participant). */
+export interface BudgetReport {
+  currency: string;
+  group: BudgetScope;
+  mine: BudgetScope | null;
+}
+
+/** A total and amounts per category (by category id); null or missing for none. */
+export interface BudgetInput {
+  total: number | null;
+  categories: Record<string, number>;
+}
+
 /** A field changed by an action of the history, as displayed values. */
 export interface ActivityChange {
   field: string;

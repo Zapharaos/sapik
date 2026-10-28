@@ -1,6 +1,6 @@
 import {computed, inject, Injectable, signal} from '@angular/core';
 import {catchError, forkJoin, map, Observable, of, switchMap, tap} from 'rxjs';
-import {Balances, Category, Expense, ExpenseService, Participant, Trip, TripService} from '@core/api';
+import {Balances, BudgetInput, BudgetReport, Category, Expense, ExpenseService, Participant, Trip, TripService} from '@core/api';
 
 /** Where the participant chosen on this device was kept before accounts. */
 const LEGACY_ME_KEY = 'sapik.me.';
@@ -27,6 +27,7 @@ export class TripContextService {
   readonly trip = signal<Trip | null>(null);
   readonly expenses = signal<Expense[]>([]);
   readonly balances = signal<Balances | null>(null);
+  readonly budget = signal<BudgetReport | null>(null);
   readonly loading = signal(false);
 
   /** Participant using the app for the current trip (null when none). */
@@ -55,6 +56,7 @@ export class TripContextService {
       this.trip.set(null);
       this.expenses.set([]);
       this.balances.set(null);
+      this.budget.set(null);
     }
     this.loading.set(true);
     return this.tripService.getTrip(tripId).pipe(
@@ -63,12 +65,15 @@ export class TripContextService {
         trip: of(trip),
         expenses: this.expenseService.listExpenses(tripId),
         balances: this.tripService.getBalances(tripId),
+        // The trip shows without its budget if that fails.
+        budget: this.tripService.getBudget(tripId).pipe(catchError(() => of(null))),
       })),
       tap({
-        next: ({trip, expenses, balances}) => {
+        next: ({trip, expenses, balances, budget}) => {
           this.trip.set(trip);
           this.expenses.set(expenses);
           this.balances.set(balances);
+          this.budget.set(budget);
           this.loading.set(false);
         },
         error: () => this.loading.set(false),
@@ -108,10 +113,23 @@ export class TripContextService {
       : trip.me ? this.tripService.unclaim(trip.id, trip.me) : of(trip);
     return change.pipe(
       tap(updated => this.trip.set(updated)),
-      switchMap(() => this.expenseService.listExpenses(trip.id)),
-      tap(expenses => this.expenses.set(expenses)),
+      switchMap(() => forkJoin({
+        expenses: this.expenseService.listExpenses(trip.id),
+        budget: this.tripService.getBudget(trip.id).pipe(catchError(() => of(null))),
+      })),
+      tap(({expenses, budget}) => {
+        this.expenses.set(expenses);
+        this.budget.set(budget);
+      }),
       map(() => null),
     );
+  }
+
+  /** Sets the group's budget (owner) or my own, then shows it. */
+  setBudget(scope: 'group' | 'mine', input: BudgetInput): Observable<BudgetReport> {
+    const trip = this.trip();
+    if (!trip) return of(null as unknown as BudgetReport);
+    return this.tripService.setBudget(trip.id, scope, input).pipe(tap(report => this.budget.set(report)));
   }
 
   setAmountMode(mode: AmountMode) {

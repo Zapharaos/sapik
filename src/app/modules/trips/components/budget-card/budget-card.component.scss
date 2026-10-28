@@ -1,0 +1,43 @@
+.bar {
+  height: .6rem;
+  border-radius: 999px;
+  background: var(--card-hover-background);
+  overflow: hidden;
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #22c55e;
+    transition: width .3s ease;
+  }
+
+  &.bar-warn > span {
+    background: #f59e0b;
+  }
+
+  &.bar-over > span {
+    background: #ef4444;
+  }
+}
+
+.bar-thin {
+  height: .4rem;
+}
+
+.pace {
+  display: flex;
+  gap: .4rem;
+  align-items: baseline;
+  font-size: .85rem;
+  color: var(--text-secondary-color);
+
+  &.pace-tight {
+    color: #d97706;
+  }
+}
+
+.hint {
+  font-size: .8rem;
+  color: var(--text-secondary-color);
+}

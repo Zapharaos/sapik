@@ -73,6 +73,39 @@ a.me-chip {
   text-decoration: none;
 }
 
+.budget-chip {
+  > .pi-wallet {
+    padding-left: .35rem;
+  }
+
+  .budget-gauge {
+    display: inline-block;
+    width: 2.5rem;
+    height: .35rem;
+    border-radius: 999px;
+    background: var(--card-border-color);
+    overflow: hidden;
+
+    > span {
+      display: block;
+      height: 100%;
+      background: #22c55e;
+    }
+  }
+
+  &.budget-warn .budget-gauge > span {
+    background: #f59e0b;
+  }
+
+  &.budget-over {
+    color: #ef4444;
+
+    .budget-gauge > span {
+      background: #ef4444;
+    }
+  }
+}
+
 .me-chip-active {
   background: var(--p-primary-color);
   border-color: var(--p-primary-color);

@@ -1,6 +1,8 @@
 @if (context.trip(); as trip) {
   @let cur = shownCurrency();
 
+  <app-budget-card/>
+
   <!-- Filters -->
   <div class="filters mb-4">
     <p-select [options]="personOptions()" [ngModel]="person()" (ngModelChange)="person.set($event)" optionLabel="name" optionValue="id"

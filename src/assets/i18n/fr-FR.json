@@ -531,7 +531,8 @@
       "link.revoked": "{{actor}} a révoqué le lien de {{subject}}",
       "category.added": "{{actor}} a ajouté la catégorie {{subject}}",
       "category.updated": "{{actor}} a modifié une catégorie",
-      "category.removed": "{{actor}} a supprimé la catégorie {{subject}}"
+      "category.removed": "{{actor}} a supprimé la catégorie {{subject}}",
+      "budget.updated": "{{actor}} a modifié le budget du groupe"
     },
     "field": {
       "title": "Titre",
@@ -554,11 +555,35 @@
       "startDate": "Début",
       "endDate": "Fin",
       "duplicateOf": "Copie de",
-      "importedFrom": "Importé depuis"
+      "importedFrom": "Importé depuis",
+      "budget": "Budget total"
     },
     "source": {
       "sapik": "une sauvegarde Sapik",
       "tricount": "Tricount"
+    }
+  },
+  "budget": {
+    "set": "Définir",
+    "of": "sur {{budget}}",
+    "left": "Reste {{amount}}",
+    "over": "Dépassé de {{amount}}",
+    "spent": "Dépensé : {{amount}}",
+    "pace": "{{perDay}} par jour pour les {{days}} jour(s) restant(s) (prévu : {{planned}}/jour)",
+    "total": "Budget total",
+    "per-category": "Par catégorie (facultatif)",
+    "none": "Aucun",
+    "error": "Impossible d'enregistrer le budget",
+    "group": {
+      "title": "Budget du groupe",
+      "empty": "Pas de budget pour le groupe.",
+      "help": "Comparé aux dépenses partagées du voyage (hors dépenses perso), en {{currency}}. Visible par tous les participants."
+    },
+    "mine": {
+      "title": "Mon budget",
+      "empty": "Pas de budget perso.",
+      "help": "Comparé à ce que vous consommez : votre part des dépenses partagées et vos dépenses perso, en {{currency}}. Vous seul·e le voyez.",
+      "hint": "Votre part des dépenses partagées et vos dépenses perso. Vous seul·e voyez ce budget."
     }
   }
 }

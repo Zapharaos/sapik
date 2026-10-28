@@ -14,6 +14,7 @@ import {roundMoney} from '@shared/utils/money';
 import {Expense, Participant} from '@core/api';
 import {paymentMethod} from '@core/config/payment-methods.config';
 import {TripContextService} from '../../../services/trip-context.service';
+import {BudgetCardComponent} from '../../../components/budget-card/budget-card.component';
 
 /** Value of the person selector showing my personal expenses only. */
 const PERSONAL = 'personal';
@@ -36,7 +37,7 @@ interface Bar {
   standalone: true,
   imports: [
     DatePipe, FormsModule, SelectButtonModule, SelectModule, DatePickerModule, ButtonModule, TranslateModule,
-    MoneyPipe, ParticipantAvatarComponent,
+    MoneyPipe, ParticipantAvatarComponent, BudgetCardComponent,
   ],
   templateUrl: './trip-stats.component.html',
   styleUrl: './trip-stats.component.scss',

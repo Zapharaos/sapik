@@ -469,7 +469,8 @@
       "link.revoked": "{{actor}} revoked the link of {{subject}}",
       "category.added": "{{actor}} added the category {{subject}}",
       "category.updated": "{{actor}} changed a category",
-      "category.removed": "{{actor}} deleted the category {{subject}}"
+      "category.removed": "{{actor}} deleted the category {{subject}}",
+      "budget.updated": "{{actor}} changed the group budget"
     },
     "field": {
       "title": "Title",
@@ -492,11 +493,35 @@
       "startDate": "Start",
       "endDate": "End",
       "duplicateOf": "Copy of",
-      "importedFrom": "Imported from"
+      "importedFrom": "Imported from",
+      "budget": "Total budget"
     },
     "source": {
       "sapik": "a Sapik backup",
       "tricount": "Tricount"
+    }
+  },
+  "budget": {
+    "set": "Set",
+    "of": "of {{budget}}",
+    "left": "{{amount}} left",
+    "over": "Over by {{amount}}",
+    "spent": "Spent: {{amount}}",
+    "pace": "{{perDay}} a day for the {{days}} day(s) left (planned: {{planned}}/day)",
+    "total": "Total budget",
+    "per-category": "Per category (optional)",
+    "none": "None",
+    "error": "Could not save the budget",
+    "group": {
+      "title": "Group budget",
+      "empty": "No budget for the group.",
+      "help": "Compared with the trip's shared spending (personal expenses aside), in {{currency}}. Every participant sees it."
+    },
+    "mine": {
+      "title": "My budget",
+      "empty": "No personal budget.",
+      "help": "Compared with what you consume: your share of the shared expenses and your personal ones, in {{currency}}. Only you see it.",
+      "hint": "Your share of the shared expenses and your personal ones. Only you see this budget."
     }
   }
 }

@@ -2,7 +2,7 @@ import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {BASE_PATH} from '../variables';
-import {Balances, Category, CategoryInput, Participant, ParticipantInput, Trip, TripInput, ImportResult, ActivityEntry} from '../model/models';
+import {Balances, Category, CategoryInput, Participant, ParticipantInput, Trip, TripInput, ImportResult, ActivityEntry, BudgetInput, BudgetReport} from '../model/models';
 
 @Injectable({
   providedIn: 'root'
@@ -78,6 +78,16 @@ export class TripService {
     if (options.before) params.set('before', options.before);
     if (options.limit) params.set('limit', String(options.limit));
     return this.http.get<ActivityEntry[]>(this.url(`/${tripId}/activity?${params}`));
+  }
+
+  /** The group's budget and mine, with what was spent. */
+  getBudget(tripId: string): Observable<BudgetReport> {
+    return this.http.get<BudgetReport>(this.url(`/${tripId}/budget`));
+  }
+
+  /** Sets the group's budget (owner) or my own. */
+  setBudget(tripId: string, scope: 'group' | 'mine', input: BudgetInput): Observable<BudgetReport> {
+    return this.http.put<BudgetReport>(this.url(`/${tripId}/budget/${scope}`), input);
   }
 
   deleteTrip(tripId: string): Observable<void> {
