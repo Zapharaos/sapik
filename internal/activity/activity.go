@@ -43,6 +43,7 @@ const (
 	CategoryAdded       Action = "category.added"
 	CategoryUpdated     Action = "category.updated"
 	CategoryRemoved     Action = "category.removed"
+	BudgetUpdated       Action = "budget.updated"
 )
 
 // Change is a field and its values before and after, as displayed (amounts

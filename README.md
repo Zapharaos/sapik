@@ -17,6 +17,7 @@
 - **Balances** and the minimal set of reimbursements to settle them
 - **Export** of a trip with [go-spit](https://github.com/Zapharaos/go-spit): an Excel workbook (expenses with both currencies and each one's share, balances, reimbursements) or a CSV of the expenses
 - **Forgotten passwords**: an administrator makes a one-time link for the account (no email is sent); an administrator who forgot theirs runs `sapik-backend reset-password <email>`
+- **Budgets**: the group's, set by the owner and compared with the shared spending, and each participant's own, private, compared with what they consumed; in total and per category
 - **History** of each trip and expense: who added, changed or deleted what, and the values before and after (entries about an expense are only shown to those who see it)
 - **Backup and import**: a trip saved to a .zip (with or without its attachments) and imported back as a new trip, or a trip imported from the share link of a Tricount (through the API its app uses, which Tricount does not document)
 - **Brands**: ~115 built-in merchants (Airbnb, 7-Eleven, GS25, Grab...) whose logo is fetched from free icon services (Google, DuckDuckGo) on first use and cached, plus custom brands with an uploaded logo
@@ -83,6 +84,8 @@ Everything lives in [`config/config.yaml`](config/config.yaml) and can be overri
 | GET/PUT/DELETE | `/api/v1/trips/{tripID}`                        | Read, update, delete a trip         |
 | GET    | `/api/v1/trips/{tripID}/balances`                       | Balances and reimbursements         |
 | GET    | `/api/v1/trips/{tripID}/export?format=xlsx|csv&lang=fr|en` | Export the trip (Excel or CSV)      |
+| GET    | `/api/v1/trips/{tripID}/budget` | Group budget and mine, with what was spent |
+| PUT    | `/api/v1/trips/{tripID}/budget/group` / `mine` | Set the group's budget (owner) or mine |
 | GET    | `/api/v1/trips/{tripID}/activity?expense&before&limit` | History of the trip, most recent first |
 | GET    | `/api/v1/trips/{tripID}/backup?files=true|false` | Sapik backup of the trip (.zip, owner) |
 | POST   | `/api/v1/trips/import` | New trip from a Sapik backup (multipart `file`) |

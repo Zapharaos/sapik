@@ -110,6 +110,8 @@ func New(handler *handlers.Handler) *Router {
 					r.Get("/export", h.ExportTrip)
 					r.Get("/balances", h.GetBalances)
 					r.Get("/activity", h.ListActivity)
+					r.Get("/budget", h.GetBudget)
+					r.Put("/budget/mine", h.SetMyBudget)
 					r.Delete("/participants/{participantID}/claim", h.Unclaim)
 
 					r.Get("/expenses", h.ListExpenses)
@@ -127,6 +129,7 @@ func New(handler *handlers.Handler) *Router {
 						r.Post("/archive", h.ArchiveTrip)
 						r.Post("/duplicate", h.DuplicateTrip)
 						r.Get("/backup", h.BackupTrip)
+						r.Put("/budget/group", h.SetGroupBudget)
 
 						r.Post("/participants", h.AddParticipant)
 						r.Put("/participants/{participantID}", h.UpdateParticipant)
