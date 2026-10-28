@@ -590,6 +590,9 @@
     "spent-label": "Dépensé",
     "left-label": "Reste",
     "over-label": "Dépassement",
-    "see-expenses": "Voir les dépenses"
+    "see-expenses": "Voir les dépenses",
+    "budget-derived": "Budget (catégories)",
+    "elsewhere": "Sans compter {{amount}} dépensés dans des catégories sans budget.",
+    "total-hint": "Vide : la somme des budgets par catégorie."
   }
 }

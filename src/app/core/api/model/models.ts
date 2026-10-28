@@ -201,7 +201,13 @@ export interface BudgetLine {
 
 /** The budget of the group, or of a participant. */
 export interface BudgetScope {
+  /**
+   * Without a total budget, the sum of the category budgets against the
+   * spending in those categories (derived), the rest being elsewhere.
+   */
   total: BudgetLine;
+  derived: boolean;
+  elsewhere: number;
   /** The categories with a budget, in the trip's order. */
   categories: BudgetLine[];
 }

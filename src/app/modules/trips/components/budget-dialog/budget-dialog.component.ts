@@ -22,6 +22,7 @@ import {TripContextService} from '../../services/trip-context.service';
           <p class="text-light text-sm">{{ ('budget.' + scope() + '.help') | translate:{currency: trip.currency} }}</p>
           <label class="flex flex-col gap-1.5">
             <span class="section-title">{{ 'budget.total' | translate }}</span>
+            <span class="text-light text-xs">{{ 'budget.total-hint' | translate }}</span>
             <p-inputnumber name="total" [(ngModel)]="total" mode="decimal" [min]="0" [maxFractionDigits]="decimals" [locale]="locale"
                            [suffix]="' ' + trip.currency" [placeholder]="'budget.none' | translate" inputStyleClass="w-full" styleClass="w-full"/>
           </label>
@@ -61,7 +62,8 @@ export class BudgetDialogComponent implements OnInit {
     const report = this.context.budget();
     const scope = this.scope() === 'group' ? report?.group : report?.mine;
     this.decimals = currencyDecimals(this.context.trip()?.currency ?? 'EUR');
-    this.total = scope?.total.budget || null;
+    // A total made of the category budgets is not one typed: it stays empty.
+    this.total = scope && !scope.derived ? scope.total.budget || null : null;
     for (const line of scope?.categories ?? []) {
       if (line.categoryId) this.categories[line.categoryId] = line.budget;
     }

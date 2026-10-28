@@ -16,7 +16,7 @@
       <!-- Budget, spent, and what is left (or over) -->
       <div class="figures">
         <div>
-          <div class="figure-label">{{ 'budget.budget' | translate }}</div>
+          <div class="figure-label">{{ (s.scope.derived ? 'budget.budget-derived' : 'budget.budget') | translate }}</div>
           <div class="amount figure">
             @if (total.budget > 0) { {{ total.budget | money:trip.currency }} } @else { <span class="text-light">—</span> }
           </div>
@@ -49,6 +49,9 @@
             <i class="pi pi-calendar"></i>
             {{ 'budget.pace' | translate:{perDay: (p.perDay | money:trip.currency), days: p.daysLeft, planned: (p.planned | money:trip.currency)} }}
           </p>
+        }
+        @if (s.scope.derived && s.scope.elsewhere > 0) {
+          <p class="hint mt-2"><i class="pi pi-info-circle text-xs"></i> {{ 'budget.elsewhere' | translate:{amount: (s.scope.elsewhere | money:trip.currency)} }}</p>
         }
       } @else if (!hasBudget(s.scope)) {
         <p class="text-light text-sm mt-3">{{ ('budget.' + s.name + '.empty') | translate }}</p>

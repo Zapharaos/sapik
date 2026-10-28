@@ -528,6 +528,9 @@
     "spent-label": "Spent",
     "left-label": "Left",
     "over-label": "Over",
-    "see-expenses": "See the expenses"
+    "see-expenses": "See the expenses",
+    "budget-derived": "Budget (categories)",
+    "elsewhere": "Not counting {{amount}} spent in categories without a budget.",
+    "total-hint": "Empty: the sum of the category budgets."
   }
 }
