@@ -73,6 +73,7 @@
     "tabs": {
       "expenses": "Expenses",
       "balances": "Balances",
+      "budget": "Budget",
       "stats": "Stats",
       "settings": "Settings"
     },
@@ -522,6 +523,11 @@
       "empty": "No personal budget.",
       "help": "Compared with what you consume: your share of the shared expenses and your personal ones, in {{currency}}. Only you see it.",
       "hint": "Your share of the shared expenses and your personal ones. Only you see this budget."
-    }
+    },
+    "budget": "Budget",
+    "spent-label": "Spent",
+    "left-label": "Left",
+    "over-label": "Over",
+    "see-expenses": "See the expenses"
   }
 }

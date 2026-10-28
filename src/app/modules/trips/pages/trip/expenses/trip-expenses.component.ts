@@ -1,7 +1,7 @@
 import {Component, computed, inject, signal} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import {FormsModule} from '@angular/forms';
-import {Router, RouterLink} from '@angular/router';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
 import {SelectButtonModule} from 'primeng/selectbutton';
 import {InputTextModule} from 'primeng/inputtext';
@@ -39,7 +39,10 @@ export class TripExpensesComponent {
   private readonly router = inject(Router);
 
   protected readonly search = signal('');
-  protected readonly categoryFilter = signal<string | null>(null);
+  /** A category id, or "none" for the expenses without one; set from ?category= (stats, budget). */
+  protected readonly categoryFilter = signal<string | null>(inject(ActivatedRoute).snapshot.queryParamMap.get('category'));
+  /** Whether some expenses have no category (the "none" filter is offered then). */
+  protected readonly hasUncategorized = computed(() => this.context.expenses().some(e => !e.categoryIds.length));
   protected readonly mineFilter = signal<MineFilter | null>(null);
   /** Leaves my personal expenses out of the list (remembered on this device). */
   protected readonly hidePersonal = signal(readHidePersonal());
@@ -78,7 +81,7 @@ export class TripExpensesComponent {
       if (mine === 'paid' && e.paidBy !== me) continue;
       if (mine === 'paid-for-me' && (e.paidBy === me || !e.shares.some(s => s.participantId === me))) continue;
       if (this.ticketsOnly() && !e.images.some(i => i.kind === 'ticket')) continue;
-      if (category && !e.categoryIds.includes(category)) continue;
+      if (category === 'none' ? e.categoryIds.length > 0 : category && !e.categoryIds.includes(category)) continue;
       if (query && !this.matches(e, query)) continue;
 
       const day = dayKey(e.date);

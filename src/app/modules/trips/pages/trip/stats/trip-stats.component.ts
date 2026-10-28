@@ -1,6 +1,7 @@
 import {Component, computed, inject, signal} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import {FormsModule} from '@angular/forms';
+import {RouterLink} from '@angular/router';
 import {SelectButtonModule} from 'primeng/selectbutton';
 import {SelectModule} from 'primeng/select';
 import {DatePickerModule} from 'primeng/datepicker';
@@ -14,7 +15,6 @@ import {roundMoney} from '@shared/utils/money';
 import {Expense, Participant} from '@core/api';
 import {paymentMethod} from '@core/config/payment-methods.config';
 import {TripContextService} from '../../../services/trip-context.service';
-import {BudgetCardComponent} from '../../../components/budget-card/budget-card.component';
 
 /** Value of the person selector showing my personal expenses only. */
 const PERSONAL = 'personal';
@@ -37,7 +37,7 @@ interface Bar {
   standalone: true,
   imports: [
     DatePipe, FormsModule, SelectButtonModule, SelectModule, DatePickerModule, ButtonModule, TranslateModule,
-    MoneyPipe, ParticipantAvatarComponent, BudgetCardComponent,
+    MoneyPipe, ParticipantAvatarComponent, RouterLink,
   ],
   templateUrl: './trip-stats.component.html',
   styleUrl: './trip-stats.component.scss',

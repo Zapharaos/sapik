@@ -1,8 +1,6 @@
 @if (context.trip(); as trip) {
   @let cur = shownCurrency();
 
-  <app-budget-card/>
-
   <!-- Filters -->
   <div class="filters mb-4">
     <p-select [options]="personOptions()" [ngModel]="person()" (ngModelChange)="person.set($event)" optionLabel="name" optionValue="id"
@@ -97,7 +95,8 @@
         }
       </div>
       @for (bar of byCategory(); track bar.key) {
-        <div class="bar-row">
+        <a class="bar-row bar-link" [routerLink]="['/trips', trip.id, 'expenses']" [queryParams]="{category: bar.key}"
+           [attr.title]="'budget.see-expenses' | translate">
           <span class="w-7 text-center text-lg">{{ bar.icon }}</span>
           <div class="flex-1 min-w-0">
             <div class="flex justify-between gap-2">
@@ -106,7 +105,7 @@
             </div>
             <div class="bar-track"><div class="bar" [style.width.%]="bar.percent" [style.background]="bar.color"></div></div>
           </div>
-        </div>
+        </a>
       }
     </div>
 

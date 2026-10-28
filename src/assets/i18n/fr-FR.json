@@ -73,6 +73,7 @@
     "tabs": {
       "expenses": "Dépenses",
       "balances": "Équilibres",
+      "budget": "Budget",
       "stats": "Stats",
       "settings": "Réglages"
     },
@@ -584,6 +585,11 @@
       "empty": "Pas de budget perso.",
       "help": "Comparé à ce que vous consommez : votre part des dépenses partagées et vos dépenses perso, en {{currency}}. Vous seul·e le voyez.",
       "hint": "Votre part des dépenses partagées et vos dépenses perso. Vous seul·e voyez ce budget."
-    }
+    },
+    "budget": "Budget",
+    "spent-label": "Dépensé",
+    "left-label": "Reste",
+    "over-label": "Dépassement",
+    "see-expenses": "Voir les dépenses"
   }
 }

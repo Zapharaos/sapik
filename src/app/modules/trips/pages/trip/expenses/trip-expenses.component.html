@@ -52,6 +52,11 @@
             <span>{{ c.icon }}</span>{{ c.name }}
           </button>
         }
+        @if (hasUncategorized() || categoryFilter() === 'none') {
+          <button type="button" class="chip" [class.chip-active]="categoryFilter() === 'none'" (click)="toggleCategory('none')">
+            <span>❔</span>{{ 'stats.uncategorized' | translate }}
+          </button>
+        }
       </div>
     </div>
 

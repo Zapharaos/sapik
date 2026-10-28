@@ -1,4 +1,5 @@
 import {Component, computed, inject, signal} from '@angular/core';
+import {RouterLink} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
 import {TranslateModule} from '@ngx-translate/core';
 import {BudgetLine, BudgetScope, Category} from '@core/api';
@@ -30,7 +31,7 @@ interface Pace {
 @Component({
   selector: 'app-budget-card',
   standalone: true,
-  imports: [ButtonModule, TranslateModule, MoneyPipe, BudgetDialogComponent],
+  imports: [RouterLink, ButtonModule, TranslateModule, MoneyPipe, BudgetDialogComponent],
   templateUrl: './budget-card.component.html',
   styleUrl: './budget-card.component.scss',
 })

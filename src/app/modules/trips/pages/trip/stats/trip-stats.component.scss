@@ -91,3 +91,13 @@
     background: var(--card-hover-background);
   }
 }
+
+.bar-link {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 10px;
+
+  &:hover {
+    background: var(--card-hover-background);
+  }
+}

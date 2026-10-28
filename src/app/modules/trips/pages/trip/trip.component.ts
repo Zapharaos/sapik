@@ -56,6 +56,7 @@ export class TripComponent {
   protected readonly tabs = [
     {path: 'expenses', icon: 'pi pi-list', label: 'trip.tabs.expenses'},
     {path: 'balances', icon: 'pi pi-arrow-right-arrow-left', label: 'trip.tabs.balances'},
+    {path: 'budget', icon: 'pi pi-wallet', label: 'trip.tabs.budget'},
     {path: 'stats', icon: 'pi pi-chart-pie', label: 'trip.tabs.stats'},
     {path: 'settings', icon: 'pi pi-cog', label: 'trip.tabs.settings'},
   ];

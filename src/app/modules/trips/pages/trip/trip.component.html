@@ -35,14 +35,14 @@
           {{ 'trip.participant-count' | translate:{count: t.participants.length} }}
         </div>
       </div>
-      <div class="flex items-center justify-between gap-2 mt-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
         <div class="flex items-center gap-2 min-w-0">
           <a routerLink="history" routerLinkActive="me-chip-active" class="me-chip">
             <i class="pi pi-history"></i>
             <span>{{ 'history.title' | translate }}</span>
           </a>
           @if (headerBudget(); as b) {
-            <a routerLink="stats" class="me-chip budget-chip" [class]="'budget-' + b.level"
+            <a routerLink="budget" class="me-chip budget-chip" [class]="'budget-' + b.level"
                [attr.title]="(b.mine ? 'budget.mine.title' : 'budget.group.title') | translate">
               <i class="pi pi-wallet"></i>
               <span>{{ b.percent }} %</span>
