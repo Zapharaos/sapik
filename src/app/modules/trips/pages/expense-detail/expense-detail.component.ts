@@ -1,10 +1,10 @@
-import {Component, computed, effect, inject, input, LOCALE_ID} from '@angular/core';
+import {Component, computed, effect, inject, input, LOCALE_ID, signal} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import {Router, RouterLink} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
 import {ImageModule} from 'primeng/image';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {Category, Expense, ExpenseService} from '@core/api';
+import {ActivityEntry, Category, Expense, ExpenseService, TripService} from '@core/api';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
@@ -16,11 +16,12 @@ import {attachmentKind, isDocument} from '@core/config/attachment-kinds.config';
 import {BrandCatalogService} from '@core/services/brand-catalog.service';
 import {BrandLogoComponent} from '@shared/components/brand-logo/brand-logo.component';
 import {TripContextService} from '../../services/trip-context.service';
+import {ActivityListComponent} from '../../components/activity-list/activity-list.component';
 
 @Component({
   selector: 'app-expense-detail',
   standalone: true,
-  imports: [DatePipe, RouterLink, ButtonModule, ImageModule, TranslateModule, BasicLayoutComponent, ParticipantAvatarComponent, MoneyPipe, BrandLogoComponent],
+  imports: [DatePipe, RouterLink, ButtonModule, ImageModule, TranslateModule, BasicLayoutComponent, ParticipantAvatarComponent, MoneyPipe, BrandLogoComponent, ActivityListComponent],
   templateUrl: './expense-detail.component.html',
   styleUrl: './expense-detail.component.scss',
 })
@@ -38,6 +39,10 @@ export class ExpenseDetailComponent {
 
   protected readonly expense = computed<Expense | undefined>(() =>
     this.context.expenses().find(e => e.id === this.expenseId()));
+
+  private readonly tripService = inject(TripService);
+  /** Who created and changed the expense. */
+  protected readonly history = signal<ActivityEntry[]>([]);
 
   protected readonly categories = computed<Category[]>(() =>
     (this.expense()?.categoryIds ?? []).map(id => this.context.category(id)).filter((c): c is Category => !!c));
@@ -61,6 +66,15 @@ export class ExpenseDetailComponent {
   });
 
   constructor() {
+    // The history of the expense, again after each change (the expense object changes).
+    effect(() => {
+      const e = this.expense();
+      if (!e) return;
+      this.tripService.listActivity(e.tripId, {expense: e.id, limit: 100}).subscribe({
+        next: list => this.history.set(list),
+        error: () => this.history.set([]),
+      });
+    });
     this.brands.load().subscribe({error: () => {}});
     effect(() => {
       this.context.load(this.tripId()).subscribe({

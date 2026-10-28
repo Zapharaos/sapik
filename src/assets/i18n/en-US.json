@@ -421,5 +421,62 @@
       "link": "Link sent",
       "none": "No link yet"
     }
+  },
+  "history": {
+    "title": "History",
+    "hint": "Who did what, and when. You only see the expenses you are part of.",
+    "empty": "Nothing yet: the next changes will show up here.",
+    "more": "Older",
+    "error": "Could not load the history",
+    "none": "none",
+    "action": {
+      "expense.created": "{{actor}} added “{{subject}}”",
+      "expense.updated": "{{actor}} changed “{{subject}}”",
+      "expense.deleted": "{{actor}} deleted “{{subject}}”",
+      "attachment.added": "{{actor}} attached a file to “{{subject}}”",
+      "attachment.removed": "{{actor}} removed a file from “{{subject}}”",
+      "trip.created": "{{actor}} created the trip",
+      "trip.updated": "{{actor}} changed the trip",
+      "trip.archived": "{{actor}} archived the trip",
+      "trip.restored": "{{actor}} restored the trip",
+      "participant.added": "{{actor}} added {{subject}}",
+      "participant.updated": "{{actor}} renamed a participant",
+      "participant.removed": "{{actor}} removed {{subject}}",
+      "participant.linked": "{{actor}} is now {{subject}}",
+      "participant.unlinked": "{{actor}} unlinked the account of {{subject}}",
+      "participant.joined": "{{subject}} opened their link",
+      "link.created": "{{actor}} created a link for {{subject}}",
+      "link.revoked": "{{actor}} revoked the link of {{subject}}",
+      "category.added": "{{actor}} added the category {{subject}}",
+      "category.updated": "{{actor}} changed a category",
+      "category.removed": "{{actor}} deleted the category {{subject}}"
+    },
+    "field": {
+      "title": "Title",
+      "type": "Type",
+      "amount": "Amount",
+      "altAmount": "2nd currency",
+      "date": "Date",
+      "paidBy": "Paid by",
+      "split": "For",
+      "categories": "Categories",
+      "paymentMethod": "Payment",
+      "brand": "Brand",
+      "notes": "Notes",
+      "attachments": "Files",
+      "name": "Name",
+      "emoji": "Icon",
+      "description": "Description",
+      "currency": "Currency",
+      "altCurrency": "2nd currency",
+      "startDate": "Start",
+      "endDate": "End",
+      "duplicateOf": "Copy of",
+      "importedFrom": "Imported from"
+    },
+    "source": {
+      "sapik": "a Sapik backup",
+      "tricount": "Tricount"
+    }
   }
 }

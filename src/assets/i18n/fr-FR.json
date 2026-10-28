@@ -483,5 +483,62 @@
       "link": "Lien envoyé",
       "none": "Pas encore de lien"
     }
+  },
+  "history": {
+    "title": "Historique",
+    "hint": "Qui a fait quoi, et quand. Vous ne voyez que les dépenses dont vous faites partie.",
+    "empty": "Rien pour l'instant : les prochaines modifications s'afficheront ici.",
+    "more": "Plus ancien",
+    "error": "Impossible de charger l'historique",
+    "none": "aucun",
+    "action": {
+      "expense.created": "{{actor}} a ajouté « {{subject}} »",
+      "expense.updated": "{{actor}} a modifié « {{subject}} »",
+      "expense.deleted": "{{actor}} a supprimé « {{subject}} »",
+      "attachment.added": "{{actor}} a joint un fichier à « {{subject}} »",
+      "attachment.removed": "{{actor}} a retiré un fichier de « {{subject}} »",
+      "trip.created": "{{actor}} a créé le voyage",
+      "trip.updated": "{{actor}} a modifié le voyage",
+      "trip.archived": "{{actor}} a archivé le voyage",
+      "trip.restored": "{{actor}} a désarchivé le voyage",
+      "participant.added": "{{actor}} a ajouté {{subject}}",
+      "participant.updated": "{{actor}} a renommé un participant",
+      "participant.removed": "{{actor}} a retiré {{subject}}",
+      "participant.linked": "{{actor}} est maintenant {{subject}}",
+      "participant.unlinked": "{{actor}} a délié le compte de {{subject}}",
+      "participant.joined": "{{subject}} a ouvert son lien",
+      "link.created": "{{actor}} a créé un lien pour {{subject}}",
+      "link.revoked": "{{actor}} a révoqué le lien de {{subject}}",
+      "category.added": "{{actor}} a ajouté la catégorie {{subject}}",
+      "category.updated": "{{actor}} a modifié une catégorie",
+      "category.removed": "{{actor}} a supprimé la catégorie {{subject}}"
+    },
+    "field": {
+      "title": "Titre",
+      "type": "Type",
+      "amount": "Montant",
+      "altAmount": "2ᵉ devise",
+      "date": "Date",
+      "paidBy": "Payé par",
+      "split": "Pour",
+      "categories": "Catégories",
+      "paymentMethod": "Paiement",
+      "brand": "Marque",
+      "notes": "Notes",
+      "attachments": "Fichiers",
+      "name": "Nom",
+      "emoji": "Icône",
+      "description": "Description",
+      "currency": "Devise",
+      "altCurrency": "2ᵉ devise",
+      "startDate": "Début",
+      "endDate": "Fin",
+      "duplicateOf": "Copie de",
+      "importedFrom": "Importé depuis"
+    },
+    "source": {
+      "sapik": "une sauvegarde Sapik",
+      "tricount": "Tricount"
+    }
   }
 }

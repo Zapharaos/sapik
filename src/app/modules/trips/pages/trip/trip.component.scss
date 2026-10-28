@@ -64,9 +64,19 @@
   font-size: .85rem;
   cursor: pointer;
 
-  > .pi-user {
+  > .pi-user, > .pi-history {
     padding-left: .35rem;
   }
+}
+
+a.me-chip {
+  text-decoration: none;
+}
+
+.me-chip-active {
+  background: var(--p-primary-color);
+  border-color: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
 }
 
 .me-option {

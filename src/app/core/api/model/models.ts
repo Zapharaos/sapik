@@ -192,6 +192,28 @@ export interface Settlement {
   amount: number;
 }
 
+/** A field changed by an action of the history, as displayed values. */
+export interface ActivityChange {
+  field: string;
+  /** Empty for a creation. */
+  from: string;
+  /** Empty for a deletion. */
+  to: string;
+}
+
+/** One line of a trip's history. */
+export interface ActivityEntry {
+  id: string;
+  tripId: string;
+  at: string;
+  actorName: string;
+  /** "expense.created", "participant.added"... */
+  action: string;
+  expenseId: string | null;
+  subject: string;
+  changes: ActivityChange[];
+}
+
 /** A trip created by an import, and what could not be brought over. */
 export interface ImportResult {
   trip: Trip;

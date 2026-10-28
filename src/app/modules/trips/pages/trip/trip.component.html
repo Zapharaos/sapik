@@ -35,7 +35,11 @@
           {{ 'trip.participant-count' | translate:{count: t.participants.length} }}
         </div>
       </div>
-      <div class="flex justify-end mt-3">
+      <div class="flex items-center justify-between gap-2 mt-3">
+        <a routerLink="history" routerLinkActive="me-chip-active" class="me-chip">
+          <i class="pi pi-history"></i>
+          <span>{{ 'history.title' | translate }}</span>
+        </a>
         <button type="button" class="me-chip" [class.me-chip-static]="!context.isOwner()" [disabled]="!context.isOwner()" (click)="showWhoAmI = true">
           @if (me(); as p) {
             <app-participant-avatar [participant]="p" [size]="22"/>

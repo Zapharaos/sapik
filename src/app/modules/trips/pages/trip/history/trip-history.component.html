@@ -1,0 +1,21 @@
+@if (context.trip(); as trip) {
+  @if (loading() && !entries().length) {
+    <div class="flex flex-col gap-2">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <p-skeleton height="4rem" borderRadius="14px"/>
+      }
+    </div>
+  } @else if (entries().length) {
+    <p class="text-light text-sm px-1 mb-3">{{ 'history.hint' | translate }}</p>
+    <div class="card overflow-hidden mb-4">
+      <app-activity-list [entries]="entries()" [tripId]="trip.id" [existing]="existing()"/>
+    </div>
+    @if (hasMore()) {
+      <div class="flex justify-center mb-6">
+        <p-button [label]="'history.more' | translate" icon="pi pi-angle-down" [text]="true" [loading]="loading()" (onClick)="more()"/>
+      </div>
+    }
+  } @else {
+    <p class="text-light text-center py-10">{{ 'history.empty' | translate }}</p>
+  }
+}

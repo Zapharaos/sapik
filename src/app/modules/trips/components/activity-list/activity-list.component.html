@@ -1,0 +1,30 @@
+<ol class="activity">
+  @for (e of entries(); track e.id) {
+    @let to = link(e);
+    <li class="entry">
+      <span class="entry-icon" [class]="kind(e)"><i [class]="icon(e)"></i></span>
+      <div class="flex-1 min-w-0">
+        <div class="entry-text">
+          @if (to) {
+            <a [routerLink]="to" class="entry-link">{{ ('history.action.' + e.action) | translate:{actor: e.actorName || '?', subject: e.subject} }}</a>
+          } @else {
+            {{ ('history.action.' + e.action) | translate:{actor: e.actorName || '?', subject: e.subject} }}
+          }
+        </div>
+        @for (c of changes(e); track c.field) {
+          <div class="change">
+            <span class="change-field">{{ fieldLabel(c) }}</span>
+            @if (single(e, c)) {
+              <span [class.change-from]="!c.to">{{ value(c, c.to || c.from) }}</span>
+            } @else {
+              <span class="change-from">{{ value(c, c.from) }}</span>
+              <i class="pi pi-arrow-right text-xs"></i>
+              <span class="change-to">{{ value(c, c.to) }}</span>
+            }
+          </div>
+        }
+        <time class="entry-time" [attr.datetime]="e.at">{{ e.at | date:'d MMM y, HH:mm' }}</time>
+      </div>
+    </li>
+  }
+</ol>

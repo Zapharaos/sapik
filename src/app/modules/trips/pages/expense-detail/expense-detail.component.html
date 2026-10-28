@@ -142,5 +142,13 @@
       <h3 class="section-title px-1 mb-2">{{ 'expense.form.notes' | translate }}</h3>
       <section class="card p-4 mb-4 whitespace-pre-line">{{ e.notes }}</section>
     }
+
+    <!-- History -->
+    @if (history().length) {
+      <h3 class="section-title px-1 mb-2">{{ 'history.title' | translate }}</h3>
+      <section class="card overflow-hidden mb-4">
+        <app-activity-list [entries]="history()" [tripId]="e.tripId" [linkExpenses]="false"/>
+      </section>
+    }
   }
 </app-basic-layout>

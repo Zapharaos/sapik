@@ -2,7 +2,7 @@ import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {BASE_PATH} from '../variables';
-import {Balances, Category, CategoryInput, Participant, ParticipantInput, Trip, TripInput, ImportResult} from '../model/models';
+import {Balances, Category, CategoryInput, Participant, ParticipantInput, Trip, TripInput, ImportResult, ActivityEntry} from '../model/models';
 
 @Injectable({
   providedIn: 'root'
@@ -66,6 +66,18 @@ export class TripService {
   /** Creates a trip from the share link of a Tricount. */
   importTricount(link: string, files: boolean): Observable<ImportResult> {
     return this.http.post<ImportResult>(this.url('/import/tricount'), {link, files});
+  }
+
+  /**
+   * History of a trip, most recent first (only what the account may see), or
+   * of one of its expenses; `before` is the `at` of the last entry received.
+   */
+  listActivity(tripId: string, options: {expense?: string, before?: string, limit?: number} = {}): Observable<ActivityEntry[]> {
+    const params = new URLSearchParams();
+    if (options.expense) params.set('expense', options.expense);
+    if (options.before) params.set('before', options.before);
+    if (options.limit) params.set('limit', String(options.limit));
+    return this.http.get<ActivityEntry[]>(this.url(`/${tripId}/activity?${params}`));
   }
 
   deleteTrip(tripId: string): Observable<void> {
