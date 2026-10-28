@@ -13,6 +13,7 @@ import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
 import {dayToDate} from '@shared/utils/date';
 import {TripFormDialogComponent} from '../../components/trip-form-dialog/trip-form-dialog.component';
+import {TripImportDialogComponent} from '../../components/trip-import-dialog/trip-import-dialog.component';
 import {TripActionsService} from '../../services/trip-actions.service';
 import {SessionService} from '@core/services/session.service';
 
@@ -21,7 +22,7 @@ import {SessionService} from '@core/services/session.service';
   standalone: true,
   imports: [
     DatePipe, NgTemplateOutlet, ButtonModule, SkeletonModule, MenuModule, TranslateModule,
-    BasicLayoutComponent, ParticipantAvatarComponent, MoneyPipe, TripFormDialogComponent,
+    BasicLayoutComponent, ParticipantAvatarComponent, MoneyPipe, TripFormDialogComponent, TripImportDialogComponent,
   ],
   templateUrl: './trip-list.component.html',
   styleUrl: './trip-list.component.scss',
@@ -45,6 +46,7 @@ export class TripListComponent implements OnInit {
   protected menuItems: MenuItem[] = [];
   protected loading = true;
   protected showCreate = false;
+  protected showImport = false;
   protected readonly dayToDate = dayToDate;
 
   ngOnInit() {

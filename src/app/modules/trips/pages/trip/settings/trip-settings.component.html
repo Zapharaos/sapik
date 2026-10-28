@@ -144,6 +144,16 @@
       <p-button [label]="'settings.export.xlsx' | translate" icon="pi pi-file-excel" [outlined]="true" styleClass="w-full" (onClick)="export('xlsx')"/>
       <p-button [label]="'settings.export.csv' | translate" icon="pi pi-file" [outlined]="true" severity="secondary" styleClass="w-full" (onClick)="export('csv')"/>
     </div>
+    @if (owner()) {
+      <div class="border-t border-[var(--border-color,#e7e5e4)] mt-4 pt-4 flex flex-col gap-3">
+        <p class="text-light text-sm">{{ 'settings.export.backup-hint' | translate }}</p>
+        <div class="flex items-center gap-2">
+          <p-checkbox [binary]="true" [(ngModel)]="backupFiles" inputId="backup-files"/>
+          <label for="backup-files" class="text-sm">{{ 'settings.export.backup-files' | translate }}</label>
+        </div>
+        <p-button [label]="'settings.export.backup' | translate" icon="pi pi-box" [outlined]="true" styleClass="w-full" (onClick)="backup()"/>
+      </div>
+    }
   </div>
 
   <!-- Danger zone -->

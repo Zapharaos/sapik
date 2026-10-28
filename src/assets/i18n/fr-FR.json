@@ -95,6 +95,29 @@
       "copy-name": "{{name}} (copie)",
       "archived-tag": "Archivé",
       "error": "Action impossible sur le voyage"
+    },
+    "import": {
+      "button": "Importer",
+      "title": "Importer un voyage",
+      "tricount": "Depuis Tricount",
+      "sapik": "Sauvegarde Sapik",
+      "link": "Lien de partage Tricount",
+      "link-hint": "Dans Tricount : ouvrez le tricount → Inviter → copiez le lien (tricount.com/…).",
+      "file": "Fichier de sauvegarde (.zip)",
+      "file-hint": "Créé depuis Réglages → Exporter → Sauvegarde Sapik.",
+      "with-files": "Importer aussi les pièces jointes",
+      "new-trip": "L'import crée un nouveau voyage dont vous êtes l'organisateur·rice.",
+      "submit": "Importer",
+      "importing": "Import en cours…",
+      "done": "{{count}} dépense(s) importée(s), {{participants}} participant(s).",
+      "attachments": "{{count}} pièce(s) jointe(s) importée(s).",
+      "failed-attachments": "{{count}} pièce(s) jointe(s) n'ont pas pu être récupérées.",
+      "skipped": "{{count}} dépense(s) non importée(s) :",
+      "who-hint": "Pensez à indiquer qui vous êtes dans le voyage, puis à partager les liens aux autres participants.",
+      "share-hint": "Partagez ensuite les liens du voyage aux autres participants (Réglages → Participants).",
+      "open": "Ouvrir le voyage",
+      "error": "Import impossible",
+      "tricount-error": "Impossible de récupérer ce Tricount"
     }
   },
   "expense": {
@@ -254,9 +277,12 @@
     },
     "export": {
       "title": "Exporter",
-      "hint": "Excel : dépenses (montants dans les deux devises, part de chacun), équilibres et remboursements. CSV : la liste des dépenses. Vos dépenses perso sont incluses, celles des autres non.",
+      "hint": "Excel : dépenses (montants dans les deux devises, part de chacun), équilibres et remboursements. CSV : la liste des dépenses. Seules les dépenses où vous êtes (payeur ou bénéficiaire) sont incluses.",
       "xlsx": "Excel",
-      "csv": "CSV"
+      "csv": "CSV",
+      "backup-hint": "Sauvegarde Sapik : tout le voyage dans un fichier .zip, à réimporter depuis « Mes voyages » (il crée alors un nouveau voyage). Les dépenses perso des autres n'y sont pas.",
+      "backup-files": "Inclure les pièces jointes (photos, PDF…)",
+      "backup": "Sauvegarde Sapik (.zip)"
     },
     "member-hint": "Seul l'organisateur du voyage modifie ces réglages."
   },

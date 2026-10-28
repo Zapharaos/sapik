@@ -5,6 +5,7 @@ import {Router} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {DialogModule} from 'primeng/dialog';
+import {CheckboxModule} from 'primeng/checkbox';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {Category, Participant, Trip, TripService} from '@core/api';
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
@@ -21,7 +22,7 @@ const COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#06b6d4'
 @Component({
   selector: 'app-trip-settings',
   standalone: true,
-  imports: [FormsModule, DatePipe, ButtonModule, InputTextModule, DialogModule, TranslateModule, ParticipantAvatarComponent, TripFormDialogComponent],
+  imports: [FormsModule, DatePipe, ButtonModule, InputTextModule, DialogModule, CheckboxModule, TranslateModule, ParticipantAvatarComponent, TripFormDialogComponent],
   templateUrl: './trip-settings.component.html',
   styleUrl: './trip-settings.component.scss',
 })
@@ -38,6 +39,8 @@ export class TripSettingsComponent {
   protected readonly dayToDate = dayToDate;
   protected readonly daysBetween = daysBetween;
   protected showEdit = false;
+  /** Whether the backup includes the attachments. */
+  protected backupFiles = true;
   /** Settings are changed by the owner of the trip; participants see them. */
   protected readonly owner = this.context.isOwner;
 
@@ -220,9 +223,18 @@ export class TripSettingsComponent {
   /** Downloads the trip as an Excel workbook or a CSV file. */
   export(format: 'xlsx' | 'csv') {
     const trip = this.context.trip();
-    if (!trip) return;
+    if (trip) this.download(this.tripService.exportUrl(trip.id, format, this.locale.getCurrentLocaleConfig().language));
+  }
+
+  /** Downloads the Sapik backup of the trip, to import it back later. */
+  backup() {
+    const trip = this.context.trip();
+    if (trip) this.download(this.tripService.backupUrl(trip.id, this.backupFiles));
+  }
+
+  private download(url: string) {
     const link = document.createElement('a');
-    link.href = this.tripService.exportUrl(trip.id, format, this.locale.getCurrentLocaleConfig().language);
+    link.href = url;
     link.rel = 'noopener';
     document.body.appendChild(link);
     link.click();

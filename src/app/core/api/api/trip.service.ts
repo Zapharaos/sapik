@@ -2,7 +2,7 @@ import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {BASE_PATH} from '../variables';
-import {Balances, Category, CategoryInput, Participant, ParticipantInput, Trip, TripInput} from '../model/models';
+import {Balances, Category, CategoryInput, Participant, ParticipantInput, Trip, TripInput, ImportResult} from '../model/models';
 
 @Injectable({
   providedIn: 'root'
@@ -48,6 +48,24 @@ export class TripService {
   exportUrl(tripId: string, format: 'xlsx' | 'csv', lang: string): string {
     const params = new URLSearchParams({format, lang});
     return this.url(`/${tripId}/export?${params}`);
+  }
+
+  /** URL of the Sapik backup of a trip (.zip), to import it back later; with or without its attachments. */
+  backupUrl(tripId: string, files: boolean): string {
+    return this.url(`/${tripId}/backup?files=${files}`);
+  }
+
+  /** Creates a trip from a Sapik backup. */
+  importBackup(file: File, files: boolean): Observable<ImportResult> {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('files', String(files));
+    return this.http.post<ImportResult>(this.url('/import'), form);
+  }
+
+  /** Creates a trip from the share link of a Tricount. */
+  importTricount(link: string, files: boolean): Observable<ImportResult> {
+    return this.http.post<ImportResult>(this.url('/import/tricount'), {link, files});
   }
 
   deleteTrip(tripId: string): Observable<void> {

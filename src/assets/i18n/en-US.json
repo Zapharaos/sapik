@@ -95,6 +95,29 @@
       "copy-name": "{{name}} (copy)",
       "archived-tag": "Archived",
       "error": "Could not update the trip"
+    },
+    "import": {
+      "button": "Import",
+      "title": "Import a trip",
+      "tricount": "From Tricount",
+      "sapik": "Sapik backup",
+      "link": "Tricount share link",
+      "link-hint": "In Tricount: open the tricount → Invite → copy the link (tricount.com/…).",
+      "file": "Backup file (.zip)",
+      "file-hint": "Made from Settings → Export → Sapik backup.",
+      "with-files": "Also import the attachments",
+      "new-trip": "The import creates a new trip that you organize.",
+      "submit": "Import",
+      "importing": "Importing…",
+      "done": "{{count}} expense(s) imported, {{participants}} participant(s).",
+      "attachments": "{{count}} attachment(s) imported.",
+      "failed-attachments": "{{count}} attachment(s) could not be fetched.",
+      "skipped": "{{count}} expense(s) not imported:",
+      "who-hint": "Remember to say who you are in the trip, then share the links with the other participants.",
+      "share-hint": "Then share the trip links with the other participants (Settings → Participants).",
+      "open": "Open the trip",
+      "error": "Import failed",
+      "tricount-error": "Could not fetch this Tricount"
     }
   },
   "expense": {
@@ -254,9 +277,12 @@
     },
     "export": {
       "title": "Export",
-      "hint": "Excel: expenses (amounts in both currencies, each one's share), balances and reimbursements. CSV: the list of expenses. Your personal expenses are included, others' are not.",
+      "hint": "Excel: expenses (amounts in both currencies, each one's share), balances and reimbursements. CSV: the list of expenses. Only the expenses you are part of (payer or beneficiary) are included.",
       "xlsx": "Excel",
-      "csv": "CSV"
+      "csv": "CSV",
+      "backup-hint": "Sapik backup: the whole trip in a .zip file, to import back from “My trips” (it then creates a new trip). Other people's personal expenses are left out.",
+      "backup-files": "Include the attachments (pictures, PDFs…)",
+      "backup": "Sapik backup (.zip)"
     },
     "member-hint": "Only the trip organizer changes these settings."
   },

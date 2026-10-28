@@ -6,7 +6,11 @@
       <p class="text-light mt-1">{{ 'trip.list.subtitle' | translate }}</p>
     </div>
     @if (canCreate()) {
-      <p-button [label]="'trip.list.new' | translate" icon="pi pi-plus" (onClick)="showCreate = true" styleClass="hidden sm:inline-flex"/>
+      <div class="flex gap-2">
+        <p-button [label]="'trip.import.button' | translate" icon="pi pi-upload" severity="secondary" [outlined]="true"
+                  (onClick)="showImport = true" [ariaLabel]="'trip.import.title' | translate"/>
+        <p-button [label]="'trip.list.new' | translate" icon="pi pi-plus" (onClick)="showCreate = true" styleClass="hidden sm:inline-flex"/>
+      </div>
     }
   </div>
 
@@ -109,4 +113,5 @@
   }
 
   <app-trip-form-dialog [(visible)]="showCreate" (saved)="onCreated($event)"/>
+  <app-trip-import-dialog [(visible)]="showImport" (imported)="onCreated($event)"/>
 </app-basic-layout>

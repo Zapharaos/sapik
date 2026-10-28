@@ -192,6 +192,16 @@ export interface Settlement {
   amount: number;
 }
 
+/** A trip created by an import, and what could not be brought over. */
+export interface ImportResult {
+  trip: Trip;
+  imported: number;
+  /** Expenses left out, as "Title: reason". */
+  skipped: string[];
+  attachments: number;
+  failedAttachments: number;
+}
+
 export interface Balances {
   currency: string;
   balances: Balance[];
