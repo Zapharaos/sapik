@@ -147,6 +147,11 @@ type CategoryInput struct {
 	Position *int   `json:"position,omitempty"`
 }
 
+// DefaultCategories returns the categories created with every trip.
+func DefaultCategories() []CategoryInput {
+	return append([]CategoryInput(nil), defaultCategories...)
+}
+
 // defaultCategories are created with every trip.
 var defaultCategories = []CategoryInput{
 	{Name: "Restaurant", Icon: "🍽️", Color: "#f97316"},

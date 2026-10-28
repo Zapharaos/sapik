@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/Zapharaos/sapik-backend/internal/archive"
 	"github.com/Zapharaos/sapik-backend/internal/auth"
 	"github.com/Zapharaos/sapik-backend/internal/brand"
 	"github.com/Zapharaos/sapik-backend/internal/expense"
@@ -28,11 +29,14 @@ type Handler struct {
 	rates    *rates.Service
 	brands   *brand.Service
 	auth     *auth.Store
+	tricount *archive.Tricount
 	// loginLimiter slows down password guessing, tokenLimiter token guessing.
 	loginLimiter *auth.Limiter
 	tokenLimiter *auth.Limiter
 	uploadsDir   string
 	maxUpload    int64
+	// maxImport bounds the backup file of an import.
+	maxImport int64
 }
 
 // NewHandler creates a new handler wrapping the repositories and the rate service.
@@ -48,6 +52,11 @@ func NewHandler(db *sql.DB) (*Handler, error) {
 	maxUploadMB := viper.GetInt64("storage.max_upload_size_mb")
 	if maxUploadMB <= 0 {
 		maxUploadMB = 15
+	}
+
+	maxImportMB := viper.GetInt64("storage.max_import_size_mb")
+	if maxImportMB <= 0 {
+		maxImportMB = 500
 	}
 
 	brands, err := brand.NewService(db, uploadsDir)
@@ -67,10 +76,12 @@ func NewHandler(db *sql.DB) (*Handler, error) {
 		rates:        rates.NewService(db),
 		brands:       brands,
 		auth:         auth.NewStore(db, time.Duration(sessionDays)*24*time.Hour),
+		tricount:     archive.NewTricount(),
 		loginLimiter: auth.NewLimiter(10, 15*time.Minute),
 		tokenLimiter: auth.NewLimiter(30, 15*time.Minute),
 		uploadsDir:   uploadsDir,
 		maxUpload:    maxUploadMB << 20,
+		maxImport:    maxImportMB << 20,
 	}, nil
 }
 

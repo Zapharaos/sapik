@@ -58,6 +58,11 @@ var paymentMethods = map[PaymentMethod]bool{
 	PaymentBankTransfer: true, PaymentMobileApp: true, PaymentOther: true,
 }
 
+// ValidPaymentMethod reports whether a payment method is known.
+func ValidPaymentMethod(m PaymentMethod) bool {
+	return paymentMethods[m]
+}
+
 // Expense is a payment made by one participant for some participants.
 type Expense struct {
 	ID     uuid.UUID `json:"id"`

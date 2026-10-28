@@ -16,6 +16,7 @@
   - type one amount and the other one is converted at the rate of the expense date and time
 - **Balances** and the minimal set of reimbursements to settle them
 - **Export** of a trip with [go-spit](https://github.com/Zapharaos/go-spit): an Excel workbook (expenses with both currencies and each one's share, balances, reimbursements) or a CSV of the expenses
+- **Backup and import**: a trip saved to a .zip (with or without its attachments) and imported back as a new trip, or a trip imported from the share link of a Tricount (through the API its app uses, which Tricount does not document)
 - **Brands**: ~115 built-in merchants (Airbnb, 7-Eleven, GS25, Grab...) whose logo is fetched from free icon services (Google, DuckDuckGo) on first use and cached, plus custom brands with an uploaded logo
 
 ## 💱 Exchange rates
@@ -79,7 +80,10 @@ Everything lives in [`config/config.yaml`](config/config.yaml) and can be overri
 | POST   | `/api/v1/trips`                                         | Create a trip (+ first participants, default categories) |
 | GET/PUT/DELETE | `/api/v1/trips/{tripID}`                        | Read, update, delete a trip         |
 | GET    | `/api/v1/trips/{tripID}/balances`                       | Balances and reimbursements         |
-| GET    | `/api/v1/trips/{tripID}/export?format=xlsx|csv&lang=fr|en&viewer` | Export the trip (Excel or CSV)      |
+| GET    | `/api/v1/trips/{tripID}/export?format=xlsx|csv&lang=fr|en` | Export the trip (Excel or CSV)      |
+| GET    | `/api/v1/trips/{tripID}/backup?files=true|false` | Sapik backup of the trip (.zip, owner) |
+| POST   | `/api/v1/trips/import` | New trip from a Sapik backup (multipart `file`) |
+| POST   | `/api/v1/trips/import/tricount` | New trip from a Tricount share link |
 | POST   | `/api/v1/trips/{tripID}/archive`, `/duplicate`          | Archive / restore, duplicate a trip |
 | POST, PUT/DELETE | `/api/v1/trips/{tripID}/participants[/{id}]`  | Manage participants                 |
 | POST, PUT/DELETE | `/api/v1/trips/{tripID}/categories[/{id}]`    | Manage categories                   |

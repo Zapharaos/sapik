@@ -96,6 +96,8 @@ func New(handler *handlers.Handler) *Router {
 			r.Route("/trips", func(r chi.Router) {
 				r.Get("/", h.ListTrips)
 				r.With(handlers.RequireUser).Post("/", h.CreateTrip)
+				r.With(handlers.RequireUser).Post("/import", h.ImportTrip)
+				r.With(handlers.RequireUser).Post("/import/tricount", h.ImportTricount)
 
 				r.Route("/{tripID}", func(r chi.Router) {
 					r.Use(h.TripAccess)
@@ -120,6 +122,7 @@ func New(handler *handlers.Handler) *Router {
 						r.Delete("/", h.DeleteTrip)
 						r.Post("/archive", h.ArchiveTrip)
 						r.Post("/duplicate", h.DuplicateTrip)
+						r.Get("/backup", h.BackupTrip)
 
 						r.Post("/participants", h.AddParticipant)
 						r.Put("/participants/{participantID}", h.UpdateParticipant)

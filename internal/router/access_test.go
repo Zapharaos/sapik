@@ -37,8 +37,9 @@ func newClient(t *testing.T, base string) *client {
 // do sends a JSON request and decodes the answer into out (when not nil), returning the status.
 func (c *client) do(method, path string, body any, out any, headers ...string) int {
 	c.t.Helper()
-	var reader io.Reader
-	if body != nil {
+	// A reader is sent as it is (with its Content-Type in headers), anything else as JSON.
+	reader, raw := body.(io.Reader)
+	if !raw && body != nil {
 		data, _ := json.Marshal(body)
 		reader = bytes.NewReader(data)
 	}

@@ -112,6 +112,17 @@ func (r *Repository) loadChildren(ctx context.Context, t *Trip) error {
 // Create inserts a trip owned by an account, its first participants and the
 // default categories.
 func (r *Repository) Create(ctx context.Context, in Input, ownerID uuid.UUID) (Trip, error) {
+	participants := make([]ParticipantInput, 0, len(in.Participants))
+	for _, name := range in.Participants {
+		participants = append(participants, ParticipantInput{Name: name})
+	}
+	return r.Restore(ctx, in, participants, DefaultCategories(), ownerID)
+}
+
+// Restore inserts a trip owned by an account with the given participants and
+// categories, in that order (an empty color takes the next one of the palette).
+// It is how imported trips are created.
+func (r *Repository) Restore(ctx context.Context, in Input, participants []ParticipantInput, categories []CategoryInput, ownerID uuid.UUID) (Trip, error) {
 	id := uuid.New()
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 
@@ -129,22 +140,26 @@ func (r *Repository) Create(ctx context.Context, in Input, ownerID uuid.UUID) (T
 	}
 
 	position := 0
-	for _, name := range in.Participants {
-		name = strings.TrimSpace(name)
+	for _, p := range participants {
+		name := strings.TrimSpace(p.Name)
 		if name == "" {
 			continue
 		}
+		color := p.Color
+		if color == "" {
+			color = participantColors[position%len(participantColors)]
+		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO participants (id, trip_id, name, color, position, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-			uuid.NewString(), id.String(), name, participantColors[position%len(participantColors)], position, now)
+			uuid.NewString(), id.String(), name, color, position, now)
 		if err != nil {
 			return Trip{}, err
 		}
 		position++
 	}
 
-	for i, c := range defaultCategories {
+	for i, c := range categories {
 		_, err = tx.ExecContext(ctx, `INSERT INTO categories (id, trip_id, name, icon, color, position) VALUES (?, ?, ?, ?, ?, ?)`,
-			uuid.NewString(), id.String(), c.Name, c.Icon, c.Color, i)
+			uuid.NewString(), id.String(), strings.TrimSpace(c.Name), c.Icon, c.Color, i)
 		if err != nil {
 			return Trip{}, err
 		}

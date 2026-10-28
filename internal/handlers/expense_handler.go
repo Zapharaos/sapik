@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Zapharaos/sapik-backend/internal/archive"
 	"github.com/Zapharaos/sapik-backend/internal/expense"
 	"github.com/Zapharaos/sapik-backend/internal/handlers/render"
 	"github.com/Zapharaos/sapik-backend/internal/money"
@@ -307,7 +308,7 @@ func (h *Handler) UploadImages(w http.ResponseWriter, r *http.Request) {
 			render.BadRequest(w, r, fmt.Errorf("unknown attachment kind %q", kind))
 			return
 		}
-		img, err := h.storeImage(r, expenseID, header.Filename, header.Size, kind, func() (io.ReadCloser, error) { return header.Open() })
+		img, err := h.storeImage(r, expenseID, header.Filename, kind, func() (io.ReadCloser, error) { return header.Open() })
 		if err != nil {
 			render.BadRequest(w, r, err)
 			return
@@ -318,7 +319,7 @@ func (h *Handler) UploadImages(w http.ResponseWriter, r *http.Request) {
 }
 
 // storeImage sniffs, writes and records one uploaded picture or PDF document.
-func (h *Handler) storeImage(r *http.Request, expenseID uuid.UUID, filename string, size int64, kind expense.AttachmentKind, open func() (io.ReadCloser, error)) (expense.Image, error) {
+func (h *Handler) storeImage(r *http.Request, expenseID uuid.UUID, filename string, kind expense.AttachmentKind, open func() (io.ReadCloser, error)) (expense.Image, error) {
 	src, err := open()
 	if err != nil {
 		return expense.Image{}, err
@@ -337,13 +338,20 @@ func (h *Handler) storeImage(r *http.Request, expenseID uuid.UUID, filename stri
 		contentType = "image/" + strings.TrimPrefix(ext, ".")
 	}
 
-	img := expense.Image{ID: uuid.New(), ExpenseID: expenseID, Filename: filepath.Base(filename), ContentType: contentType, Size: size, Kind: kind}
+	filename = filepath.Base(filename)
+	if filepath.Ext(filename) == "" {
+		filename += archive.ExtensionFor(contentType)
+	}
+	img := expense.Image{ID: uuid.New(), ExpenseID: expenseID, Filename: filename, ContentType: contentType, Kind: kind}
 	dst, err := os.Create(h.imagePath(img.ID))
 	if err != nil {
 		return expense.Image{}, err
 	}
-	if _, err := dst.Write(head[:n]); err == nil {
-		_, err = io.Copy(dst, src)
+	written, err := dst.Write(head[:n])
+	if err == nil {
+		var rest int64
+		rest, err = io.Copy(dst, src)
+		img.Size = int64(written) + rest
 	}
 	if cerr := dst.Close(); err == nil {
 		err = cerr

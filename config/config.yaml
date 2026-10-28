@@ -92,6 +92,10 @@ storage:
   # Default value: 15
   max_upload_size_mb: 15
 
+  # Maximum size of a trip backup imported (in megabytes)
+  # Default value: 500
+  max_import_size_mb: 500
+
 # Brand logos configuration
 brands:
   # Directory where the logos of built-in brands are cached once fetched
