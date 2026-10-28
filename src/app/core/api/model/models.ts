@@ -261,6 +261,14 @@ export interface MeResponse {
   guest: boolean;
 }
 
+/** A link to choose a new password, made by an administrator. */
+export interface PasswordReset {
+  /** Only known when the link was just created: the link is /reset/{token}. */
+  token?: string;
+  expiresAt: string;
+  user: User;
+}
+
 /** An invitation to sign up. */
 export interface Invite {
   id: string;

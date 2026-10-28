@@ -3,6 +3,7 @@ import {FormsModule} from '@angular/forms';
 import {DatePipe} from '@angular/common';
 import {Router} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
+import {TooltipModule} from 'primeng/tooltip';
 import {InputTextModule} from 'primeng/inputtext';
 import {PasswordModule} from 'primeng/password';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
@@ -16,7 +17,7 @@ import {appLink, shareLink} from '@shared/utils/share';
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [FormsModule, DatePipe, ButtonModule, InputTextModule, PasswordModule, TranslateModule, BasicLayoutComponent],
+  imports: [FormsModule, DatePipe, ButtonModule, InputTextModule, PasswordModule, TranslateModule, BasicLayoutComponent, TooltipModule],
   templateUrl: './account.component.html',
   styleUrls: ['../auth.scss', './account.component.scss'],
 })
@@ -37,6 +38,8 @@ export class AccountComponent implements OnInit {
   protected inviteNote = '';
   /** Link of the invitation just created, shown once. */
   protected newInvite: {note: string, url: string} | null = null;
+  /** Password link just created for an account, shown once. */
+  protected newReset: {name: string, url: string, expiresAt: string} | null = null;
 
   ngOnInit() {
     if (this.session.user()?.admin) this.loadAdmin();
@@ -95,6 +98,23 @@ export class AccountComponent implements OnInit {
   async shareInvite() {
     if (!this.newInvite) return;
     const result = await shareLink(this.newInvite.url, 'Sapik', this.translate.instant('account.invites.share-text'));
+    if (result === 'copied') this.notify.showToastSuccessWithTranslate('share.copied');
+    if (result === 'failed') this.notify.showToastWarningWithTranslate('share.copy-failed');
+  }
+
+  /** Makes a link for someone who forgot their password (Sapik sends no email: share it). */
+  createReset(u: User) {
+    this.notify.showYesNoConfirmationDialog(this.translate.instant('account.reset.confirm', {name: u.name}), this.translate.instant('account.reset.create', {name: u.name}), () => {
+      this.auth.createReset(u.id).subscribe({
+        next: reset => this.newReset = {name: u.name, url: appLink(`/reset/${reset.token}`), expiresAt: reset.expiresAt},
+        error: err => this.notify.showToastErrorWithTranslate('auth.error', err),
+      });
+    });
+  }
+
+  async shareReset() {
+    if (!this.newReset) return;
+    const result = await shareLink(this.newReset.url, 'Sapik', this.translate.instant('account.reset.share-text'));
     if (result === 'copied') this.notify.showToastSuccessWithTranslate('share.copied');
     if (result === 'failed') this.notify.showToastWarningWithTranslate('share.copy-failed');
   }

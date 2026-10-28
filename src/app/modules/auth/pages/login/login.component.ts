@@ -40,7 +40,8 @@ import {safeNext} from '../../utils/next';
                     [loading]="busy" [disabled]="!email.trim() || !password"/>
         </form>
 
-        <p class="text-light text-sm text-center mt-5">{{ 'auth.login.invite-only' | translate }}</p>
+        <p class="text-light text-sm text-center mt-5">{{ 'auth.login.forgot' | translate }}</p>
+        <p class="text-light text-sm text-center mt-2">{{ 'auth.login.invite-only' | translate }}</p>
       </div>
     </app-basic-layout>
   `,

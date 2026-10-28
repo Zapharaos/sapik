@@ -348,7 +348,8 @@
       "subtitle": "Sign in to find your trips",
       "submit": "Sign in",
       "wrong": "Wrong email or password",
-      "invite-only": "No account yet? Sapik is invitation only: ask whoever introduced you to it for a link."
+      "invite-only": "No account yet? Sapik is invitation only: ask whoever introduced you to it for a link.",
+      "forgot": "Forgot your password? Ask the Sapik administrator for a link to choose a new one."
     },
     "signup": {
       "title": "Welcome to Sapik",
@@ -365,6 +366,18 @@
       "opening": "Opening the trip…",
       "invalid-title": "Invalid link",
       "invalid-text": "This link was replaced or revoked. Ask the trip organizer for a new one."
+    },
+    "reset": {
+      "title": "New password",
+      "subtitle": "For the account of {{name}} ({{email}})",
+      "password": "New password",
+      "confirm": "Confirm it",
+      "mismatch": "The two passwords differ",
+      "signout": "You will be signed out of your other devices.",
+      "submit": "Save and sign in",
+      "refused": "This link no longer works, or the password is too short",
+      "invalid-title": "Invalid link",
+      "invalid-text": "This link expired, was already used or was replaced. Ask the administrator for a new one."
     }
   },
   "account": {
@@ -395,7 +408,14 @@
       "share-text": "Join me on Sapik for our trip expenses:"
     },
     "users": "Accounts",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "reset": {
+      "create": "New password link for {{name}}",
+      "confirm": "Create a link for {{name}} to choose a new password? It replaces the previous one, and the old password keeps working until the link is used.",
+      "ready": "New password link for {{name}}",
+      "once": "Send it to this person only. It works once, until {{date}}.",
+      "share-text": "Here is your link to choose a new Sapik password:"
+    }
   },
   "share": {
     "title": "Share with {{name}}",

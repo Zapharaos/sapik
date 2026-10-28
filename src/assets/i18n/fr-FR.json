@@ -410,7 +410,8 @@
       "subtitle": "Connectez-vous pour retrouver vos voyages",
       "submit": "Se connecter",
       "wrong": "E-mail ou mot de passe incorrect",
-      "invite-only": "Pas encore de compte ? Sapik fonctionne sur invitation : demandez un lien à qui vous l'a fait découvrir."
+      "invite-only": "Pas encore de compte ? Sapik fonctionne sur invitation : demandez un lien à qui vous l'a fait découvrir.",
+      "forgot": "Mot de passe oublié ? Demandez à l'administrateur de Sapik un lien pour en choisir un nouveau."
     },
     "signup": {
       "title": "Bienvenue sur Sapik",
@@ -427,6 +428,18 @@
       "opening": "Ouverture du voyage…",
       "invalid-title": "Lien invalide",
       "invalid-text": "Ce lien a été remplacé ou révoqué. Demandez un nouveau lien à l'organisateur du voyage."
+    },
+    "reset": {
+      "title": "Nouveau mot de passe",
+      "subtitle": "Pour le compte de {{name}} ({{email}})",
+      "password": "Nouveau mot de passe",
+      "confirm": "Confirmez-le",
+      "mismatch": "Les deux mots de passe ne sont pas identiques",
+      "signout": "Vous serez déconnecté·e de vos autres appareils.",
+      "submit": "Enregistrer et me connecter",
+      "refused": "Ce lien n'est plus valable, ou le mot de passe est trop court",
+      "invalid-title": "Lien invalide",
+      "invalid-text": "Ce lien a expiré, a déjà servi ou a été remplacé. Demandez-en un nouveau à l'administrateur."
     }
   },
   "account": {
@@ -457,7 +470,14 @@
       "share-text": "Je t'invite sur Sapik, pour nos comptes de voyage :"
     },
     "users": "Comptes",
-    "logout": "Se déconnecter"
+    "logout": "Se déconnecter",
+    "reset": {
+      "create": "Lien de nouveau mot de passe pour {{name}}",
+      "confirm": "Créer un lien pour que {{name}} choisisse un nouveau mot de passe ? Il remplace le précédent, et l'ancien mot de passe reste valable tant que le lien n'a pas servi.",
+      "ready": "Lien de nouveau mot de passe pour {{name}}",
+      "once": "À envoyer à cette personne uniquement. Il sert une fois, jusqu'au {{date}}.",
+      "share-text": "Voici ton lien pour choisir un nouveau mot de passe Sapik :"
+    }
   },
   "share": {
     "title": "Partager avec {{name}}",

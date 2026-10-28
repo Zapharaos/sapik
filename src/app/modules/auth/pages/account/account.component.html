@@ -81,6 +81,16 @@
       <!-- Accounts -->
       <h3 class="section-title px-1 mb-2">{{ 'account.users' | translate }}</h3>
       <div class="card mb-6">
+        @if (newReset; as created) {
+          <div class="item new-link">
+            <div class="flex-1 min-w-0">
+              <div class="font-bold">{{ 'account.reset.ready' | translate:{name: created.name} }}</div>
+              <div class="link-text">{{ created.url }}</div>
+              <div class="hint">{{ 'account.reset.once' | translate:{date: (created.expiresAt | date:'d MMM, HH:mm')} }}</div>
+            </div>
+            <p-button icon="pi pi-share-alt" [rounded]="true" (onClick)="shareReset()" [ariaLabel]="'share.share' | translate"/>
+          </div>
+        }
         @for (u of users(); track u.id) {
           <div class="item">
             <i class="pi pi-user"></i>
@@ -88,6 +98,10 @@
               <div class="font-semibold truncate">{{ u.name }} @if (u.admin) { <span class="hint">· admin</span> }</div>
               <div class="hint truncate">{{ u.email }}</div>
             </div>
+            @if (u.id !== user.id) {
+              <p-button icon="pi pi-key" [text]="true" [rounded]="true" severity="secondary" (onClick)="createReset(u)"
+                        [ariaLabel]="'account.reset.create' | translate:{name: u.name}" [pTooltip]="'account.reset.create' | translate:{name: u.name}"/>
+            }
           </div>
         }
       </div>

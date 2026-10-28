@@ -7,6 +7,10 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/auth/pages/login/login.component').then(m => m.LoginComponent),
   },
   {
+    path: 'reset/:token',
+    loadComponent: () => import('./modules/auth/pages/reset/reset.component').then(m => m.ResetComponent),
+  },
+  {
     path: 'invite/:token',
     loadComponent: () => import('./modules/auth/pages/signup/signup.component').then(m => m.SignupComponent),
   },
