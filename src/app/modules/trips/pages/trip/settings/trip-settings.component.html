@@ -136,6 +136,63 @@
     }
   </div>
 
+  <!-- Tags -->
+  <h3 class="section-title px-1 mb-1">{{ 'settings.tags.title' | translate }}</h3>
+  <p class="text-light text-xs px-1 mb-2">{{ 'settings.tags.hint' | translate }}</p>
+  <div class="card mb-3">
+    @for (t of trip.tags; track t.id) {
+      <div class="item">
+        @if (editingTag?.id === t.id) {
+          <form class="flex-1 flex flex-col gap-3" (ngSubmit)="saveTag()">
+            <div class="flex gap-2">
+              <input pInputText name="tagIcon" [(ngModel)]="editingTag!.icon" class="icon-input" maxlength="8" placeholder="#"/>
+              <input pInputText name="tagName" [(ngModel)]="editingTag!.name" class="flex-1" maxlength="40"/>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              @for (color of colors; track color) {
+                <button type="button" class="swatch" [style.background]="color" [class.swatch-active]="editingTag!.color === color"
+                        (click)="editingTag!.color = color" [attr.aria-label]="color"></button>
+              }
+            </div>
+            <div class="flex justify-end gap-2">
+              <p-button type="button" [label]="'messages.cancel' | translate" [text]="true" severity="secondary" size="small" (onClick)="editingTag = null"/>
+              <p-button type="submit" [label]="'messages.save' | translate" size="small" [disabled]="!editingTag!.name.trim()"/>
+            </div>
+          </form>
+        } @else {
+          <span class="category-icon" [style.--icon-color]="t.color || 'var(--p-primary-color)'">
+            @if (t.icon) {{{ t.icon }}} @else {<i class="pi pi-hashtag"></i>}
+          </span>
+          <span class="flex-1 font-semibold truncate">{{ t.name }}</span>
+          @if (owner()) {
+            <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" (onClick)="editTag(t)" [ariaLabel]="'messages.edit' | translate"/>
+            <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" (onClick)="deleteTag(t)" [ariaLabel]="'messages.delete' | translate"/>
+          }
+        }
+      </div>
+    } @empty {
+      @if (!owner()) {
+        <div class="item text-light">{{ 'settings.tags.empty' | translate }}</div>
+      }
+    }
+    @if (owner()) {
+      <form class="item" (ngSubmit)="addTag()">
+        <input pInputText name="newTagIcon" [(ngModel)]="newTag.icon" class="icon-input" maxlength="8"/>
+        <input pInputText name="newTag" [(ngModel)]="newTag.name" class="flex-1" maxlength="40"
+               [placeholder]="'settings.tags.add-placeholder' | translate" autocomplete="off"/>
+        <p-button type="submit" icon="pi pi-plus" [disabled]="!newTag.name.trim()" [ariaLabel]="'trip.form.add' | translate"/>
+      </form>
+    }
+  </div>
+  @if (owner()) {
+    <div class="flex justify-end mb-6">
+      <p-button [label]="'labels-import.open' | translate" icon="pi pi-download" [text]="true" size="small" (onClick)="showLabelsImport = true"/>
+    </div>
+    <app-labels-import-dialog [(visible)]="showLabelsImport" [trip]="trip" (imported)="onLabelsImported($event)"/>
+  } @else {
+    <div class="mb-6"></div>
+  }
+
   <!-- Export -->
   <h3 class="section-title px-1 mb-2">{{ 'settings.export.title' | translate }}</h3>
   <div class="card p-4 mb-6">

@@ -1,6 +1,6 @@
 import {computed, inject, Injectable, signal} from '@angular/core';
 import {catchError, forkJoin, map, Observable, of, switchMap, tap} from 'rxjs';
-import {Balances, BudgetInput, BudgetReport, Category, Expense, ExpenseService, Participant, Trip, TripService} from '@core/api';
+import {Balances, BudgetInput, BudgetReport, Category, Expense, Tag, ExpenseService, Participant, Trip, TripService} from '@core/api';
 
 /** Where the participant chosen on this device was kept before accounts. */
 const LEGACY_ME_KEY = 'sapik.me.';
@@ -8,6 +8,15 @@ const AMOUNT_MODE_KEY = 'sapik.amountMode';
 
 /** What the expense list shows: the whole amount, or my share of it. */
 export type AmountMode = 'total' | 'mine';
+
+/** Selection made in the stats of a trip: kept while the app is open, so that coming back keeps it. */
+export interface StatsSelection {
+  currency: string | null;
+  person: string | null;
+  tag: string | null;
+  from: Date | null;
+  to: Date | null;
+}
 
 /**
  * Holds the trip being viewed, its expenses and balances, shared by the trip
@@ -38,6 +47,9 @@ export class TripContextService {
   /** Amounts shown in the expense list, remembered on the device. */
   readonly amountMode = signal<AmountMode>(this.readAmountMode());
 
+  /** Selection of the stats page, per trip, since the app opened. */
+  readonly statsSelections = new Map<string, StatsSelection>();
+
   /** Trips for which "who are you?" was already asked since the app opened. */
   readonly askedWhoAmI = new Set<string>();
 
@@ -45,6 +57,7 @@ export class TripContextService {
   readonly sharedExpenses = computed(() => this.expenses().filter(e => !e.personal));
 
   private readonly participantsById = computed(() => new Map((this.trip()?.participants ?? []).map(p => [p.id, p])));
+  private readonly tagsById = computed(() => new Map((this.trip()?.tags ?? []).map(t => [t.id, t])));
   private readonly categoriesById = computed(() => new Map((this.trip()?.categories ?? []).map(c => [c.id, c])));
 
   /** Loads a trip, unless it is already the current one (pass force to reload). */
@@ -171,5 +184,9 @@ export class TripContextService {
 
   category(id: string): Category | undefined {
     return this.categoriesById().get(id);
+  }
+
+  tag(id: string): Tag | undefined {
+    return this.tagsById().get(id);
   }
 }

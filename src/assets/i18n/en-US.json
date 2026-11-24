@@ -176,7 +176,12 @@
       "time-hint": "Local time where the expense happened. Unknown time? Tap the clock.",
       "no-time-hint": "No time: the exchange rate of the day is used.",
       "personal-hint": "Personal expense: only {{name}} will see it, and it does not count in the group totals.",
-      "payment-method": "Payment method"
+      "payment-method": "Payment method",
+      "category": "Category",
+      "tags": "Tags",
+      "tags-hint": "Several allowed: the expense counts in full in each, without splitting its amount.",
+      "no-tags": "No tag in this trip.",
+      "declare-tags": "Declare some in the settings"
     },
     "rate": {
       "live": "live rate",
@@ -200,7 +205,8 @@
       "none": "None",
       "remaining-percent": "{{value}} % left to assign",
       "remaining-amount": "{{value}} left to assign",
-      "fill-hint": "tap a name to give them the rest"
+      "fill-hint": "tap a name to give them the rest",
+      "personal-hint": "Personal expense: for the payer only, visible to them only"
     },
     "detail": {
       "shares": "For",
@@ -248,7 +254,11 @@
     "category-per-day": "Per day",
     "per-day-suffix": " /day",
     "over-days": "over {{count}} day(s)",
-    "over-expense-days": "over {{count}} day(s) with expenses"
+    "over-expense-days": "over {{count}} day(s) with expenses",
+    "reset": "Reset",
+    "by-tag": "By tag",
+    "by-tag-hint": "Each expense counts in full in each of its tags: the amounts do not add up.",
+    "all-tags": "All tags"
   },
   "settings": {
     "trip": {
@@ -285,7 +295,16 @@
       "backup-files": "Include the attachments (pictures, PDFs…)",
       "backup": "Sapik backup (.zip)"
     },
-    "member-hint": "Only the trip organizer changes these settings."
+    "member-hint": "Only the trip organizer changes these settings.",
+    "tags": {
+      "title": "Tags",
+      "hint": "To group expenses of different categories: a city or a stage of a road trip, an occasion… An expense can have several.",
+      "add-placeholder": "New tag",
+      "empty": "No tag.",
+      "error": "Could not save the tag",
+      "exists": "A tag already has this name",
+      "delete-confirm": "Delete the tag “{{name}}”? The expenses are kept."
+    }
   },
   "primeng": {
     "firstDayOfWeek": 1,
@@ -471,7 +490,10 @@
       "category.added": "{{actor}} added the category {{subject}}",
       "category.updated": "{{actor}} changed a category",
       "category.removed": "{{actor}} deleted the category {{subject}}",
-      "budget.updated": "{{actor}} changed the group budget"
+      "budget.updated": "{{actor}} changed the group budget",
+      "tag.added": "{{actor}} added the tag {{subject}}",
+      "tag.updated": "{{actor}} renamed a tag",
+      "tag.removed": "{{actor}} removed the tag {{subject}}"
     },
     "field": {
       "title": "Title",
@@ -481,7 +503,7 @@
       "date": "Date",
       "paidBy": "Paid by",
       "split": "For",
-      "categories": "Categories",
+      "categories": "Category",
       "paymentMethod": "Payment",
       "brand": "Brand",
       "notes": "Notes",
@@ -495,7 +517,8 @@
       "endDate": "End",
       "duplicateOf": "Copy of",
       "importedFrom": "Imported from",
-      "budget": "Total budget"
+      "budget": "Total budget",
+      "tags": "Tags"
     },
     "source": {
       "sapik": "a Sapik backup",
@@ -532,5 +555,18 @@
     "budget-derived": "Budget (categories)",
     "elsewhere": "Not counting {{amount}} spent in categories without a budget.",
     "total-hint": "Empty: the sum of the category budgets."
+  },
+  "labels-import": {
+    "open": "Import categories and tags from another trip",
+    "title": "Import from another trip",
+    "pick-trip": "Pick a trip",
+    "loading": "Loading the trips…",
+    "no-trip": "No other trip with categories or tags.",
+    "all": "All",
+    "already": "Already in this trip",
+    "hint": "Categories and tags are copied with their icon and color. Those already here (same name) are greyed out.",
+    "submit": "Import ({{count}})",
+    "done": "{{categories}} category(ies) and {{tags}} tag(s) imported",
+    "error": "Could not import"
   }
 }

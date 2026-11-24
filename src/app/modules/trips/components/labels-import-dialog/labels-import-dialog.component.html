@@ -1,0 +1,76 @@
+<p-dialog [header]="'labels-import.title' | translate" [(visible)]="visible" [modal]="true" [draggable]="false"
+          [dismissableMask]="!importing" [closable]="!importing" [style]="{width: 'min(34rem, 96vw)'}" [breakpoints]="{'640px': '100vw'}">
+  <div class="flex flex-col gap-4">
+    <p-select [options]="sources()" [ngModel]="sourceId()" (ngModelChange)="pickSource($event)" optionLabel="name" optionValue="id"
+              [placeholder]="(loading() ? 'labels-import.loading' : 'labels-import.pick-trip') | translate" [loading]="loading()"
+              [disabled]="loading() || !sources().length" appendTo="body" styleClass="w-full">
+      <ng-template #selectedItem let-t>
+        @if (t) {
+          <span class="flex items-center gap-2"><span>{{ t.emoji || '🌍' }}</span><span class="font-bold">{{ t.name }}</span></span>
+        }
+      </ng-template>
+      <ng-template #item let-t>
+        <span class="flex items-center gap-2"><span>{{ t.emoji || '🌍' }}</span><span>{{ t.name }}</span></span>
+      </ng-template>
+    </p-select>
+    @if (!loading() && !sources().length) {
+      <small class="text-light">{{ 'labels-import.no-trip' | translate }}</small>
+    }
+
+    @if (source(); as s) {
+      @if (s.categories.length) {
+        <section class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <h3 class="section-title">{{ 'settings.categories.title' | translate }}</h3>
+            <p-button [label]="'labels-import.all' | translate" [text]="true" size="small" (onClick)="toggleAll('categories')"/>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            @for (c of s.categories; track c.id) {
+              @let had = hasCategory(c.name);
+              <button type="button" class="chip" [class.chip-active]="categoryIds().has(c.id)" [style.--chip-color]="c.color"
+                      [disabled]="had" [attr.title]="had ? ('labels-import.already' | translate) : null" (click)="toggleCategory(c.id)">
+                <span>{{ c.icon }}</span>{{ c.name }}
+                @if (had) {
+                  <i class="pi pi-check text-xs"></i>
+                }
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      @if (s.tags.length) {
+        <section class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <h3 class="section-title">{{ 'settings.tags.title' | translate }}</h3>
+            <p-button [label]="'labels-import.all' | translate" [text]="true" size="small" (onClick)="toggleAll('tags')"/>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            @for (t of s.tags; track t.id) {
+              @let had = hasTag(t.name);
+              <button type="button" class="chip" [class.chip-active]="tagIds().has(t.id)" [style.--chip-color]="t.color || 'var(--p-primary-color)'"
+                      [disabled]="had" [attr.title]="had ? ('labels-import.already' | translate) : null" (click)="toggleTag(t.id)">
+                @if (t.icon) {
+                  <span>{{ t.icon }}</span>
+                } @else {
+                  <i class="pi pi-hashtag text-xs"></i>
+                }
+                {{ t.name }}
+                @if (had) {
+                  <i class="pi pi-check text-xs"></i>
+                }
+              </button>
+            }
+          </div>
+        </section>
+      }
+      <small class="text-light">{{ 'labels-import.hint' | translate }}</small>
+    }
+  </div>
+
+  <ng-template #footer>
+    <p-button [label]="'messages.cancel' | translate" [text]="true" severity="secondary" [disabled]="importing" (onClick)="visible.set(false)"/>
+    <p-button [label]="'labels-import.submit' | translate:{count: count()}" icon="pi pi-download" [loading]="importing"
+              [disabled]="!count()" (onClick)="submit()"/>
+  </ng-template>
+</p-dialog>

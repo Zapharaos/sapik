@@ -75,6 +75,7 @@ export class TripBalancesComponent {
           splitMode: 'equal',
           shares: [{participantId: s.to, value: 1}],
           categoryIds: [],
+          tagIds: [],
         }).subscribe({
           next: () => {
             this.context.refresh().subscribe(() => this.settling = null);

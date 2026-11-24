@@ -38,6 +38,20 @@
                       optionLabel="label" optionValue="value" [allowEmpty]="false" size="small"/>
     }
 
+    @if (trip.tags.length) {
+      <p-select [options]="tagOptions()" [ngModel]="tag()" (ngModelChange)="tag.set($event)" optionLabel="label" optionValue="value"
+                appendTo="body" styleClass="w-full" class="tag-select">
+        <ng-template #selectedItem let-item>
+          @if (item) {
+            <span class="flex items-center gap-2">
+              @if (item.icon) {<span>{{ item.icon }}</span>} @else {<i class="pi pi-hashtag"></i>}
+              <span [class.font-bold]="item.value">{{ item.label }}</span>
+            </span>
+          }
+        </ng-template>
+      </p-select>
+    }
+
     <div class="period">
       <p-datepicker [ngModel]="from()" (ngModelChange)="from.set($event)" dateFormat="dd/mm/yy" [maxDate]="to()"
                     appendTo="body" [placeholder]="'stats.from' | translate" class="flex-1" styleClass="w-full"/>
@@ -49,6 +63,13 @@
                   [ariaLabel]="'stats.whole-trip' | translate"/>
       }
     </div>
+
+    @if (hasSelection()) {
+      <div class="reset">
+        <p-button [label]="'stats.reset' | translate" icon="pi pi-filter-slash" [text]="true" size="small" severity="secondary"
+                  (onClick)="resetSelection()"/>
+      </div>
+    }
   </div>
 
   <!-- Key figures -->
@@ -95,7 +116,7 @@
         }
       </div>
       @for (bar of byCategory(); track bar.key) {
-        <a class="bar-row bar-link" [routerLink]="['/trips', trip.id, 'expenses']" [queryParams]="{category: bar.key}"
+        <a class="bar-row bar-link" [routerLink]="['/trips', trip.id, 'expenses']" [queryParams]="{category: bar.key, tag: tag() ?? undefined}"
            [attr.title]="'budget.see-expenses' | translate">
           <span class="w-7 text-center text-lg">{{ bar.icon }}</span>
           <div class="flex-1 min-w-0">
@@ -108,6 +129,31 @@
         </a>
       }
     </div>
+
+    @if (byTag().length) {
+      <!-- Tags -->
+      <h3 class="section-title px-1 mb-1">{{ 'stats.by-tag' | translate }}</h3>
+      <p class="text-light text-xs px-1 mb-2">{{ 'stats.by-tag-hint' | translate }}</p>
+      <div class="card p-4 mb-6">
+        @for (bar of byTag(); track bar.key) {
+          <a class="bar-row bar-link" [routerLink]="['/trips', trip.id, 'expenses']" [queryParams]="{tag: bar.key}"
+             [attr.title]="'budget.see-expenses' | translate">
+            @if (bar.icon) {
+              <span class="w-7 text-center text-lg">{{ bar.icon }}</span>
+            } @else {
+              <i class="pi pi-hashtag w-7 text-center text-light"></i>
+            }
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between gap-2">
+                <span class="font-semibold truncate">{{ bar.label }}</span>
+                <span class="amount font-bold">{{ bar.value | money:cur }} <span class="text-light text-xs">{{ bar.percent }} %</span></span>
+              </div>
+              <div class="bar-track"><div class="bar" [style.width.%]="bar.percent" [style.background]="bar.color"></div></div>
+            </div>
+          </a>
+        }
+      </div>
+    }
 
     <!-- Payment methods -->
     <h3 class="section-title px-1 mb-2">{{ 'stats.by-payment' | translate }}</h3>
@@ -165,7 +211,7 @@
     }
   } @else {
     <div class="card p-8 text-center text-light">
-      {{ (period() || person() ? 'stats.empty-filter' : 'stats.empty') | translate }}
+      {{ (hasSelection() ? 'stats.empty-filter' : 'stats.empty') | translate }}
     </div>
   }
 }

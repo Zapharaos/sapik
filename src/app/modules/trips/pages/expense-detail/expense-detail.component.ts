@@ -4,7 +4,7 @@ import {Router, RouterLink} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
 import {ImageModule} from 'primeng/image';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {ActivityEntry, Category, Expense, ExpenseService, TripService} from '@core/api';
+import {ActivityEntry, Category, Expense, ExpenseService, TripService, Tag} from '@core/api';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
@@ -46,6 +46,9 @@ export class ExpenseDetailComponent {
 
   protected readonly categories = computed<Category[]>(() =>
     (this.expense()?.categoryIds ?? []).map(id => this.context.category(id)).filter((c): c is Category => !!c));
+
+  protected readonly tags = computed<Tag[]>(() =>
+    (this.expense()?.tagIds ?? []).map(id => this.context.tag(id)).filter((t): t is Tag => !!t));
 
   protected readonly brands = inject(BrandCatalogService);
   protected readonly attachmentKind = attachmentKind;

@@ -1,7 +1,7 @@
 import {Component, computed, DestroyRef, effect, inject, input, LOCALE_ID, OnDestroy, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
-import {Router} from '@angular/router';
+import {Router, RouterLink} from '@angular/router';
 import {debounceTime, forkJoin, Observable, of, Subject, switchMap, catchError, map} from 'rxjs';
 import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
@@ -46,7 +46,7 @@ const LAST_PAYMENT_KEY = 'sapik.lastPayment.';
     FormsModule, ButtonModule, InputTextModule, InputNumberModule, TextareaModule, DatePickerModule, SelectModule,
     SelectButtonModule, CheckboxModule, TooltipModule, TranslateModule,
     BasicLayoutComponent, CurrencySelectComponent, ParticipantAvatarComponent, MoneyPipe,
-    BrandLogoComponent, BrandPickerDialogComponent,
+    BrandLogoComponent, BrandPickerDialogComponent, RouterLink,
   ],
   templateUrl: './expense-form.component.html',
   styleUrl: './expense-form.component.scss',
@@ -101,7 +101,9 @@ export class ExpenseFormComponent implements OnDestroy {
 
   protected splitMode: SplitMode = 'equal';
   protected shareValues: Record<string, number> = {};
-  protected categoryIds = new Set<string>();
+  /** Category of the expense, empty for none. */
+  protected categoryId = '';
+  protected tagIds = new Set<string>();
 
   protected images: ExpenseImage[] = [];
   protected removedImages = new Set<string>();
@@ -244,7 +246,8 @@ export class ExpenseFormComponent implements OnDestroy {
     this.shareValues = Object.fromEntries(trip.participants.map(p => [p.id, 0]));
     e.shares.forEach(s => this.shareValues[s.participantId] = s.value);
     if (e.type === 'transfer') this.transferTo = e.shares[0]?.participantId ?? '';
-    this.categoryIds = new Set(e.categoryIds);
+    this.categoryId = e.categoryIds[0] ?? '';
+    this.tagIds = new Set(e.tagIds ?? []);
     this.images = [...e.images];
     this.rate = e.altCurrency && e.rateSource !== 'manual'
       ? {base: e.currency, quote: e.altCurrency, rate: e.rate, source: e.rateSource, date: e.rateDate}
@@ -498,6 +501,31 @@ export class ExpenseFormComponent implements OnDestroy {
     this.shareValues = Object.fromEntries(participants.map(p => [p.id, select ? 1 : 0]));
   }
 
+  /**
+   * Shortcut for a personal expense: only the payer has a share. Pressed
+   * again, the expense is shared equally by everyone.
+   */
+  togglePersonal() {
+    if (this.isPersonal) {
+      this.selectAll(true);
+      return;
+    }
+    const participants = this.trip()?.participants ?? [];
+    this.splitMode = 'equal';
+    this.shareValues = Object.fromEntries(participants.map(p => [p.id, p.id === this.paidBy ? 1 : 0]));
+  }
+
+  /** Changes the payer; a personal expense stays personal, to the new payer. */
+  setPayer(id: string) {
+    const personal = this.isPersonal;
+    this.paidBy = id;
+    if (personal) {
+      const participants = this.trip()?.participants ?? [];
+      this.splitMode = 'equal';
+      this.shareValues = Object.fromEntries(participants.map(p => [p.id, p.id === id ? 1 : 0]));
+    }
+  }
+
   /** In percent/amounts mode, gives what is left to a participant. */
   fillRemaining(id: string) {
     const remaining = this.remaining;
@@ -529,10 +557,15 @@ export class ExpenseFormComponent implements OnDestroy {
     this.paymentMethod = this.paymentMethod === method ? '' : method;
   }
 
+  /** Selects a category, or removes it when it is already selected. */
   toggleCategory(id: string) {
-    const next = new Set(this.categoryIds);
+    this.categoryId = this.categoryId === id ? '' : id;
+  }
+
+  toggleTag(id: string) {
+    const next = new Set(this.tagIds);
     if (next.has(id)) next.delete(id); else next.add(id);
-    this.categoryIds = next;
+    this.tagIds = next;
   }
 
   onFiles(event: Event) {
@@ -583,7 +616,7 @@ export class ExpenseFormComponent implements OnDestroy {
 
   get canSave(): boolean {
     const hasAmount = (this.amount ?? 0) > 0 || (this.altAmount ?? 0) > 0;
-    const hasTitle = !!this.title.trim() || this.categoryIds.size > 0 || this.type === 'transfer';
+    const hasTitle = !!this.title.trim() || !!this.categoryId || this.type === 'transfer';
     if (this.type === 'transfer' && (!this.transferTo || this.transferTo === this.paidBy)) return false;
     return !this.saving && hasTitle && !!this.wall && !!this.paidBy && !!this.currency && hasAmount && this.preview.valid;
   }
@@ -603,7 +636,7 @@ export class ExpenseFormComponent implements OnDestroy {
       title = this.translate.instant('balance.settle-expense-title', {from, to});
     }
     if (!title) {
-      title = trip.categories.find(c => this.categoryIds.has(c.id))?.name ?? '';
+      title = trip.categories.find(c => c.id === this.categoryId)?.name ?? '';
     }
 
     return {
@@ -620,7 +653,8 @@ export class ExpenseFormComponent implements OnDestroy {
       altAmount: this.altManual ? this.altAmount : null,
       splitMode: this.type === 'transfer' ? 'equal' : this.splitMode,
       shares: this.shares.filter(s => s.value > 0),
-      categoryIds: this.type === 'transfer' ? [] : trip.categories.filter(c => this.categoryIds.has(c.id)).map(c => c.id),
+      categoryIds: this.type === 'transfer' || !trip.categories.some(c => c.id === this.categoryId) ? [] : [this.categoryId],
+      tagIds: this.type === 'transfer' ? [] : (trip.tags ?? []).filter(t => this.tagIds.has(t.id)).map(t => t.id),
     };
   }
 

@@ -74,10 +74,20 @@
       }
       @if (categories().length && e.type === 'expense') {
         <div class="fact">
-          <i class="pi pi-tags"></i>
+          <i class="pi pi-tag"></i>
           <span class="flex-1 flex flex-wrap gap-1.5">
             @for (c of categories(); track c.id) {
               <span class="tag" [style.--chip-color]="c.color">{{ c.icon }} {{ c.name }}</span>
+            }
+          </span>
+        </div>
+      }
+      @if (tags().length) {
+        <div class="fact">
+          <i class="pi pi-hashtag"></i>
+          <span class="flex-1 flex flex-wrap gap-1.5">
+            @for (tag of tags(); track tag.id) {
+              <a class="tag tag-free" [style.--chip-color]="tag.color || null" [routerLink]="['/trips', e.tripId, 'expenses']" [queryParams]="{tag: tag.id}">{{ tag.icon }} {{ tag.name }}</a>
             }
           </span>
         </div>

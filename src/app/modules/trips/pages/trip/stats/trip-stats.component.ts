@@ -1,4 +1,4 @@
-import {Component, computed, inject, signal} from '@angular/core';
+import {Component, computed, effect, inject, signal} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
@@ -14,7 +14,7 @@ import {dayKey, dayToDate, daysBetween, toDayKey} from '@shared/utils/date';
 import {roundMoney} from '@shared/utils/money';
 import {Expense, Participant} from '@core/api';
 import {paymentMethod} from '@core/config/payment-methods.config';
-import {TripContextService} from '../../../services/trip-context.service';
+import {StatsSelection, TripContextService} from '../../../services/trip-context.service';
 
 /** Value of the person selector showing my personal expenses only. */
 const PERSONAL = 'personal';
@@ -46,10 +46,20 @@ export class TripStatsComponent {
   protected readonly context = inject(TripContextService);
   private readonly translate = inject(TranslateService);
 
+  /** Selection kept from a previous visit of this trip's stats (opening a category and coming back). */
+  private readonly kept: StatsSelection | undefined = this.context.statsSelections.get(this.context.trip()?.id ?? '');
+
   /** Currency the stats are shown in: the trip currency or its second currency. */
-  protected readonly currency = signal<string | null>(null);
+  protected readonly currency = signal<string | null>(this.kept?.currency ?? null);
   /** Participant whose share is shown, PERSONAL for my personal expenses, null for the whole group. */
-  protected readonly person = signal<string | null>(null);
+  protected readonly person = signal<string | null>(this.kept?.person ?? null);
+  /** Id of the tag the stats are limited to (a city of a road trip...), null for every expense. */
+  protected readonly tag = signal<string | null>(this.kept?.tag ?? null);
+
+  protected readonly tagOptions = computed(() => [
+    {label: this.translate.instant('stats.all-tags'), icon: '', value: null as string | null},
+    ...(this.context.trip()?.tags ?? []).map(t => ({label: t.name, icon: t.icon, value: t.id as string | null})),
+  ]);
   /** Shows each category as an average per day rather than a total. */
   protected readonly categoryPerDay = signal(this.readCategoryPerDay());
 
@@ -59,8 +69,29 @@ export class TripStatsComponent {
   ];
 
   /** Period shown: first and last day, each optional (open-ended). */
-  protected readonly from = signal<Date | null>(null);
-  protected readonly to = signal<Date | null>(null);
+  protected readonly from = signal<Date | null>(this.kept?.from ?? null);
+  protected readonly to = signal<Date | null>(this.kept?.to ?? null);
+
+  /** Whether anything differs from the default view (whole group, trip currency, whole trip). */
+  protected readonly hasSelection = computed(() =>
+    this.person() !== null || this.tag() !== null || this.period() !== null || (this.currency() !== null && this.currency() !== this.context.trip()?.currency));
+
+  constructor() {
+    effect(() => {
+      const tripId = this.context.trip()?.id;
+      if (!tripId) return;
+      const selection = {currency: this.currency(), person: this.person(), tag: this.tag(), from: this.from(), to: this.to()};
+      this.context.statsSelections.set(tripId, selection);
+    });
+  }
+
+  /** Back to the whole group, in the trip currency, over the whole trip. */
+  resetSelection() {
+    this.currency.set(null);
+    this.person.set(null);
+    this.tag.set(null);
+    this.clearPeriod();
+  }
 
   protected readonly currencyOptions = computed(() => {
     const t = this.context.trip();
@@ -125,8 +156,10 @@ export class TripStatsComponent {
   private readonly spending = computed(() => {
     const person = this.selectedPerson()?.id ?? null;
     const personal = this.personalMode();
+    const tag = this.tag();
     return this.context.expenses().filter(e => {
       if (e.type !== 'expense' || !this.inPeriod(e)) return false;
+      if (tag && !(e.tagIds ?? []).includes(tag)) return false;
       if (personal) return e.personal && e.paidBy === this.context.me();
       if (!person) return !e.personal;
       return e.shares.some(s => s.participantId === person && s.owed > 0);
@@ -190,18 +223,15 @@ export class TripStatsComponent {
     return daysBetween(p?.from || t?.startDate || '', p?.to || t?.endDate || '') > 0;
   });
 
-  /**
-   * Spending per category. An expense with several categories is shared
-   * equally between them so that the bars add up to the total.
-   */
+  /** Spending per category: an expense counts in full in its category. */
   protected readonly byCategory = computed<Bar[]>(() => {
     const t = this.context.trip();
     if (!t) return [];
     const sums = new Map<string, number>();
     for (const e of this.spending()) {
       const value = this.values().get(e.id) ?? 0;
-      const ids = e.categoryIds.length ? e.categoryIds : [''];
-      ids.forEach(id => sums.set(id, (sums.get(id) ?? 0) + value / ids.length));
+      const id = e.categoryIds[0] ?? '';
+      sums.set(id, (sums.get(id) ?? 0) + value);
     }
     const bars = [...sums.entries()].map(([id, value]) => {
       const c = this.context.category(id);
@@ -214,6 +244,27 @@ export class TripStatsComponent {
       };
     });
     return this.withPercent(bars);
+  });
+
+  /**
+   * Spending per tag: an expense counts in full in each of its tags, so the
+   * bars do not add up; each is a share of the total.
+   */
+  protected readonly byTag = computed<Bar[]>(() => {
+    const sums = new Map<string, number>();
+    for (const e of this.spending()) {
+      const value = this.values().get(e.id) ?? 0;
+      (e.tagIds ?? []).forEach(id => sums.set(id, (sums.get(id) ?? 0) + value));
+    }
+    const total = this.total();
+    return [...sums.entries()]
+      .filter(([id]) => !!this.context.tag(id))
+      .map(([id, value]) => ({
+        key: id, label: this.context.tag(id)!.name, icon: this.context.tag(id)!.icon,
+        color: this.context.tag(id)!.color || 'var(--p-primary-color)', value,
+        percent: total ? Math.min(100, Math.round(value / total * 1000) / 10) : 0,
+      }))
+      .sort((a, b) => b.value - a.value);
   });
 
   /** What each participant consumed (their shares). */

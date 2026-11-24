@@ -58,6 +58,16 @@
           </button>
         }
       </div>
+      @if (trip.tags.length) {
+        <div class="chips">
+          @for (t of trip.tags; track t.id) {
+            <button type="button" class="chip" [class.chip-active]="tagFilter() === t.id" [style.--chip-color]="t.color || null"
+                    (click)="toggleTag(t.id)">
+              @if (t.icon) {<span>{{ t.icon }}</span>} @else {<i class="pi pi-hashtag text-xs"></i>}{{ t.name }}
+            </button>
+          }
+        </div>
+      }
     </div>
 
     @for (group of groups(); track group.day) {

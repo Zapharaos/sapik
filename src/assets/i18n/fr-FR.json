@@ -176,7 +176,12 @@
       "time-hint": "Heure locale du lieu de la dépense. Heure inconnue ? Touchez l'horloge.",
       "no-time-hint": "Sans heure : le taux de change du jour est utilisé.",
       "personal-hint": "Dépense perso : seul·e {{name}} la verra, et elle ne compte pas dans les totaux du groupe.",
-      "payment-method": "Moyen de paiement"
+      "payment-method": "Moyen de paiement",
+      "category": "Catégorie",
+      "tags": "Tags",
+      "tags-hint": "Plusieurs possibles : la dépense compte en entier dans chacun, sans diviser son montant.",
+      "no-tags": "Aucun tag dans ce voyage.",
+      "declare-tags": "En déclarer dans les réglages"
     },
     "rate": {
       "live": "taux en direct",
@@ -200,7 +205,8 @@
       "none": "Aucun",
       "remaining-percent": "Reste {{value}} % à répartir",
       "remaining-amount": "Reste {{value}} à répartir",
-      "fill-hint": "touchez un nom pour lui attribuer le reste"
+      "fill-hint": "touchez un nom pour lui attribuer le reste",
+      "personal-hint": "Dépense perso : pour qui paie, visible de cette personne seulement"
     },
     "detail": {
       "shares": "Pour",
@@ -248,7 +254,11 @@
     "category-per-day": "Par jour",
     "per-day-suffix": " /j",
     "over-days": "sur {{count}} jour(s)",
-    "over-expense-days": "sur {{count}} jour(s) de dépenses"
+    "over-expense-days": "sur {{count}} jour(s) de dépenses",
+    "reset": "Réinitialiser",
+    "by-tag": "Par tag",
+    "by-tag-hint": "Chaque dépense compte en entier dans chacun de ses tags : les montants ne s’additionnent pas.",
+    "all-tags": "Tous les tags"
   },
   "settings": {
     "trip": {
@@ -285,7 +295,16 @@
       "backup-files": "Inclure les pièces jointes (photos, PDF…)",
       "backup": "Sauvegarde Sapik (.zip)"
     },
-    "member-hint": "Seul l'organisateur du voyage modifie ces réglages."
+    "member-hint": "Seul l'organisateur du voyage modifie ces réglages.",
+    "tags": {
+      "title": "Tags",
+      "hint": "Pour regrouper des dépenses de catégories différentes : une ville ou une étape d’un roadtrip, une occasion… Une dépense peut en avoir plusieurs.",
+      "add-placeholder": "Nouveau tag",
+      "empty": "Aucun tag.",
+      "error": "Impossible d’enregistrer le tag",
+      "exists": "Un tag porte déjà ce nom",
+      "delete-confirm": "Supprimer le tag « {{name}} » ? Les dépenses sont conservées."
+    }
   },
   "primeng": {
     "dayNames": [
@@ -533,7 +552,10 @@
       "category.added": "{{actor}} a ajouté la catégorie {{subject}}",
       "category.updated": "{{actor}} a modifié une catégorie",
       "category.removed": "{{actor}} a supprimé la catégorie {{subject}}",
-      "budget.updated": "{{actor}} a modifié le budget du groupe"
+      "budget.updated": "{{actor}} a modifié le budget du groupe",
+      "tag.added": "{{actor}} a ajouté le tag {{subject}}",
+      "tag.updated": "{{actor}} a renommé un tag",
+      "tag.removed": "{{actor}} a supprimé le tag {{subject}}"
     },
     "field": {
       "title": "Titre",
@@ -543,7 +565,7 @@
       "date": "Date",
       "paidBy": "Payé par",
       "split": "Pour",
-      "categories": "Catégories",
+      "categories": "Catégorie",
       "paymentMethod": "Paiement",
       "brand": "Marque",
       "notes": "Notes",
@@ -557,7 +579,8 @@
       "endDate": "Fin",
       "duplicateOf": "Copie de",
       "importedFrom": "Importé depuis",
-      "budget": "Budget total"
+      "budget": "Budget total",
+      "tags": "Tags"
     },
     "source": {
       "sapik": "une sauvegarde Sapik",
@@ -594,5 +617,18 @@
     "budget-derived": "Budget (catégories)",
     "elsewhere": "Sans compter {{amount}} dépensés dans des catégories sans budget.",
     "total-hint": "Vide : la somme des budgets par catégorie."
+  },
+  "labels-import": {
+    "open": "Importer catégories et tags d’un autre voyage",
+    "title": "Importer d’un autre voyage",
+    "pick-trip": "Choisir un voyage",
+    "loading": "Chargement des voyages…",
+    "no-trip": "Aucun autre voyage avec des catégories ou des tags.",
+    "all": "Tout",
+    "already": "Déjà dans ce voyage",
+    "hint": "Les catégories et tags sont copiés avec leur icône et leur couleur. Ceux déjà présents (même nom) sont grisés.",
+    "submit": "Importer ({{count}})",
+    "done": "{{categories}} catégorie(s) et {{tags}} tag(s) importés",
+    "error": "Impossible d’importer"
   }
 }

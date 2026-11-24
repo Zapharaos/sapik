@@ -116,7 +116,7 @@
           <h3 class="section-title">{{ (type === 'transfer' ? 'expense.form.from' : 'expense.form.paid-by') | translate }}</h3>
           <div class="people">
             @for (p of trip.participants; track p.id) {
-              <button type="button" class="person" [class.person-active]="paidBy === p.id" (click)="paidBy = p.id">
+              <button type="button" class="person" [class.person-active]="paidBy === p.id" (click)="setPayer(p.id)">
                 <app-participant-avatar [participant]="p" [size]="28"/><span>{{ p.name }}</span>
               </button>
             }
@@ -155,12 +155,15 @@
           <section class="flex flex-col gap-3">
             <div class="flex items-center justify-between gap-2">
               <h3 class="section-title">{{ 'expense.form.split' | translate }}</h3>
-              @if (splitMode === 'equal') {
-                <div class="flex gap-1">
+              <div class="flex gap-1">
+                @if (splitMode === 'equal') {
                   <p-button type="button" [label]="'expense.split.all' | translate" [text]="true" size="small" (onClick)="selectAll(true)"/>
                   <p-button type="button" [label]="'expense.split.none' | translate" [text]="true" size="small" severity="secondary" (onClick)="selectAll(false)"/>
-                </div>
-              }
+                }
+                <p-button type="button" [label]="'expense.personal' | translate" icon="pi pi-lock" size="small"
+                          [outlined]="!isPersonal" [severity]="isPersonal ? 'primary' : 'secondary'" (onClick)="togglePersonal()"
+                          [pTooltip]="'expense.split.personal-hint' | translate" tooltipPosition="top"/>
+              </div>
             </div>
             <p-selectbutton [options]="splitOptions" [ngModel]="splitMode" (ngModelChange)="onSplitModeChange($event)" name="splitMode"
                             optionValue="value" [allowEmpty]="false" styleClass="w-full split-switch">
@@ -208,16 +211,39 @@
             }
           </section>
 
-          <!-- Categories -->
+          <!-- Category -->
           <section class="flex flex-col gap-2">
-            <h3 class="section-title">{{ 'expense.form.categories' | translate }}</h3>
+            <h3 class="section-title">{{ 'expense.form.category' | translate }}</h3>
             <div class="flex flex-wrap gap-2">
               @for (c of trip.categories; track c.id) {
-                <button type="button" class="chip" [class.chip-active]="categoryIds.has(c.id)" [style.--chip-color]="c.color" (click)="toggleCategory(c.id)">
+                <button type="button" class="chip" [class.chip-active]="categoryId === c.id" [style.--chip-color]="c.color" (click)="toggleCategory(c.id)">
                   <span>{{ c.icon }}</span>{{ c.name }}
                 </button>
               }
             </div>
+          </section>
+
+          <!-- Tags -->
+          <section class="flex flex-col gap-2">
+            <h3 class="section-title">{{ 'expense.form.tags' | translate }}</h3>
+            @if (trip.tags.length) {
+              <div class="flex flex-wrap gap-2">
+                @for (t of trip.tags; track t.id) {
+                  <button type="button" class="chip" [class.chip-active]="tagIds.has(t.id)" [style.--chip-color]="t.color || 'var(--p-primary-color)'"
+                          (click)="toggleTag(t.id)">
+                    @if (t.icon) {<span>{{ t.icon }}</span>} @else {<i class="pi pi-hashtag text-xs"></i>}{{ t.name }}
+                  </button>
+                }
+              </div>
+              <small class="text-light px-1">{{ 'expense.form.tags-hint' | translate }}</small>
+            } @else {
+              <small class="text-light px-1">
+                {{ 'expense.form.no-tags' | translate }}
+                @if (context.isOwner()) {
+                  <a class="text-primary" [routerLink]="['/trips', trip.id, 'settings']">{{ 'expense.form.declare-tags' | translate }}</a>
+                }
+              </small>
+            }
           </section>
         }
 

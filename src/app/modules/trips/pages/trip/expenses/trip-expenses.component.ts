@@ -40,7 +40,9 @@ export class TripExpensesComponent {
 
   protected readonly search = signal('');
   /** A category id, or "none" for the expenses without one; set from ?category= (stats, budget). */
-  protected readonly categoryFilter = signal<string | null>(inject(ActivatedRoute).snapshot.queryParamMap.get('category'));
+  protected readonly categoryFilter = signal<string | null>(this.queryParam('category'));
+  /** A tag id; set from ?tag= (stats, an expense). */
+  protected readonly tagFilter = signal<string | null>(this.queryParam('tag'));
   /** Whether some expenses have no category (the "none" filter is offered then). */
   protected readonly hasUncategorized = computed(() => this.context.expenses().some(e => !e.categoryIds.length));
   protected readonly mineFilter = signal<MineFilter | null>(null);
@@ -69,6 +71,7 @@ export class TripExpensesComponent {
   protected readonly groups = computed<DayGroup[]>(() => {
     const query = this.search().trim().toLowerCase();
     const category = this.categoryFilter();
+    const tag = this.tagFilter();
     const me = this.context.me();
     const mine = me ? this.mineFilter() : null;
     const personalOnly = mine === 'personal' && this.hasPersonal();
@@ -82,6 +85,7 @@ export class TripExpensesComponent {
       if (mine === 'paid-for-me' && (e.paidBy === me || !e.shares.some(s => s.participantId === me))) continue;
       if (this.ticketsOnly() && !e.images.some(i => i.kind === 'ticket')) continue;
       if (category === 'none' ? e.categoryIds.length > 0 : category && !e.categoryIds.includes(category)) continue;
+      if (tag && !(e.tagIds ?? []).includes(tag)) continue;
       if (query && !this.matches(e, query)) continue;
 
       const day = dayKey(e.date);
@@ -110,6 +114,7 @@ export class TripExpensesComponent {
   private matches(e: Expense, query: string): boolean {
     if (e.title.toLowerCase().includes(query) || e.notes.toLowerCase().includes(query)) return true;
     if (this.context.participant(e.paidBy)?.name.toLowerCase().includes(query)) return true;
+    if ((e.tagIds ?? []).some(id => this.context.tag(id)?.name.toLowerCase().includes(query))) return true;
     return e.categoryIds.some(id => this.context.category(id)?.name.toLowerCase().includes(query));
   }
 
@@ -130,6 +135,14 @@ export class TripExpensesComponent {
 
   toggleCategory(id: string) {
     this.categoryFilter.update(current => current === id ? null : id);
+  }
+
+  toggleTag(id: string) {
+    this.tagFilter.update(current => current === id ? null : id);
+  }
+
+  private queryParam(name: string): string | null {
+    return inject(ActivatedRoute).snapshot.queryParamMap.get(name);
   }
 
   open(e: Expense) {

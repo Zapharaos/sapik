@@ -2,7 +2,7 @@ import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {BASE_PATH} from '../variables';
-import {Balances, Category, CategoryInput, Participant, ParticipantInput, Trip, TripInput, ImportResult, ActivityEntry, BudgetInput, BudgetReport} from '../model/models';
+import {Balances, Category, CategoryInput, Tag, TagInput, ImportLabelsInput, ImportLabelsResult, Participant, ParticipantInput, Trip, TripInput, ImportResult, ActivityEntry, BudgetInput, BudgetReport} from '../model/models';
 
 @Injectable({
   providedIn: 'root'
@@ -139,5 +139,22 @@ export class TripService {
 
   deleteCategory(tripId: string, categoryId: string): Observable<void> {
     return this.http.delete<void>(this.url(`/${tripId}/categories/${categoryId}`));
+  }
+
+  addTag(tripId: string, input: TagInput): Observable<Tag> {
+    return this.http.post<Tag>(this.url(`/${tripId}/tags`), input);
+  }
+
+  updateTag(tripId: string, tagId: string, input: TagInput): Observable<Tag> {
+    return this.http.put<Tag>(this.url(`/${tripId}/tags/${tagId}`), input);
+  }
+
+  deleteTag(tripId: string, tagId: string): Observable<void> {
+    return this.http.delete<void>(this.url(`/${tripId}/tags/${tagId}`));
+  }
+
+  /** Copies categories and tags of another trip (those whose name the trip has are skipped). */
+  importLabels(tripId: string, input: ImportLabelsInput): Observable<ImportLabelsResult> {
+    return this.http.post<ImportLabelsResult>(this.url(`/${tripId}/labels/import`), input);
   }
 }

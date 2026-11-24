@@ -67,6 +67,17 @@
   align-items: center;
 }
 
+.tag-select {
+  grid-column: 1 / -1;
+}
+
+.reset {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -.25rem;
+}
+
 .period {
   grid-column: 1 / -1;
   display: flex;

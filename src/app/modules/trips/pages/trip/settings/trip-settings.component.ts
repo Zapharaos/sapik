@@ -7,11 +7,12 @@ import {InputTextModule} from 'primeng/inputtext';
 import {DialogModule} from 'primeng/dialog';
 import {CheckboxModule} from 'primeng/checkbox';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
-import {Category, Participant, Trip, TripService} from '@core/api';
+import {Category, ImportLabelsResult, Participant, Tag, Trip, TripService} from '@core/api';
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
 import {TripContextService} from '../../../services/trip-context.service';
 import {TripFormDialogComponent} from '../../../components/trip-form-dialog/trip-form-dialog.component';
+import {LabelsImportDialogComponent} from '../../../components/labels-import-dialog/labels-import-dialog.component';
 import {TripActionsService} from '../../../services/trip-actions.service';
 import {LocaleService} from '@core/services/locale.service';
 import {dayToDate, daysBetween} from '@shared/utils/date';
@@ -22,7 +23,7 @@ const COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#06b6d4'
 @Component({
   selector: 'app-trip-settings',
   standalone: true,
-  imports: [FormsModule, DatePipe, ButtonModule, InputTextModule, DialogModule, CheckboxModule, TranslateModule, ParticipantAvatarComponent, TripFormDialogComponent],
+  imports: [FormsModule, DatePipe, ButtonModule, InputTextModule, DialogModule, CheckboxModule, TranslateModule, ParticipantAvatarComponent, TripFormDialogComponent, LabelsImportDialogComponent],
   templateUrl: './trip-settings.component.html',
   styleUrl: './trip-settings.component.scss',
 })
@@ -55,6 +56,9 @@ export class TripSettingsComponent {
 
   protected newCategory = {name: '', icon: '🏷️', color: COLORS[6]};
   protected editingCategory: {id: string, name: string, icon: string, color: string} | null = null;
+  protected newTag = {name: '', icon: '📍', color: COLORS[9]};
+  protected editingTag: {id: string, name: string, icon: string, color: string} | null = null;
+  protected showLabelsImport = false;
 
   private get tripId(): string {
     return this.context.trip()!.id;
@@ -216,6 +220,58 @@ export class TripSettingsComponent {
         error: this.fail('settings.categories.error'),
       });
     }, undefined, this.translate.instant('settings.categories.delete-confirm', {name: c.name}));
+  }
+
+  // ── Tags ─────────────────────────────────────────────────────────────────
+
+  addTag() {
+    const t = this.newTag;
+    if (!t.name.trim()) return;
+    this.tripService.addTag(this.tripId, {name: t.name.trim(), icon: t.icon.trim(), color: t.color}).subscribe({
+      next: () => {
+        this.newTag = {name: '', icon: '📍', color: COLORS[9]};
+        this.reload();
+      },
+      error: this.failTag(),
+    });
+  }
+
+  editTag(t: Tag) {
+    this.editingTag = {id: t.id, name: t.name, icon: t.icon, color: t.color};
+  }
+
+  saveTag() {
+    const t = this.editingTag;
+    if (!t?.name.trim()) return;
+    this.tripService.updateTag(this.tripId, t.id, {name: t.name.trim(), icon: t.icon.trim(), color: t.color}).subscribe({
+      next: () => {
+        this.editingTag = null;
+        this.reload();
+      },
+      error: this.failTag(),
+    });
+  }
+
+  deleteTag(t: Tag) {
+    this.notify.showDeleteConfirmation(() => {
+      this.tripService.deleteTag(this.tripId, t.id).subscribe({
+        next: () => this.reload(),
+        error: this.failTag(),
+      });
+    }, undefined, this.translate.instant('settings.tags.delete-confirm', {name: t.name}));
+  }
+
+  /** Tells what was copied from another trip. */
+  onLabelsImported(result: ImportLabelsResult) {
+    this.reload();
+    this.notify.showToastSuccess(this.translate.instant('labels-import.done', {categories: result.categories, tags: result.tags}));
+  }
+
+  /** A tag of that name already exists (409), or another error. */
+  private failTag() {
+    return (err: {status?: number}) => err?.status === 409
+      ? this.notify.showToastErrorWithTranslate('settings.tags.exists', err)
+      : this.fail('settings.tags.error')(err);
   }
 
   // ── Trip ─────────────────────────────────────────────────────────────────

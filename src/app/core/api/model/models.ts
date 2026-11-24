@@ -50,6 +50,7 @@ export interface Trip {
   endDate: string;
   participants: Participant[];
   categories: Category[];
+  tags: Tag[];
   /** When the trip was archived (RFC 3339), empty while it is active. */
   archivedAt: string;
   createdAt: string;
@@ -146,7 +147,10 @@ export interface Expense {
   shares: Share[];
   /** Paid by its only beneficiary: visible to them only, left out of the shared figures. */
   personal: boolean;
+  /** Category of the expense: one at most. */
   categoryIds: string[];
+  /** Tags of the trip (a city, an occasion): the expense counts in full in each. */
+  tagIds: string[];
   images: ExpenseImage[];
   createdAt: string;
   updatedAt: string;
@@ -175,7 +179,9 @@ export interface ExpenseInput {
   altAmount: number | null;
   splitMode: SplitMode;
   shares: ShareInput[];
+  /** One category at most. */
   categoryIds: string[];
+  tagIds: string[];
 }
 
 export interface Balance {
@@ -327,4 +333,37 @@ export interface SignupInput {
 export interface JoinResponse {
   tripId: string;
   participantId: string;
+}
+
+/** Groups expenses across categories (a city of a road trip, an occasion). */
+export interface Tag {
+  id: string;
+  tripId: string;
+  name: string;
+  /** Emoji, empty for the default one. */
+  icon: string;
+  /** Hex color, empty for the default one. */
+  color: string;
+  position: number;
+}
+
+export interface TagInput {
+  name: string;
+  icon: string;
+  color: string;
+  position?: number;
+}
+
+/** Categories and tags of another trip to copy. */
+export interface ImportLabelsInput {
+  sourceTripId: string;
+  categoryIds: string[];
+  tagIds: string[];
+}
+
+export interface ImportLabelsResult {
+  categories: number;
+  tags: number;
+  /** Picked but already in the trip (same name). */
+  skipped: number;
 }

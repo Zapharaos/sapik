@@ -28,6 +28,9 @@ const ICONS: Record<string, string> = {
   'category.added': 'pi pi-tag',
   'category.updated': 'pi pi-tag',
   'category.removed': 'pi pi-tag',
+  'tag.added': 'pi pi-hashtag',
+  'tag.updated': 'pi pi-hashtag',
+  'tag.removed': 'pi pi-hashtag',
 };
 
 /** What a new or deleted expense shows of itself; an update shows every change. */
