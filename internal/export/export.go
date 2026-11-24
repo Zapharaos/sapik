@@ -59,6 +59,10 @@ func ExpensesTable(t Trip, l Labels, withPreamble bool) *spit.Table {
 	for _, p := range tr.Participants {
 		participants[p.ID] = p.Name
 	}
+	tagNames := map[uuid.UUID]string{}
+	for _, tag := range tr.Tags {
+		tagNames[tag.ID] = tag.Name
+	}
 	categories := map[uuid.UUID]string{}
 	for _, c := range tr.Categories {
 		categories[c.ID] = c.Name
@@ -78,6 +82,7 @@ func ExpensesTable(t Trip, l Labels, withPreamble bool) *spit.Table {
 		spit.NewColumn("paidBy", l.PaidBy).WithWidth(14),
 		spit.NewColumn("payment", l.PaymentMethod).WithWidth(14),
 		spit.NewColumn("categories", l.Categories).WithWidth(22),
+		spit.NewColumn("tags", l.Tags).WithWidth(22),
 		spit.NewColumn("", l.Paid).WithSubColumns(spit.Columns{
 			spit.NewColumn("amount", l.Amount).WithStyle(&spit.Style{NumFmt: "#,##0.00", Alignment: spit.AlignmentRight}),
 			spit.NewColumn("currency", l.Currency).WithWidth(8),
@@ -126,6 +131,13 @@ func ExpensesTable(t Trip, l Labels, withPreamble bool) *spit.Table {
 			}
 		}
 		row["categories"] = strings.Join(names, ", ")
+		tags := []string{}
+		for _, id := range e.TagIDs {
+			if name, ok := tagNames[id]; ok {
+				tags = append(tags, name)
+			}
+		}
+		row["tags"] = strings.Join(tags, ", ")
 		if e.AltCurrency != "" {
 			row["altAmount"] = e.AltAmount
 			row["altCurrency"] = e.AltCurrency

@@ -185,7 +185,7 @@ func (h *Handler) restore(w http.ResponseWriter, r *http.Request, a archive.Arch
 	if len(categories) == 0 {
 		categories = trip.DefaultCategories()
 	}
-	t, err := h.trips.Restore(ctx, in, participants, categories, userFrom(r).ID)
+	t, err := h.trips.Restore(ctx, in, participants, categories, a.TagInputs(), userFrom(r).ID)
 	if err != nil {
 		render.Error(w, r, err, "Create trip")
 		return
@@ -193,6 +193,7 @@ func (h *Handler) restore(w http.ResponseWriter, r *http.Request, a archive.Arch
 
 	result := ImportResult{Skipped: []string{}}
 	participantRefs, categoryRefs := a.Refs(t)
+	tagRefs := a.TagRefs(t)
 	// Whoever made the backup gets their place back, with their personal expenses.
 	if me, ok := a.MeIn(participantRefs); ok {
 		if err := h.trips.Claim(ctx, t.ID, me, userFrom(r).ID); err != nil {
@@ -200,7 +201,7 @@ func (h *Handler) restore(w http.ResponseWriter, r *http.Request, a archive.Arch
 		}
 	}
 	for _, x := range a.Expenses {
-		e, err := x.Build(t, participantRefs, categoryRefs)
+		e, err := x.Build(t, participantRefs, categoryRefs, tagRefs)
 		if err != nil {
 			result.Skipped = append(result.Skipped, fmt.Sprintf("%s: %v", strings.TrimSpace(x.Title), err))
 			continue

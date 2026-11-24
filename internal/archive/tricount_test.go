@@ -159,7 +159,7 @@ func TestTricountFetch(t *testing.T) {
 	p := func(i int) uuid.UUID { return tr.Participants[i].ID }
 	built := []expense.Expense{}
 	for _, x := range a.Expenses {
-		e, err := x.Build(tr, pm, cm)
+		e, err := x.Build(tr, pm, cm, nil)
 		if err != nil {
 			t.Fatalf("%s: %v", x.Title, err)
 		}

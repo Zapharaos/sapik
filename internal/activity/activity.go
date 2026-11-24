@@ -43,6 +43,9 @@ const (
 	CategoryAdded       Action = "category.added"
 	CategoryUpdated     Action = "category.updated"
 	CategoryRemoved     Action = "category.removed"
+	TagAdded            Action = "tag.added"
+	TagUpdated          Action = "tag.updated"
+	TagRemoved          Action = "tag.removed"
 	BudgetUpdated       Action = "budget.updated"
 )
 
@@ -204,7 +207,7 @@ func ForExpense(action Action, before, after *expense.Expense, t trip.Trip) Entr
 }
 
 // expenseFields are the fields of an expense shown in the history, in order.
-var expenseFields = []string{"title", "type", "amount", "altAmount", "date", "paidBy", "split", "categories", "paymentMethod", "brand", "notes"}
+var expenseFields = []string{"title", "type", "amount", "altAmount", "date", "paidBy", "split", "categories", "tags", "paymentMethod", "brand", "notes"}
 
 // describe gives the displayed value of each field of an expense (none for nil).
 func describe(x *expense.Expense, t trip.Trip) map[string]string {
@@ -244,6 +247,16 @@ func describe(x *expense.Expense, t trip.Trip) map[string]string {
 	}
 	sort.Strings(cats)
 	d["categories"] = strings.Join(cats, ", ")
+	tagNames := map[uuid.UUID]string{}
+	for _, tag := range t.Tags {
+		tagNames[tag.ID] = strings.TrimSpace(tag.Icon + " " + tag.Name)
+	}
+	tags := []string{}
+	for _, id := range x.TagIDs {
+		tags = append(tags, tagNames[id])
+	}
+	sort.Strings(tags)
+	d["tags"] = strings.Join(tags, ", ")
 	d["paymentMethod"] = string(x.PaymentMethod)
 	d["brand"] = x.Brand
 	d["notes"] = x.Notes

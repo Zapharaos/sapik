@@ -52,6 +52,7 @@ type Trip struct {
 	EndDate      string        `json:"endDate"`
 	Participants []Participant `json:"participants"`
 	Categories   []Category    `json:"categories"`
+	Tags         []Tag         `json:"tags,omitempty"`
 	// Me is the ref of the participant who made the backup (empty when none):
 	// whoever imports it becomes that participant.
 	Me string `json:"me,omitempty"`
@@ -61,6 +62,13 @@ type Participant struct {
 	Ref   string `json:"ref"`
 	Name  string `json:"name"`
 	Color string `json:"color"`
+}
+
+type Tag struct {
+	Ref   string `json:"ref"`
+	Name  string `json:"name"`
+	Icon  string `json:"icon,omitempty"`
+	Color string `json:"color,omitempty"`
 }
 
 type Category struct {
@@ -92,6 +100,8 @@ type Expense struct {
 	SplitMode   expense.SplitMode `json:"splitMode"`
 	Shares      []Share           `json:"shares"`
 	Categories  []string          `json:"categories"`
+	// Tags are refs of tags of the trip.
+	Tags        []string          `json:"tags,omitempty"`
 	Attachments []Attachment      `json:"attachments"`
 }
 
@@ -121,6 +131,9 @@ func FromTrip(t trip.Trip, expenses []expense.Expense, withFiles bool) Archive {
 	for _, c := range t.Categories {
 		a.Trip.Categories = append(a.Trip.Categories, Category{Ref: c.ID.String(), Name: c.Name, Icon: c.Icon, Color: c.Color})
 	}
+	for _, tag := range t.Tags {
+		a.Trip.Tags = append(a.Trip.Tags, Tag{Ref: tag.ID.String(), Name: tag.Name, Icon: tag.Icon, Color: tag.Color})
+	}
 	// Oldest first, so that a restored trip lists them in the same order.
 	for i := len(expenses) - 1; i >= 0; i-- {
 		e := expenses[i]
@@ -135,6 +148,9 @@ func FromTrip(t trip.Trip, expenses []expense.Expense, withFiles bool) Archive {
 		}
 		for _, id := range e.CategoryIDs {
 			x.Categories = append(x.Categories, id.String())
+		}
+		for _, id := range e.TagIDs {
+			x.Tags = append(x.Tags, id.String())
 		}
 		for _, img := range e.Images {
 			att := Attachment{Filename: img.Filename, Kind: img.Kind}
@@ -271,6 +287,65 @@ func (a Archive) TripInput() (trip.Input, []trip.ParticipantInput, []trip.Catego
 	return in, participants, categories, nil
 }
 
+// TagInputs returns the tags of the trip to create: those of the archive, and
+// for older backups whose expenses have several categories, one per category
+// that is not the first of an expense (it becomes a tag of the same name).
+func (a Archive) TagInputs() []trip.TagInput {
+	tags := []trip.TagInput{}
+	seen := map[string]bool{}
+	add := func(name, icon, color string) {
+		in := trip.TagInput{Name: name, Icon: icon, Color: color}
+		in.Normalize()
+		if in.Validate() != nil || seen[strings.ToLower(in.Name)] {
+			return
+		}
+		seen[strings.ToLower(in.Name)] = true
+		tags = append(tags, in)
+	}
+	for _, tag := range a.Trip.Tags {
+		add(tag.Name, tag.Icon, tag.Color)
+	}
+	categories := map[string]Category{}
+	for _, c := range a.Trip.Categories {
+		categories[c.Ref] = c
+	}
+	for _, x := range a.Expenses {
+		for i, ref := range x.Categories {
+			if c := categories[ref]; i > 0 && ref != x.Categories[0] {
+				add(c.Name, c.Icon, c.Color)
+			}
+		}
+	}
+	return tags
+}
+
+// TagRefs maps the refs of the archive's tags to the tags of the trip created
+// from it, by name; "category:<ref>" maps a category to the tag it became.
+func (a Archive) TagRefs(t trip.Trip) map[string]uuid.UUID {
+	byName := map[string]uuid.UUID{}
+	for _, tag := range t.Tags {
+		byName[strings.ToLower(tag.Name)] = tag.ID
+	}
+	find := func(name string) (uuid.UUID, bool) {
+		in := trip.TagInput{Name: name}
+		in.Normalize()
+		id, ok := byName[strings.ToLower(in.Name)]
+		return id, ok
+	}
+	refs := map[string]uuid.UUID{}
+	for _, tag := range a.Trip.Tags {
+		if id, ok := find(tag.Name); ok {
+			refs[tag.Ref] = id
+		}
+	}
+	for _, c := range a.Trip.Categories {
+		if id, ok := find(c.Name); ok {
+			refs["category:"+c.Ref] = id
+		}
+	}
+	return refs
+}
+
 // MeIn returns the participant of a trip created from the archive that made the backup.
 func (a Archive) MeIn(participants map[string]uuid.UUID) (uuid.UUID, bool) {
 	id, ok := participants[a.Trip.Me]
@@ -296,7 +371,7 @@ func (a Archive) Refs(t trip.Trip) (participants, categories map[string]uuid.UUI
 
 // Build checks an archived expense and turns it into an expense of the trip
 // created from the archive.
-func (x Expense) Build(t trip.Trip, participants, categories map[string]uuid.UUID) (expense.Expense, error) {
+func (x Expense) Build(t trip.Trip, participants, categories, tags map[string]uuid.UUID) (expense.Expense, error) {
 	if x.Type == "" {
 		x.Type = expense.TypeExpense
 	}
@@ -322,7 +397,7 @@ func (x Expense) Build(t trip.Trip, participants, categories map[string]uuid.UUI
 	e := expense.Expense{
 		TripID: t.ID, Type: x.Type, Title: title, Notes: strings.TrimSpace(x.Notes), Brand: strings.TrimSpace(x.Brand),
 		Date: date, PaidBy: paidBy, PaymentMethod: x.PaymentMethod, Currency: money.Normalize(x.Currency),
-		SplitMode: x.SplitMode, CategoryIDs: []uuid.UUID{}, Images: []expense.Image{},
+		SplitMode: x.SplitMode, CategoryIDs: []uuid.UUID{}, TagIDs: []uuid.UUID{}, Images: []expense.Image{},
 	}
 	if e.SplitMode == "" {
 		e.SplitMode = expense.SplitEqual
@@ -374,11 +449,28 @@ func (x Expense) Build(t trip.Trip, participants, categories map[string]uuid.UUI
 	}
 	e.Personal = e.Type == expense.TypeExpense && len(e.Shares) == 1 && e.Shares[0].ParticipantID == e.PaidBy
 
+	// Older backups may give several categories: the first one stays, the
+	// others are the tags they became (see TagInputs).
 	seen := map[uuid.UUID]bool{}
-	for _, ref := range x.Categories {
-		if id, ok := categories[ref]; ok && !seen[id] {
+	addTag := func(id uuid.UUID, ok bool) {
+		if ok && !seen[id] {
 			seen[id] = true
+			e.TagIDs = append(e.TagIDs, id)
+		}
+	}
+	for _, ref := range x.Tags {
+		id, ok := tags[ref]
+		addTag(id, ok)
+	}
+	for _, ref := range x.Categories {
+		id, ok := categories[ref]
+		switch {
+		case !ok:
+		case len(e.CategoryIDs) == 0:
 			e.CategoryIDs = append(e.CategoryIDs, id)
+		case id != e.CategoryIDs[0]:
+			tagID, ok := tags["category:"+ref]
+			addTag(tagID, ok)
 		}
 	}
 	return e, nil

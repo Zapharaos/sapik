@@ -98,12 +98,17 @@ type Expense struct {
 	SplitMode SplitMode `json:"splitMode"`
 	// Personal is set on an expense paid by its only beneficiary: it is
 	// visible to that participant only and left out of the shared figures.
-	Personal    bool        `json:"personal"`
-	Shares      []Share     `json:"shares"`
+	Personal bool    `json:"personal"`
+	Shares   []Share `json:"shares"`
+	// CategoryIDs holds the category of the expense: one at most, the whole
+	// amount counts in it.
 	CategoryIDs []uuid.UUID `json:"categoryIds"`
-	Images      []Image     `json:"images"`
-	CreatedAt   time.Time   `json:"createdAt"`
-	UpdatedAt   time.Time   `json:"updatedAt"`
+	// TagIDs are the tags of the trip the expense has (a city, an
+	// occasion): it counts in full in each of them.
+	TagIDs    []uuid.UUID `json:"tagIds"`
+	Images    []Image   `json:"images"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
 }
 
 // Share is the part of an expense owed by a participant.
@@ -173,6 +178,7 @@ type Input struct {
 	SplitMode     SplitMode     `json:"splitMode"`
 	Shares        []ShareInput  `json:"shares"`
 	CategoryIDs   []uuid.UUID   `json:"categoryIds"`
+	TagIDs        []uuid.UUID   `json:"tagIds"`
 }
 
 // RateProvider resolves exchange rates.
@@ -242,6 +248,23 @@ func Build(ctx context.Context, in Input, t trip.Trip, rp RateProvider) (Expense
 			categoryIDs = append(categoryIDs, id)
 		}
 	}
+	if len(categoryIDs) > 1 {
+		return Expense{}, errors.New("an expense has one category at most")
+	}
+	tags := map[uuid.UUID]bool{}
+	for _, tag := range t.Tags {
+		tags[tag.ID] = true
+	}
+	tagIDs := []uuid.UUID{}
+	for _, id := range in.TagIDs {
+		if !tags[id] {
+			return Expense{}, errors.New("tagIds must reference tags of the trip")
+		}
+		if !seen[id] {
+			seen[id] = true
+			tagIDs = append(tagIDs, id)
+		}
+	}
 
 	e := Expense{
 		TripID:        t.ID,
@@ -255,6 +278,7 @@ func Build(ctx context.Context, in Input, t trip.Trip, rp RateProvider) (Expense
 		Currency:      in.Currency,
 		SplitMode:     in.SplitMode,
 		CategoryIDs:   categoryIDs,
+		TagIDs:        tagIDs,
 		Images:        []Image{},
 	}
 

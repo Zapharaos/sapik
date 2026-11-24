@@ -54,9 +54,33 @@ func TestBudget(t *testing.T) {
 
 	ptr := func(v float64) *float64 { return &v }
 	both := []expense.ShareInput{{ParticipantID: a, Value: 1}, {ParticipantID: b, Value: 1}}
-	// Dinner 40 (20 each), hotel 100 in two categories, Bob's own souvenir 10, a transfer that counts nowhere.
+	// Dinner 40 (20 each), hotel 100, Bob's own souvenir 10, a transfer that counts nowhere.
 	ana.expect(201, "POST", tripURL+"/expenses", expense.Input{Title: "Dinner", Date: "2026-10-20", PaidBy: a, Amount: ptr(40), Shares: both, CategoryIDs: []uuid.UUID{restaurant}}, nil)
-	ana.expect(201, "POST", tripURL+"/expenses", expense.Input{Title: "Hotel", Date: "2026-10-20", PaidBy: a, Amount: ptr(100), Shares: both, CategoryIDs: []uuid.UUID{hotel, restaurant}}, nil)
+	// Tags are declared in the trip (by its owner), one per name.
+	var rome, centre trip.Tag
+	ana.expect(201, "POST", tripURL+"/tags", trip.TagInput{Name: "  Rome "}, &rome)
+	ana.expect(201, "POST", tripURL+"/tags", trip.TagInput{Name: "Centre"}, &centre)
+	ana.expect(409, "POST", tripURL+"/tags", trip.TagInput{Name: "rome"}, nil)
+	bob.expect(403, "POST", tripURL+"/tags", trip.TagInput{Name: "Bob's"}, nil)
+	if rome.Name != "Rome" {
+		t.Fatalf("tag name: %q", rome.Name)
+	}
+
+	// One category at most, several tags of the trip.
+	ana.expect(400, "POST", tripURL+"/expenses", expense.Input{Title: "Hotel", Date: "2026-10-20", PaidBy: a, Amount: ptr(100), Shares: both, CategoryIDs: []uuid.UUID{hotel, restaurant}}, nil)
+	ana.expect(400, "POST", tripURL+"/expenses", expense.Input{Title: "Hotel", Date: "2026-10-20", PaidBy: a, Amount: ptr(100), Shares: both, TagIDs: []uuid.UUID{uuid.New()}}, nil)
+	var hotelExpense expense.Expense
+	ana.expect(201, "POST", tripURL+"/expenses", expense.Input{Title: "Hotel", Date: "2026-10-20", PaidBy: a, Amount: ptr(100), Shares: both, CategoryIDs: []uuid.UUID{hotel},
+		TagIDs: []uuid.UUID{centre.ID, rome.ID, rome.ID}}, &hotelExpense)
+	if len(hotelExpense.TagIDs) != 2 || hotelExpense.TagIDs[0] != rome.ID || hotelExpense.TagIDs[1] != centre.ID {
+		t.Fatalf("tags: %v", hotelExpense.TagIDs)
+	}
+	// Removing a tag takes it off its expenses.
+	ana.expect(204, "DELETE", tripURL+"/tags/"+centre.ID.String(), nil, nil)
+	ana.expect(200, "GET", tripURL+"/expenses/"+hotelExpense.ID.String(), nil, &hotelExpense)
+	if len(hotelExpense.TagIDs) != 1 || hotelExpense.TagIDs[0] != rome.ID {
+		t.Fatalf("tags after removing one: %v", hotelExpense.TagIDs)
+	}
 	bob.expect(201, "POST", tripURL+"/expenses", expense.Input{Title: "Souvenir", Date: "2026-10-21", PaidBy: b, Amount: ptr(10),
 		Shares: []expense.ShareInput{{ParticipantID: b, Value: 1}}, CategoryIDs: []uuid.UUID{shopping}}, nil)
 	bob.expect(201, "POST", tripURL+"/expenses", expense.Input{Title: "Back", Type: expense.TypeTransfer, Date: "2026-10-22", PaidBy: b, Amount: ptr(70),
@@ -69,9 +93,9 @@ func TestBudget(t *testing.T) {
 	ana.expect(400, "PUT", tripURL+"/budget/group", bad, nil)
 	var rep budget.Report
 	ana.expect(200, "PUT", tripURL+"/budget/group", group, &rep)
-	// Shared spending: 40 + 100, the hotel split between its two categories.
+	// Shared spending: 40 + 100, each expense in full in its category.
 	if rep.Group.Total.Budget != 300 || rep.Group.Total.Spent != 140 || len(rep.Group.Categories) != 1 ||
-		*rep.Group.Categories[0].CategoryID != restaurant || rep.Group.Categories[0].Budget != 50 || rep.Group.Categories[0].Spent != 90 {
+		*rep.Group.Categories[0].CategoryID != restaurant || rep.Group.Categories[0].Budget != 50 || rep.Group.Categories[0].Spent != 40 {
 		t.Fatalf("group budget: %+v", rep.Group)
 	}
 
@@ -89,7 +113,7 @@ func TestBudget(t *testing.T) {
 
 	// Without a total, the category budgets add up to one, against the spending in those categories.
 	bob.expect(200, "PUT", tripURL+"/budget/mine", budget.Input{Categories: map[uuid.UUID]float64{shopping: 15, restaurant: 40}}, &rep)
-	if !rep.Mine.Derived || rep.Mine.Total.Budget != 55 || rep.Mine.Total.Spent != 55 || rep.Mine.Elsewhere != 25 {
+	if !rep.Mine.Derived || rep.Mine.Total.Budget != 55 || rep.Mine.Total.Spent != 30 || rep.Mine.Elsewhere != 50 {
 		t.Fatalf("derived total: %+v", rep.Mine)
 	}
 

@@ -174,6 +174,7 @@ func inputFromExpense(e expense.Expense) expense.Input {
 		AltCurrency:   e.AltCurrency,
 		SplitMode:     e.SplitMode,
 		CategoryIDs:   e.CategoryIDs,
+		TagIDs:        e.TagIDs,
 	}
 	if e.RateSource == "manual" {
 		alt := e.AltAmount
@@ -471,9 +472,120 @@ func (h *Handler) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 	render.NoContent(w, r)
 }
 
+// AddTag handles POST /api/v1/trips/{tripID}/tags
+//
+//	@Summary	Add a tag
+//	@Tags		tags
+//	@Accept		json
+//	@Produce	json
+//	@Param		tripID	path		string			true	"Trip ID"
+//	@Param		tag		body		trip.TagInput	true	"Tag"
+//	@Success	201		{object}	trip.Tag
+//	@Failure	409		{object}	render.ErrorResponse	"A tag of that name exists"
+//	@Router		/api/v1/trips/{tripID}/tags [post]
+func (h *Handler) AddTag(w http.ResponseWriter, r *http.Request) {
+	tripID, ok := ParseParamUUID(w, r, "tripID")
+	if !ok {
+		return
+	}
+	var in trip.TagInput
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	in.Normalize()
+	if err := in.Validate(); err != nil {
+		render.BadRequest(w, r, err)
+		return
+	}
+	tag, err := h.trips.AddTag(r.Context(), tripID, in)
+	if err != nil {
+		renderTagError(w, r, err, "Add tag")
+		return
+	}
+	h.record(r, tripFrom(r), activity.Entry{Action: activity.TagAdded, Subject: tagLabel(tag)})
+	render.Created(w, r, tag)
+}
+
+// UpdateTag handles PUT /api/v1/trips/{tripID}/tags/{tagID}
+//
+//	@Summary	Rename or move a tag
+//	@Tags		tags
+//	@Accept		json
+//	@Produce	json
+//	@Param		tripID	path		string			true	"Trip ID"
+//	@Param		tagID	path		string			true	"Tag ID"
+//	@Param		tag		body		trip.TagInput	true	"Tag"
+//	@Success	200		{object}	trip.Tag
+//	@Failure	409		{object}	render.ErrorResponse	"A tag of that name exists"
+//	@Router		/api/v1/trips/{tripID}/tags/{tagID} [put]
+func (h *Handler) UpdateTag(w http.ResponseWriter, r *http.Request) {
+	tripID, id, ok := parseTripChild(w, r, "tagID")
+	if !ok {
+		return
+	}
+	var in trip.TagInput
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	in.Normalize()
+	if err := in.Validate(); err != nil {
+		render.BadRequest(w, r, err)
+		return
+	}
+	tag, err := h.trips.UpdateTag(r.Context(), tripID, id, in)
+	if err != nil {
+		renderTagError(w, r, err, "Update tag")
+		return
+	}
+	for _, old := range tripFrom(r).Tags {
+		if old.ID == id && tagLabel(old) != tagLabel(tag) {
+			h.record(r, tripFrom(r), activity.Entry{Action: activity.TagUpdated, Subject: tagLabel(tag),
+				Changes: []activity.Change{{Field: "name", From: tagLabel(old), To: tagLabel(tag)}}})
+		}
+	}
+	render.JSON(w, r, tag)
+}
+
+// DeleteTag handles DELETE /api/v1/trips/{tripID}/tags/{tagID}
+//
+//	@Summary	Delete a tag (its expenses lose it)
+//	@Tags		tags
+//	@Param		tripID	path	string	true	"Trip ID"
+//	@Param		tagID	path	string	true	"Tag ID"
+//	@Success	204
+//	@Router		/api/v1/trips/{tripID}/tags/{tagID} [delete]
+func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
+	tripID, id, ok := parseTripChild(w, r, "tagID")
+	if !ok {
+		return
+	}
+	if err := h.trips.DeleteTag(r.Context(), tripID, id); err != nil {
+		renderRepoError(w, r, err, "Delete tag")
+		return
+	}
+	for _, old := range tripFrom(r).Tags {
+		if old.ID == id {
+			h.record(r, tripFrom(r), activity.Entry{Action: activity.TagRemoved, Subject: tagLabel(old)})
+		}
+	}
+	render.NoContent(w, r)
+}
+
+func renderTagError(w http.ResponseWriter, r *http.Request, err error, msg string) {
+	if errors.Is(err, trip.ErrTagExists) {
+		render.Conflict(w, r, err)
+		return
+	}
+	renderRepoError(w, r, err, msg)
+}
+
 // parseTripChild parses the trip ID and the ID of one of its children.
 func categoryLabel(c trip.Category) string {
 	return strings.TrimSpace(c.Icon + " " + c.Name)
+}
+
+func tagLabel(t trip.Tag) string {
+	return strings.TrimSpace(t.Icon + " " + t.Name)
 }
 
 func parseTripChild(w http.ResponseWriter, r *http.Request, key string) (uuid.UUID, uuid.UUID, bool) {

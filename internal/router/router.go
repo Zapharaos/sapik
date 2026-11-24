@@ -141,6 +141,11 @@ func New(handler *handlers.Handler) *Router {
 						r.Post("/categories", h.AddCategory)
 						r.Put("/categories/{categoryID}", h.UpdateCategory)
 						r.Delete("/categories/{categoryID}", h.DeleteCategory)
+
+						r.Post("/tags", h.AddTag)
+						r.Put("/tags/{tagID}", h.UpdateTag)
+						r.Delete("/tags/{tagID}", h.DeleteTag)
+						r.Post("/labels/import", h.ImportLabels)
 					})
 				})
 			})

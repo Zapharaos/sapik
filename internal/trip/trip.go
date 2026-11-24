@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Zapharaos/sapik-backend/internal/money"
 	"github.com/google/uuid"
@@ -16,6 +17,8 @@ var (
 	ErrInUse = errors.New("still used by expenses")
 	// ErrClaimed is returned when a participant is already someone else's account.
 	ErrClaimed = errors.New("participant already linked to another account")
+	// ErrTagExists is returned when a trip already has a tag of that name.
+	ErrTagExists = errors.New("a tag of that name exists")
 )
 
 // Trip is a group of expenses shared between participants.
@@ -32,6 +35,7 @@ type Trip struct {
 	EndDate      string        `json:"endDate"`
 	Participants []Participant `json:"participants"`
 	Categories   []Category    `json:"categories"`
+	Tags         []Tag         `json:"tags"`
 	// ArchivedAt is set when the trip was archived (RFC 3339), empty while active.
 	ArchivedAt string    `json:"archivedAt"`
 	CreatedAt  time.Time `json:"createdAt"`
@@ -137,6 +141,46 @@ type ParticipantInput struct {
 	Name     string `json:"name"`
 	Color    string `json:"color"`
 	Position *int   `json:"position,omitempty"`
+}
+
+// Tag groups expenses across categories (a city of a road trip, an
+// occasion): an expense has several, and counts in full in each.
+type Tag struct {
+	ID       uuid.UUID `json:"id"`
+	TripID   uuid.UUID `json:"tripId"`
+	Name     string    `json:"name"`
+	Icon     string    `json:"icon"`
+	Color    string    `json:"color"`
+	Position int       `json:"position"`
+}
+
+// TagInput is the editable part of a tag.
+type TagInput struct {
+	Name     string `json:"name"`
+	Icon     string `json:"icon"`
+	Color    string `json:"color"`
+	Position *int   `json:"position,omitempty"`
+}
+
+// MaxTagLength is the length of a tag name, in characters.
+const MaxTagLength = 40
+
+// Normalize collapses the spaces of the name and trims the icon and color.
+func (in *TagInput) Normalize() {
+	in.Name = strings.Join(strings.Fields(in.Name), " ")
+	in.Icon = strings.TrimSpace(in.Icon)
+	in.Color = strings.TrimSpace(in.Color)
+}
+
+// Validate checks the name.
+func (in TagInput) Validate() error {
+	if in.Name == "" {
+		return errors.New("name is required")
+	}
+	if utf8.RuneCountInString(in.Name) > MaxTagLength {
+		return errors.New("a tag is 40 characters at most")
+	}
+	return nil
 }
 
 // CategoryInput is the editable part of a category.

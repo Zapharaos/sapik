@@ -44,6 +44,7 @@ func scanExpense(row scanner) (Expense, error) {
 	e.UpdatedAt, _ = time.Parse(time.RFC3339Nano, updatedAt)
 	e.Shares = []Share{}
 	e.CategoryIDs = []uuid.UUID{}
+	e.TagIDs = []uuid.UUID{}
 	e.Images = []Image{}
 	return e, nil
 }
@@ -149,6 +150,23 @@ func (r *Repository) List(ctx context.Context, tripID uuid.UUID, visibility Visi
 		return nil, err
 	}
 
+	if err := r.eachRow(ctx, `SELECT et.expense_id, et.tag_id FROM expense_tags et
+		JOIN expenses e ON e.id = et.expense_id JOIN tags t ON t.id = et.tag_id
+		WHERE e.trip_id = ? ORDER BY t.position, t.name`, tripID, func(row scanner) error {
+		var expenseID, tagID string
+		if err := row.Scan(&expenseID, &tagID); err != nil {
+			return err
+		}
+		i, ok := index[uuid.MustParse(expenseID)]
+		if !ok {
+			return nil
+		}
+		list[i].TagIDs = append(list[i].TagIDs, uuid.MustParse(tagID))
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
 	if err := r.eachRow(ctx, `SELECT i.id, i.expense_id, i.filename, i.content_type, i.size, i.kind, i.created_at FROM expense_images i
 		JOIN expenses e ON e.id = i.expense_id WHERE e.trip_id = ? ORDER BY i.created_at`, tripID, func(row scanner) error {
 		img, err := scanImage(row)
@@ -231,6 +249,21 @@ func (r *Repository) Get(ctx context.Context, tripID, id uuid.UUID) (Expense, er
 	}
 	rows.Close()
 
+	rows, err = r.db.QueryContext(ctx, `SELECT et.tag_id FROM expense_tags et
+		JOIN tags t ON t.id = et.tag_id WHERE et.expense_id = ? ORDER BY t.position, t.name`, id.String())
+	if err != nil {
+		return Expense{}, err
+	}
+	for rows.Next() {
+		var tagID string
+		if err := rows.Scan(&tagID); err != nil {
+			rows.Close()
+			return Expense{}, err
+		}
+		e.TagIDs = append(e.TagIDs, uuid.MustParse(tagID))
+	}
+	rows.Close()
+
 	e.Images, err = r.Images(ctx, id)
 	if err != nil {
 		return Expense{}, err
@@ -241,7 +274,6 @@ func (r *Repository) Get(ctx context.Context, tripID, id uuid.UUID) (Expense, er
 // Save inserts the expense when its ID is nil, or replaces it otherwise.
 func (r *Repository) Save(ctx context.Context, e Expense) (Expense, error) {
 	now := time.Now().UTC().Format(time.RFC3339Nano)
-
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return Expense{}, err
@@ -285,6 +317,15 @@ func (r *Repository) Save(ctx context.Context, e Expense) (Expense, error) {
 	}
 	for _, id := range e.CategoryIDs {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO expense_categories (expense_id, category_id) VALUES (?, ?)`, e.ID.String(), id.String()); err != nil {
+			return Expense{}, err
+		}
+	}
+
+	if _, err := tx.ExecContext(ctx, `DELETE FROM expense_tags WHERE expense_id = ?`, e.ID.String()); err != nil {
+		return Expense{}, err
+	}
+	for _, id := range e.TagIDs {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO expense_tags (expense_id, tag_id) VALUES (?, ?)`, e.ID.String(), id.String()); err != nil {
 			return Expense{}, err
 		}
 	}

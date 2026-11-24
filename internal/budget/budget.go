@@ -190,7 +190,7 @@ func ownShare(e expense.Expense, p uuid.UUID) float64 {
 }
 
 // scope sums the spending of a scope, in total and per category (an expense
-// with several categories is split equally between them, like the stats).
+// counts in full in its category).
 func scope(t trip.Trip, budgets amounts, expenses []expense.Expense, value func(expense.Expense) float64) Scope {
 	perCategory := map[uuid.UUID]float64{}
 	total := 0.0
@@ -204,7 +204,7 @@ func scope(t trip.Trip, budgets amounts, expenses []expense.Expense, value func(
 		}
 		total += v
 		for _, id := range e.CategoryIDs {
-			perCategory[id] += v / float64(len(e.CategoryIDs))
+			perCategory[id] += v
 		}
 	}
 	s := Scope{

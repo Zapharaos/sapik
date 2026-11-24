@@ -44,6 +44,7 @@ func scanTrip(row scanner) (Trip, error) {
 	t.UpdatedAt, _ = time.Parse(time.RFC3339Nano, updatedAt)
 	t.Participants = []Participant{}
 	t.Categories = []Category{}
+	t.Tags = []Tag{}
 	return t, nil
 }
 
@@ -105,7 +106,10 @@ func (r *Repository) loadChildren(ctx context.Context, t *Trip) error {
 	if t.Participants, err = r.Participants(ctx, t.ID); err != nil {
 		return err
 	}
-	t.Categories, err = r.Categories(ctx, t.ID)
+	if t.Categories, err = r.Categories(ctx, t.ID); err != nil {
+		return err
+	}
+	t.Tags, err = r.Tags(ctx, t.ID)
 	return err
 }
 
@@ -116,13 +120,13 @@ func (r *Repository) Create(ctx context.Context, in Input, ownerID uuid.UUID) (T
 	for _, name := range in.Participants {
 		participants = append(participants, ParticipantInput{Name: name})
 	}
-	return r.Restore(ctx, in, participants, DefaultCategories(), ownerID)
+	return r.Restore(ctx, in, participants, DefaultCategories(), nil, ownerID)
 }
 
-// Restore inserts a trip owned by an account with the given participants and
-// categories, in that order (an empty color takes the next one of the palette).
-// It is how imported trips are created.
-func (r *Repository) Restore(ctx context.Context, in Input, participants []ParticipantInput, categories []CategoryInput, ownerID uuid.UUID) (Trip, error) {
+// Restore inserts a trip owned by an account with the given participants,
+// categories and tags, in that order (an empty color takes the next one of the
+// palette). It is how imported trips are created.
+func (r *Repository) Restore(ctx context.Context, in Input, participants []ParticipantInput, categories []CategoryInput, tags []TagInput, ownerID uuid.UUID) (Trip, error) {
 	id := uuid.New()
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 
@@ -160,6 +164,13 @@ func (r *Repository) Restore(ctx context.Context, in Input, participants []Parti
 	for i, c := range categories {
 		_, err = tx.ExecContext(ctx, `INSERT INTO categories (id, trip_id, name, icon, color, position) VALUES (?, ?, ?, ?, ?, ?)`,
 			uuid.NewString(), id.String(), strings.TrimSpace(c.Name), c.Icon, c.Color, i)
+		if err != nil {
+			return Trip{}, err
+		}
+	}
+	for i, tag := range tags {
+		_, err = tx.ExecContext(ctx, `INSERT INTO tags (id, trip_id, name, icon, color, position) VALUES (?, ?, ?, ?, ?, ?)`,
+			uuid.NewString(), id.String(), tag.Name, tag.Icon, tag.Color, i)
 		if err != nil {
 			return Trip{}, err
 		}
@@ -244,6 +255,13 @@ func (r *Repository) Duplicate(ctx context.Context, id uuid.UUID, name string, o
 	for _, c := range source.Categories {
 		_, err = tx.ExecContext(ctx, `INSERT INTO categories (id, trip_id, name, icon, color, position) VALUES (?, ?, ?, ?, ?, ?)`,
 			uuid.NewString(), copyID.String(), c.Name, c.Icon, c.Color, c.Position)
+		if err != nil {
+			return Trip{}, err
+		}
+	}
+	for _, tag := range source.Tags {
+		_, err = tx.ExecContext(ctx, `INSERT INTO tags (id, trip_id, name, icon, color, position) VALUES (?, ?, ?, ?, ?, ?)`,
+			uuid.NewString(), copyID.String(), tag.Name, tag.Icon, tag.Color, tag.Position)
 		if err != nil {
 			return Trip{}, err
 		}
@@ -435,6 +453,99 @@ func (r *Repository) DeleteCategory(ctx context.Context, tripID, id uuid.UUID) e
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
+	}
+	return nil
+}
+
+// Tags returns the tags of a trip, in display order.
+func (r *Repository) Tags(ctx context.Context, tripID uuid.UUID) ([]Tag, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT id, name, icon, color, position FROM tags WHERE trip_id = ? ORDER BY position, name`, tripID.String())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	list := []Tag{}
+	for rows.Next() {
+		t := Tag{TripID: tripID}
+		var id string
+		if err := rows.Scan(&id, &t.Name, &t.Icon, &t.Color, &t.Position); err != nil {
+			return nil, err
+		}
+		t.ID = uuid.MustParse(id)
+		list = append(list, t)
+	}
+	return list, rows.Err()
+}
+
+// AddTag adds a tag at the end of the list. ErrTagExists when the trip has one of that name.
+func (r *Repository) AddTag(ctx context.Context, tripID uuid.UUID, in TagInput) (Tag, error) {
+	var count int
+	if err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM tags WHERE trip_id = ?`, tripID.String()).Scan(&count); err != nil {
+		return Tag{}, err
+	}
+	t := Tag{ID: uuid.New(), TripID: tripID, Name: in.Name, Icon: in.Icon, Color: in.Color, Position: count}
+	if in.Position != nil {
+		t.Position = *in.Position
+	}
+	if err := r.checkTagName(ctx, tripID, uuid.Nil, in.Name); err != nil {
+		return Tag{}, err
+	}
+	_, err := r.db.ExecContext(ctx, `INSERT INTO tags (id, trip_id, name, icon, color, position) VALUES (?, ?, ?, ?, ?, ?)`,
+		t.ID.String(), tripID.String(), t.Name, t.Icon, t.Color, t.Position)
+	if err != nil {
+		return Tag{}, err
+	}
+	return t, nil
+}
+
+// UpdateTag renames (or moves) a tag. ErrTagExists when another tag has that name.
+func (r *Repository) UpdateTag(ctx context.Context, tripID, id uuid.UUID, in TagInput) (Tag, error) {
+	if err := r.checkTagName(ctx, tripID, id, in.Name); err != nil {
+		return Tag{}, err
+	}
+	res, err := r.db.ExecContext(ctx, `UPDATE tags SET name = ?, icon = ?, color = ?, position = COALESCE(?, position) WHERE id = ? AND trip_id = ?`,
+		in.Name, in.Icon, in.Color, in.Position, id.String(), tripID.String())
+	if err != nil {
+		return Tag{}, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return Tag{}, ErrNotFound
+	}
+	list, err := r.Tags(ctx, tripID)
+	if err != nil {
+		return Tag{}, err
+	}
+	for _, t := range list {
+		if t.ID == id {
+			return t, nil
+		}
+	}
+	return Tag{}, ErrNotFound
+}
+
+// DeleteTag removes a tag from the trip and from its expenses.
+func (r *Repository) DeleteTag(ctx context.Context, tripID, id uuid.UUID) error {
+	res, err := r.db.ExecContext(ctx, `DELETE FROM tags WHERE id = ? AND trip_id = ?`, id.String(), tripID.String())
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// checkTagName returns ErrTagExists when another tag of the trip has this name (ignoring case).
+func (r *Repository) checkTagName(ctx context.Context, tripID, except uuid.UUID, name string) error {
+	var count int
+	err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM tags WHERE trip_id = ? AND id != ? AND name = ? COLLATE NOCASE`,
+		tripID.String(), except.String(), name).Scan(&count)
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return ErrTagExists
 	}
 	return nil
 }
