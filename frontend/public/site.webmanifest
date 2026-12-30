@@ -1,0 +1,19 @@
+{
+  "name": "Sapik",
+  "short_name": "Sapik",
+  "description": "Partagez les dépenses de vos voyages, en plusieurs devises.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c0a09",
+  "theme_color": "#0c0a09",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    }
+  ]
+}

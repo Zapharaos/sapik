@@ -1,0 +1,44 @@
+.chips {
+  display: flex;
+  gap: .5rem;
+  overflow-x: auto;
+  padding-bottom: .25rem;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  flex-shrink: 0;
+  padding: .4rem .8rem;
+  border-radius: 999px;
+  border: 1px solid var(--card-border-color);
+  background: var(--card-background);
+  color: var(--p-text-color);
+  font-weight: 600;
+  font-size: .9rem;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+
+  &:hover {
+    background: var(--card-hover-background);
+  }
+
+  &.chip-active {
+    border-color: var(--chip-color, var(--p-primary-color));
+    background: color-mix(in srgb, var(--chip-color, var(--p-primary-color)), transparent 80%);
+  }
+}
+
+.empty {
+  border-style: dashed;
+}
+
+app-expense-row + app-expense-row {
+  border-top: 1px solid var(--card-border-color);
+}

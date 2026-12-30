@@ -1,0 +1,106 @@
+<app-basic-layout [title]="trip()?.name ?? ''" back="/" [backToRoute]="true">
+
+  @if (trip(); as t) {
+    <!-- Summary -->
+    <section class="summary card p-5 mb-4">
+      <div class="flex items-center gap-3">
+        <span class="text-4xl">{{ t.emoji || '🌍' }}</span>
+        <div class="min-w-0">
+          <h2 class="text-2xl font-extrabold tracking-tight truncate">{{ t.name }}</h2>
+          @if (t.archivedAt) {
+            <span class="archived-tag"><i class="pi pi-inbox"></i> {{ 'trip.actions.archived-tag' | translate }}</span>
+          }
+          @if (t.startDate) {
+            <p class="text-light text-sm truncate">
+              <i class="pi pi-calendar text-xs"></i>
+              {{ dayToDate(t.startDate) | date:'d MMM' }}
+              @if (t.endDate && t.endDate !== t.startDate) { → {{ dayToDate(t.endDate) | date:'d MMM y' }} }
+            </p>
+          }
+          @if (t.description) {
+            <p class="text-light text-sm truncate">{{ t.description }}</p>
+          }
+        </div>
+      </div>
+      <div class="flex items-end justify-between mt-4 gap-3">
+        <div>
+          <div class="section-title">{{ 'trip.total' | translate }}</div>
+          <div class="amount text-3xl font-extrabold">{{ t.total | money:t.currency }}</div>
+          @if (altTotal() !== null) {
+            <div class="amount text-light">≈ {{ altTotal() | money:t.altCurrency }}</div>
+          }
+        </div>
+        <div class="text-right text-light text-sm">
+          {{ 'trip.list.expense-count' | translate:{count: t.expenseCount} }}<br/>
+          {{ 'trip.participant-count' | translate:{count: t.participants.length} }}
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <a routerLink="history" routerLinkActive="me-chip-active" class="me-chip">
+            <i class="pi pi-history"></i>
+            <span>{{ 'history.title' | translate }}</span>
+          </a>
+          @if (headerBudget(); as b) {
+            <a routerLink="budget" class="me-chip budget-chip" [class]="'budget-' + b.level"
+               [attr.title]="(b.mine ? 'budget.mine.title' : 'budget.group.title') | translate">
+              <i class="pi pi-wallet"></i>
+              <span>{{ b.percent }} %</span>
+              <span class="budget-gauge"><span [style.width.%]="b.percent > 100 ? 100 : b.percent"></span></span>
+            </a>
+          }
+        </div>
+        <button type="button" class="me-chip" [class.me-chip-static]="!context.isOwner()" [disabled]="!context.isOwner()" (click)="showWhoAmI = true">
+          @if (me(); as p) {
+            <app-participant-avatar [participant]="p" [size]="22"/>
+            <span>{{ 'trip.me.is' | translate:{name: p.name} }}</span>
+          } @else {
+            <i class="pi pi-user"></i>
+            <span>{{ 'trip.me.who' | translate }}</span>
+          }
+          @if (context.isOwner()) {
+            <i class="pi pi-chevron-down text-xs"></i>
+          }
+        </button>
+      </div>
+    </section>
+
+    <!-- Tabs -->
+    <nav class="tabs mb-4">
+      @for (tab of tabs; track tab.path) {
+        <a [routerLink]="tab.path" routerLinkActive="tab-active" class="tab">
+          <i [class]="tab.icon"></i>
+          <span>{{ tab.label | translate }}</span>
+        </a>
+      }
+    </nav>
+
+    <router-outlet/>
+
+    <!-- Who am I -->
+    <p-dialog [header]="'trip.me.title' | translate" [(visible)]="showWhoAmI" [modal]="true" [draggable]="false"
+              [dismissableMask]="true" [style]="{width: 'min(26rem, 94vw)'}">
+      <p class="text-light mb-4">{{ 'trip.me.text' | translate }}</p>
+      <div class="flex flex-col gap-2">
+        @for (p of t.participants; track p.id) {
+          <button type="button" class="me-option" [class.me-option-active]="me()?.id === p.id" [disabled]="takenByOther(p)" (click)="chooseMe(p.id)">
+            <app-participant-avatar [participant]="p" [size]="32"/>
+            <span class="font-bold">{{ p.name }}</span>
+            @if (takenByOther(p)) {
+              <span class="text-light text-sm ml-auto"><i class="pi pi-user text-xs"></i> {{ p.userName }}</span>
+            }
+          </button>
+        }
+        <button type="button" class="me-option me-option-none" (click)="chooseMe(null)">
+          <i class="pi pi-eye-slash"></i>
+          <span>{{ 'trip.me.none' | translate }}</span>
+        </button>
+      </div>
+    </p-dialog>
+  } @else {
+    <p-skeleton height="10rem" borderRadius="14px" styleClass="mb-4"/>
+    <p-skeleton height="3rem" borderRadius="999px" styleClass="mb-4"/>
+    <p-skeleton height="5rem" borderRadius="14px" styleClass="mb-2"/>
+    <p-skeleton height="5rem" borderRadius="14px"/>
+  }
+</app-basic-layout>

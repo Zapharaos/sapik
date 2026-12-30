@@ -1,0 +1,60 @@
+@let e = expense();
+<div class="row">
+  <app-brand-logo [brandKey]="e.type === 'expense' ? e.brand : null" [size]="42">
+    <div class="icon" [style.--icon-color]="iconColor()">
+      {{ icon() }}
+    </div>
+  </app-brand-logo>
+
+  <div class="flex-1 min-w-0">
+    <div class="font-bold truncate">
+      @if (e.personal) {
+        <span class="personal-tag"><i class="pi pi-lock"></i> {{ 'expense.personal' | translate }}</span>
+      }
+      {{ e.title }}
+    </div>
+    <div class="text-light text-sm truncate">
+      @if (recipient(); as to) {
+        {{ 'expense.row.transfer' | translate:{from: payer()?.name, to: to.name} }}
+      } @else {
+        {{ 'expense.row.paid-by' | translate:{name: payer()?.name} }}
+      }
+      @if (time()) {
+        · {{ time() }}
+      }
+      @if (payment(); as m) {
+        · <i [class]="m.icon + ' text-xs'" [attr.title]="m.label | translate"></i>
+      }
+      @if (e.images.length) {
+        · <i class="pi pi-paperclip text-xs"></i> {{ e.images.length }}
+      }
+    </div>
+  </div>
+
+  <div class="text-right shrink-0">
+    @if (mine() !== null) {
+      @let f = mine()!;
+      @if (f > 0) {
+        <div class="amount font-extrabold">{{ e.amount * f | money:e.currency:false:true }}</div>
+        @if (e.altCurrency) {
+          <div class="amount text-light text-sm">{{ e.altAmount * f | money:e.altCurrency:false:true }}</div>
+        }
+      } @else {
+        <div class="amount font-extrabold text-light">—</div>
+      }
+      @if (f < 1) {
+        <div class="amount text-light text-xs">{{ 'expense.row.of-total' | translate:{total: (e.amount | money:e.currency)} }}</div>
+      }
+    } @else {
+    <div class="amount font-extrabold" [class.text-positive]="e.type === 'transfer'">{{ e.amount | money:e.currency }}</div>
+    @if (e.altCurrency) {
+      <div class="amount text-light text-sm">
+        {{ e.altAmount | money:e.altCurrency }}
+        @if (e.rateSource === 'manual') {
+          <i class="pi pi-pencil manual" [attr.title]="'expense.rate.manual' | translate"></i>
+        }
+      </div>
+    }
+    }
+  </div>
+</div>

@@ -1,0 +1,87 @@
+<p-dialog [header]="(trip() ? 'trip.form.edit-title' : 'trip.form.create-title') | translate" [(visible)]="visible"
+          [modal]="true" [draggable]="false" [dismissableMask]="true" [style]="{width: 'min(34rem, 96vw)'}"
+          [breakpoints]="{'640px': '100vw'}" styleClass="w-full-control">
+
+  <form class="flex flex-col gap-5" (ngSubmit)="save()">
+
+    <!-- Emoji -->
+    <div class="flex flex-col gap-2">
+      <label class="section-title">{{ 'trip.form.emoji' | translate }}</label>
+      <div class="flex flex-wrap gap-1.5">
+        @for (e of emojis; track e) {
+          <button type="button" class="emoji-choice" [class.emoji-choice-active]="form.emoji === e" (click)="form.emoji = e">{{ e }}</button>
+        }
+        <input pInputText name="emoji" [(ngModel)]="form.emoji" maxlength="8" class="emoji-input" [attr.aria-label]="'trip.form.emoji' | translate"/>
+      </div>
+    </div>
+
+    <!-- Name -->
+    <div class="flex flex-col gap-2">
+      <label for="trip-name" class="section-title">{{ 'trip.form.name' | translate }}</label>
+      <input pInputText id="trip-name" name="name" [(ngModel)]="form.name" required
+             [placeholder]="'trip.form.name-placeholder' | translate" autocomplete="off"/>
+    </div>
+
+    <!-- Currencies -->
+    <div class="grid grid-cols-2 gap-3">
+      <div class="flex flex-col gap-2">
+        <label class="section-title">{{ 'trip.form.currency' | translate }}</label>
+        <app-currency-select name="currency" [(ngModel)]="form.currency"/>
+        <small class="text-light">{{ 'trip.form.currency-hint' | translate }}</small>
+      </div>
+      <div class="flex flex-col gap-2">
+        <label class="section-title">{{ 'trip.form.alt-currency' | translate }}</label>
+        <app-currency-select name="altCurrency" [(ngModel)]="form.altCurrency" [clearable]="true"
+                             [placeholder]="'trip.form.none' | translate"/>
+        <small class="text-light">{{ 'trip.form.alt-currency-hint' | translate }}</small>
+      </div>
+    </div>
+
+    <!-- Dates -->
+    <div class="flex flex-col gap-2">
+      <label class="section-title">{{ 'trip.form.dates' | translate }}</label>
+      <p-datepicker name="dates" [(ngModel)]="dates" selectionMode="range" [showButtonBar]="true"
+                    dateFormat="dd/mm/yy" appendTo="body" [placeholder]="'trip.form.optional' | translate" [touchUI]="false"/>
+    </div>
+
+    <!-- Description -->
+    <div class="flex flex-col gap-2">
+      <label for="trip-description" class="section-title">{{ 'trip.form.description' | translate }}</label>
+      <textarea pTextarea id="trip-description" name="description" [(ngModel)]="form.description" rows="2"
+                [autoResize]="true" [placeholder]="'trip.form.optional' | translate"></textarea>
+    </div>
+
+    <!-- Participants (creation only) -->
+    @if (!trip()) {
+      <div class="flex flex-col gap-2">
+        <label for="trip-participant" class="section-title">{{ 'trip.form.participants' | translate }}</label>
+        <div class="flex gap-2">
+          <input pInputText id="trip-participant" name="newParticipant" [(ngModel)]="newParticipant" class="flex-1"
+                 [placeholder]="'trip.form.participant-placeholder' | translate" autocomplete="off"
+                 (keydown.enter)="$event.preventDefault(); addParticipant()"/>
+          <p-button type="button" icon="pi pi-plus" [outlined]="true" (onClick)="addParticipant()"
+                    [disabled]="!newParticipant.trim()" [ariaLabel]="'trip.form.add' | translate"/>
+        </div>
+        @if (participants.length) {
+          <div class="flex flex-wrap gap-2 pt-1">
+            @for (p of participants; track p) {
+              <span class="participant-chip">
+                {{ p }}
+                <button type="button" class="pi pi-times" (click)="removeParticipant(p)" [attr.aria-label]="'trip.form.remove' | translate"></button>
+              </span>
+            }
+          </div>
+        } @else {
+          <small class="text-light">{{ 'trip.form.participants-hint' | translate }}</small>
+        }
+      </div>
+    }
+
+    <div class="flex justify-end gap-2 pt-2">
+      <p-button type="button" [label]="'messages.cancel' | translate" [text]="true" severity="secondary" (onClick)="visible.set(false)"/>
+      <p-button type="submit" [label]="(trip() ? 'messages.save' : 'trip.form.create') | translate" icon="pi pi-check"
+                [loading]="saving" [disabled]="!canSave"/>
+    </div>
+  </form>
+</p-dialog>
+

@@ -1,0 +1,22 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  padding: .4rem .8rem;
+  border-radius: 999px;
+  border: 1px solid var(--card-border-color);
+  background: var(--card-background);
+  color: var(--p-text-color);
+  font-weight: 600;
+  cursor: pointer;
+
+  &.chip-active {
+    border-color: var(--chip-color);
+    background: color-mix(in srgb, var(--chip-color), transparent 78%);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: .5;
+  }
+}

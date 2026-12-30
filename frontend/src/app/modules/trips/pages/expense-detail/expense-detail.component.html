@@ -1,0 +1,164 @@
+<app-basic-layout [title]="expense()?.title ?? ''" [back]="'/trips/' + tripId()">
+  @if (expense(); as e) {
+    <p-button header-actions icon="pi pi-pencil" [rounded]="true" [text]="true" severity="contrast"
+              [routerLink]="['/trips', tripId(), 'expenses', e.id, 'edit']" [ariaLabel]="'messages.edit' | translate"/>
+  }
+
+  @if (expense(); as e) {
+
+    @let trip = context.trip()!;
+    @let payer = context.participant(e.paidBy);
+
+    <!-- Header -->
+    <section class="card hero p-6 mb-4 text-center">
+      @if (e.brand && e.type === 'expense') {
+        <div class="flex flex-col items-center gap-2 mb-3">
+          <app-brand-logo [brandKey]="e.brand" [size]="64"></app-brand-logo>
+          @if (brand(); as b) {
+            <span class="text-light text-sm font-bold">{{ b.name }}</span>
+          }
+        </div>
+      }
+      <div class="flex justify-center gap-1 text-3xl mb-2">
+        @if (e.type === 'transfer') {
+          💸
+        } @else {
+          @for (c of categories(); track c.id) {
+            <span [attr.title]="c.name">{{ c.icon }}</span>
+          } @empty {
+            🧾
+          }
+        }
+      </div>
+      <h2 class="text-xl font-bold mb-3">{{ e.title }}</h2>
+      @if (e.personal) {
+        <p class="personal mb-3"><i class="pi pi-lock"></i> {{ 'expense.detail.personal' | translate }}</p>
+      }
+      <div class="amount text-4xl font-extrabold">{{ e.amount | money:e.currency }}</div>
+      @if (e.altCurrency) {
+        <div class="amount text-xl text-light mt-1">{{ e.altAmount | money:e.altCurrency }}</div>
+        <div class="rate mt-3">
+          <span class="amount">1 {{ e.currency }} = {{ formatRate(e.rate) }} {{ e.altCurrency }}</span>
+          <span class="rate-source" [class.rate-manual]="e.rateSource === 'manual'">{{ rateLabel }}</span>
+        </div>
+      }
+      @if (e.currency !== trip.currency && e.altCurrency !== trip.currency) {
+        <div class="text-light text-sm mt-2">= {{ e.baseAmount | money:trip.currency }}</div>
+      }
+    </section>
+
+    <!-- Facts -->
+    <section class="card mb-4">
+      <div class="fact">
+        <i class="pi pi-calendar"></i>
+        @if (when()!.withTime) {
+          <span class="flex-1">{{ when()!.wall | date:'EEEE d MMMM y, HH:mm' }}</span>
+          <span class="text-light text-sm">{{ when()!.zone }}</span>
+        } @else {
+          <span class="flex-1">{{ when()!.wall | date:'EEEE d MMMM y' }}</span>
+          <span class="text-light text-sm">{{ 'expense.detail.no-time' | translate }}</span>
+        }
+      </div>
+      <div class="fact">
+        <i class="pi pi-wallet"></i>
+        <span class="flex-1">{{ (e.type === 'transfer' ? 'expense.form.from' : 'expense.form.paid-by') | translate }}</span>
+        <app-participant-avatar [participant]="payer" [size]="26"/>
+        <b>{{ payer?.name }}</b>
+      </div>
+      @if (payment(); as m) {
+        <div class="fact">
+          <i [class]="m.icon"></i>
+          <span class="flex-1">{{ 'expense.form.payment-method' | translate }}</span>
+          <b>{{ m.label | translate }}</b>
+        </div>
+      }
+      @if (categories().length && e.type === 'expense') {
+        <div class="fact">
+          <i class="pi pi-tag"></i>
+          <span class="flex-1 flex flex-wrap gap-1.5">
+            @for (c of categories(); track c.id) {
+              <span class="tag" [style.--chip-color]="c.color">{{ c.icon }} {{ c.name }}</span>
+            }
+          </span>
+        </div>
+      }
+      @if (tags().length) {
+        <div class="fact">
+          <i class="pi pi-hashtag"></i>
+          <span class="flex-1 flex flex-wrap gap-1.5">
+            @for (tag of tags(); track tag.id) {
+              <a class="tag tag-free" [style.--chip-color]="tag.color || null" [routerLink]="['/trips', e.tripId, 'expenses']" [queryParams]="{tag: tag.id}">{{ tag.icon }} {{ tag.name }}</a>
+            }
+          </span>
+        </div>
+      }
+    </section>
+
+    <!-- Shares -->
+    <h3 class="section-title px-1 mb-2">
+      {{ (e.type === 'transfer' ? 'expense.form.to' : 'expense.detail.shares') | translate }}
+      @if (e.type === 'expense') { · {{ ('expense.split.' + e.splitMode) | translate }} }
+    </h3>
+    <section class="card mb-4">
+      @for (s of e.shares; track s.participantId) {
+        @let p = context.participant(s.participantId);
+        <div class="fact">
+          <app-participant-avatar [participant]="p" [size]="28"/>
+          <span class="flex-1 font-semibold">{{ p?.name }}</span>
+          @if (e.splitMode === 'shares') {
+            <span class="text-light text-sm">{{ s.value }} ×</span>
+          } @else if (e.splitMode === 'percent') {
+            <span class="text-light text-sm">{{ s.value }} %</span>
+          }
+          <span class="amount font-bold">{{ s.owed | money:e.currency:false:true }}</span>
+        </div>
+      }
+    </section>
+
+    <!-- Pictures -->
+    @if (e.images.length) {
+      <h3 class="section-title px-1 mb-2">{{ 'expense.form.pictures' | translate }}</h3>
+      @if (documents().length) {
+        <section class="card mb-3">
+          @for (doc of documents(); track doc.id) {
+            @let k = attachmentKind(doc.kind);
+            <a class="fact doc-link" [href]="imageUrl(doc.id)" target="_blank" rel="noopener">
+              <i class="pi pi-file-pdf doc-icon"></i>
+              <span class="flex-1 truncate">{{ doc.filename }}</span>
+              @if (k.value) {
+                <span class="kind-tag"><i [class]="k.icon"></i> {{ k.label | translate }}</span>
+              }
+              <i class="pi pi-external-link text-light text-xs"></i>
+            </a>
+          }
+        </section>
+      }
+      @if (pictures().length) {
+        <section class="gallery mb-4">
+          @for (img of pictures(); track img.id) {
+            @let k = attachmentKind(img.kind);
+            <div class="picture">
+              <p-image [src]="imageUrl(img.id)" [alt]="img.filename" [preview]="true" imageClass="gallery-img" appendTo="body"/>
+              @if (k.value) {
+                <span class="kind-tag kind-tag-over"><i [class]="k.icon"></i> {{ k.label | translate }}</span>
+              }
+            </div>
+          }
+        </section>
+      }
+    }
+
+    @if (e.notes) {
+      <h3 class="section-title px-1 mb-2">{{ 'expense.form.notes' | translate }}</h3>
+      <section class="card p-4 mb-4 whitespace-pre-line">{{ e.notes }}</section>
+    }
+
+    <!-- History -->
+    @if (history().length) {
+      <h3 class="section-title px-1 mb-2">{{ 'history.title' | translate }}</h3>
+      <section class="card overflow-hidden mb-4">
+        <app-activity-list [entries]="history()" [tripId]="e.tripId" [linkExpenses]="false"/>
+      </section>
+    }
+  }
+</app-basic-layout>

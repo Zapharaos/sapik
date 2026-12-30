@@ -1,0 +1,98 @@
+@if (context.trip(); as trip) {
+  @for (s of scopes(); track s.name) {
+    <section class="card p-4 mb-4">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h3 class="section-title flex items-center gap-2">
+          <i [class]="s.name === 'group' ? 'pi pi-users' : 'pi pi-lock'"></i>
+          {{ ('budget.' + s.name + '.title') | translate }}
+        </h3>
+        @if (s.editable) {
+          <p-button [label]="(hasBudget(s.scope) ? 'messages.edit' : 'budget.set') | translate" [icon]="hasBudget(s.scope) ? 'pi pi-pencil' : 'pi pi-plus'"
+                    [text]="true" size="small" (onClick)="editing.set(s.name)"/>
+        }
+      </div>
+
+      @let total = s.scope.total;
+      <!-- Budget, spent, and what is left (or over) -->
+      <div class="figures">
+        <div>
+          <div class="figure-label">{{ (s.scope.derived ? 'budget.budget-derived' : 'budget.budget') | translate }}</div>
+          <div class="amount figure">
+            @if (total.budget > 0) { {{ total.budget | money:trip.currency }} } @else { <span class="text-light">—</span> }
+          </div>
+        </div>
+        <div>
+          <div class="figure-label">{{ 'budget.spent-label' | translate }}</div>
+          <div class="amount figure">{{ total.spent | money:trip.currency }}</div>
+        </div>
+        <div>
+          @if (total.budget > 0 && total.spent > total.budget) {
+            <div class="figure-label">{{ 'budget.over-label' | translate }}</div>
+            <div class="amount figure text-negative">+{{ total.spent - total.budget | money:trip.currency }}</div>
+          } @else {
+            <div class="figure-label">{{ 'budget.left-label' | translate }}</div>
+            <div class="amount figure" [class.text-positive]="total.budget > 0">
+              @if (total.budget > 0) { {{ total.budget - total.spent | money:trip.currency }} } @else { <span class="text-light">—</span> }
+            </div>
+          }
+        </div>
+      </div>
+
+      @if (total.budget > 0) {
+        @let t = level(total);
+        <div class="flex items-center gap-2 mt-3">
+          <div class="bar flex-1" [class]="'bar-' + t.level"><span [style.width.%]="t.percent > 100 ? 100 : t.percent"></span></div>
+          <span class="text-sm font-semibold" [class.text-negative]="t.level === 'over'">{{ t.percent }} %</span>
+        </div>
+        @if (pace(total); as p) {
+          <p class="pace mt-2" [class.pace-tight]="p.perDay < p.planned">
+            <i class="pi pi-calendar"></i>
+            {{ 'budget.pace' | translate:{perDay: (p.perDay | money:trip.currency), days: p.daysLeft, planned: (p.planned | money:trip.currency)} }}
+          </p>
+        }
+        @if (s.scope.derived && s.scope.elsewhere > 0) {
+          <p class="hint mt-2"><i class="pi pi-info-circle text-xs"></i> {{ 'budget.elsewhere' | translate:{amount: (s.scope.elsewhere | money:trip.currency)} }}</p>
+        }
+      } @else if (!hasBudget(s.scope)) {
+        <p class="text-light text-sm mt-3">{{ ('budget.' + s.name + '.empty') | translate }}</p>
+      }
+
+      @if (s.scope.categories.length) {
+        <div class="flex flex-col mt-3 -mx-2">
+          @for (line of s.scope.categories; track line.categoryId) {
+            @let c = category(line);
+            @let l = level(line);
+            <a class="category-line" [routerLink]="['/trips', trip.id, 'expenses']" [queryParams]="{category: line.categoryId}"
+               [attr.title]="'budget.see-expenses' | translate">
+              <div class="flex items-baseline justify-between gap-2 text-sm">
+                <span class="font-semibold truncate">{{ c?.icon }} {{ c?.name }}</span>
+                <span class="amount whitespace-nowrap">
+                  {{ line.spent | money:trip.currency }} <span class="text-light">/ {{ line.budget | money:trip.currency }}</span>
+                </span>
+              </div>
+              <div class="flex items-center gap-2 mt-1">
+                <div class="bar bar-thin flex-1" [class]="'bar-' + l.level">
+                  <span [style.width.%]="l.percent > 100 ? 100 : l.percent" [style.background]="l.level === 'ok' ? c?.color : null"></span>
+                </div>
+                @if (line.spent > line.budget) {
+                  <span class="text-xs text-negative whitespace-nowrap">+{{ line.spent - line.budget | money:trip.currency }}</span>
+                } @else {
+                  <span class="text-xs text-light whitespace-nowrap">{{ 'budget.left' | translate:{amount: (line.budget - line.spent | money:trip.currency)} }}</span>
+                }
+                <i class="pi pi-angle-right text-light text-xs"></i>
+              </div>
+            </a>
+          }
+        </div>
+      }
+
+      @if (s.name === 'mine') {
+        <p class="hint mt-3"><i class="pi pi-info-circle text-xs"></i> {{ 'budget.mine.hint' | translate }}</p>
+      }
+    </section>
+  }
+
+  @if (editing(); as scope) {
+    <app-budget-dialog [scope]="scope" (closed)="editing.set(null)"/>
+  }
+}

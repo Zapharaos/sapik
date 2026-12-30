@@ -1,0 +1,217 @@
+@if (context.trip(); as trip) {
+  @let cur = shownCurrency();
+
+  <!-- Filters -->
+  <div class="filters mb-4">
+    <p-select [options]="personOptions()" [ngModel]="person()" (ngModelChange)="person.set($event)" optionLabel="name" optionValue="id"
+              appendTo="body" styleClass="person-select">
+      <ng-template #selectedItem let-item>
+        @if (item) {
+          <span class="flex items-center gap-2">
+            @if (item.participant) {
+              <app-participant-avatar [participant]="item.participant" [size]="22"/>
+            } @else if (item.personal) {
+              <i class="pi pi-lock"></i>
+            } @else {
+              <i class="pi pi-users"></i>
+            }
+            <span class="font-bold">{{ item.name }}</span>
+          </span>
+        }
+      </ng-template>
+      <ng-template #item let-item>
+        <span class="flex items-center gap-2">
+          @if (item.participant) {
+            <app-participant-avatar [participant]="item.participant" [size]="24"/>
+          } @else if (item.personal) {
+            <i class="pi pi-lock w-6 text-center"></i>
+          } @else {
+            <i class="pi pi-users w-6 text-center"></i>
+          }
+          <span>{{ item.name }}</span>
+        </span>
+      </ng-template>
+    </p-select>
+
+    @if (currencyOptions().length > 1) {
+      <p-selectbutton [options]="currencyOptions()" [ngModel]="cur" (ngModelChange)="currency.set($event)"
+                      optionLabel="label" optionValue="value" [allowEmpty]="false" size="small"/>
+    }
+
+    @if (trip.tags.length) {
+      <p-select [options]="tagOptions()" [ngModel]="tag()" (ngModelChange)="tag.set($event)" optionLabel="label" optionValue="value"
+                appendTo="body" styleClass="w-full" class="tag-select">
+        <ng-template #selectedItem let-item>
+          @if (item) {
+            <span class="flex items-center gap-2">
+              @if (item.icon) {<span>{{ item.icon }}</span>} @else {<i class="pi pi-hashtag"></i>}
+              <span [class.font-bold]="item.value">{{ item.label }}</span>
+            </span>
+          }
+        </ng-template>
+      </p-select>
+    }
+
+    <div class="period">
+      <p-datepicker [ngModel]="from()" (ngModelChange)="from.set($event)" dateFormat="dd/mm/yy" [maxDate]="to()"
+                    appendTo="body" [placeholder]="'stats.from' | translate" class="flex-1" styleClass="w-full"/>
+      <i class="pi pi-arrow-right text-light text-xs"></i>
+      <p-datepicker [ngModel]="to()" (ngModelChange)="to.set($event)" dateFormat="dd/mm/yy" [minDate]="from()"
+                    appendTo="body" [placeholder]="'stats.to' | translate" class="flex-1" styleClass="w-full"/>
+      @if (period()) {
+        <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="secondary" (onClick)="clearPeriod()"
+                  [ariaLabel]="'stats.whole-trip' | translate"/>
+      }
+    </div>
+
+    @if (hasSelection()) {
+      <div class="reset">
+        <p-button [label]="'stats.reset' | translate" icon="pi pi-filter-slash" [text]="true" size="small" severity="secondary"
+                  (onClick)="resetSelection()"/>
+      </div>
+    }
+  </div>
+
+  <!-- Key figures -->
+  <div class="grid grid-cols-3 gap-2 mb-6">
+    <div class="card p-3">
+      <div class="section-title">{{ (selectedPerson() ? 'stats.share' : 'stats.total') | translate }}</div>
+      <div class="amount text-lg font-extrabold">{{ total() | money:cur }}</div>
+    </div>
+    <div class="card p-3">
+      <div class="section-title">{{ 'stats.per-day' | translate }}</div>
+      <div class="amount text-lg font-extrabold">{{ (days() ? total() / days() : 0) | money:cur }}</div>
+      <div class="text-light text-xs">
+        {{ (daysFromDates() ? 'stats.over-days' : 'stats.over-expense-days') | translate:{count: days()} }}
+      </div>
+    </div>
+    <div class="card p-3">
+      @if (personalMode()) {
+        <div class="section-title">{{ 'stats.count' | translate }}</div>
+        <div class="amount text-lg font-extrabold">{{ expenseCount() }}</div>
+      } @else if (selectedPerson()) {
+        <div class="section-title">{{ 'stats.paid' | translate }}</div>
+        <div class="amount text-lg font-extrabold">{{ paidByPerson() | money:cur }}</div>
+      } @else {
+        <div class="section-title">{{ 'stats.per-person' | translate }}</div>
+        <div class="amount text-lg font-extrabold">{{ (trip.participants.length ? total() / trip.participants.length : 0) | money:cur }}</div>
+      }
+    </div>
+  </div>
+
+  @if (byCategory().length) {
+    <!-- Categories -->
+    <div class="flex items-center justify-between gap-2 px-1 mb-2">
+      <h3 class="section-title">{{ 'stats.by-category' | translate }}</h3>
+      <p-selectbutton [options]="categoryModes" [ngModel]="categoryPerDay()" (ngModelChange)="setCategoryPerDay($event)"
+                      optionValue="value" [allowEmpty]="false" size="small">
+        <ng-template #item let-item>{{ item.label | translate }}</ng-template>
+      </p-selectbutton>
+    </div>
+    @let catDays = categoryPerDay() && days() ? days() : 1;
+    <div class="card p-4 mb-6">
+      <div class="stack mb-4">
+        @for (bar of byCategory(); track bar.key) {
+          <div class="stack-part" [style.width.%]="bar.percent" [style.background]="bar.color" [attr.title]="bar.label"></div>
+        }
+      </div>
+      @for (bar of byCategory(); track bar.key) {
+        <a class="bar-row bar-link" [routerLink]="['/trips', trip.id, 'expenses']" [queryParams]="{category: bar.key, tag: tag() ?? undefined}"
+           [attr.title]="'budget.see-expenses' | translate">
+          <span class="w-7 text-center text-lg">{{ bar.icon }}</span>
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between gap-2">
+              <span class="font-semibold truncate">{{ bar.label }}</span>
+              <span class="amount font-bold">{{ bar.value / catDays | money:cur }}@if (categoryPerDay()) {<span class="text-light text-xs font-normal">{{ 'stats.per-day-suffix' | translate }}</span>}<span class="text-light text-xs ml-1.5">{{ bar.percent }} %</span></span>
+            </div>
+            <div class="bar-track"><div class="bar" [style.width.%]="bar.percent" [style.background]="bar.color"></div></div>
+          </div>
+        </a>
+      }
+    </div>
+
+    @if (byTag().length) {
+      <!-- Tags -->
+      <h3 class="section-title px-1 mb-1">{{ 'stats.by-tag' | translate }}</h3>
+      <p class="text-light text-xs px-1 mb-2">{{ 'stats.by-tag-hint' | translate }}</p>
+      <div class="card p-4 mb-6">
+        @for (bar of byTag(); track bar.key) {
+          <a class="bar-row bar-link" [routerLink]="['/trips', trip.id, 'expenses']" [queryParams]="{tag: bar.key}"
+             [attr.title]="'budget.see-expenses' | translate">
+            @if (bar.icon) {
+              <span class="w-7 text-center text-lg">{{ bar.icon }}</span>
+            } @else {
+              <i class="pi pi-hashtag w-7 text-center text-light"></i>
+            }
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between gap-2">
+                <span class="font-semibold truncate">{{ bar.label }}</span>
+                <span class="amount font-bold">{{ bar.value | money:cur }} <span class="text-light text-xs">{{ bar.percent }} %</span></span>
+              </div>
+              <div class="bar-track"><div class="bar" [style.width.%]="bar.percent" [style.background]="bar.color"></div></div>
+            </div>
+          </a>
+        }
+      </div>
+    }
+
+    <!-- Payment methods -->
+    <h3 class="section-title px-1 mb-2">{{ 'stats.by-payment' | translate }}</h3>
+    <div class="card p-4 mb-6">
+      @for (bar of byPayment(); track bar.key) {
+        <div class="bar-row">
+          <i [class]="bar.icon + ' w-7 text-center text-light'"></i>
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between gap-2">
+              <span class="font-semibold truncate">{{ bar.label }}</span>
+              <span class="amount font-bold">{{ bar.value | money:cur }} <span class="text-light text-xs">{{ bar.percent }} %</span></span>
+            </div>
+            <div class="bar-track"><div class="bar" [style.width.%]="bar.percent" [style.background]="bar.color"></div></div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Days -->
+    <h3 class="section-title px-1 mb-2">{{ 'stats.by-day' | translate }}</h3>
+    <div class="card p-4 mb-6">
+      <div class="days">
+        @for (d of byDay(); track d.day) {
+          <div class="day" [attr.title]="(d.date | date:'d MMM') + ' : ' + (d.value | money:cur)">
+            <div class="day-bar" [style.height.%]="d.height" [style.background]="selectedPerson()?.color"></div>
+            <span class="day-label">{{ d.date | date:'d' }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (!selectedPerson() && !personalMode()) {
+      <!-- People -->
+      <div class="grid sm:grid-cols-2 gap-x-3">
+        @for (section of [{title: 'stats.by-consumer', bars: byConsumer()}, {title: 'stats.by-payer', bars: byPayer()}]; track section.title) {
+          <div>
+            <h3 class="section-title px-1 mb-2">{{ section.title | translate }}</h3>
+            <div class="card p-4 mb-6">
+              @for (bar of section.bars; track bar.key) {
+                <button type="button" class="bar-row bar-row-link" (click)="person.set(bar.key)">
+                  <app-participant-avatar [participant]="bar.participant" [size]="26"/>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex justify-between gap-2">
+                      <span class="font-semibold truncate">{{ bar.label }}</span>
+                      <span class="amount font-bold">{{ bar.value | money:cur }}</span>
+                    </div>
+                    <div class="bar-track"><div class="bar" [style.width.%]="bar.percent" [style.background]="bar.color"></div></div>
+                  </div>
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    <div class="card p-8 text-center text-light">
+      {{ (hasSelection() ? 'stats.empty-filter' : 'stats.empty') | translate }}
+    </div>
+  }
+}

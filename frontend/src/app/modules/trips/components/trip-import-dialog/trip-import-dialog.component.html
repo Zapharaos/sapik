@@ -1,0 +1,64 @@
+<p-dialog [header]="'trip.import.title' | translate" [(visible)]="visible" [modal]="true" [draggable]="false"
+          [dismissableMask]="!importing" [closable]="!importing" [style]="{width: 'min(34rem, 96vw)'}" [breakpoints]="{'640px': '100vw'}">
+
+  @if (result; as r) {
+    <!-- What was imported -->
+    <div class="flex flex-col gap-3">
+      <p class="font-bold text-lg">{{ r.trip.emoji }} {{ r.trip.name }}</p>
+      <p><i class="pi pi-check-circle text-positive"></i> {{ 'trip.import.done' | translate:{count: r.imported, participants: r.trip.participants.length} }}</p>
+      @if (r.attachments) {
+        <p><i class="pi pi-paperclip"></i> {{ 'trip.import.attachments' | translate:{count: r.attachments} }}</p>
+      }
+      @if (r.failedAttachments) {
+        <p class="text-negative"><i class="pi pi-exclamation-triangle"></i> {{ 'trip.import.failed-attachments' | translate:{count: r.failedAttachments} }}</p>
+      }
+      @if (r.skipped.length) {
+        <div>
+          <p class="text-negative"><i class="pi pi-exclamation-triangle"></i> {{ 'trip.import.skipped' | translate:{count: r.skipped.length} }}</p>
+          <ul class="text-light text-sm list-disc pl-6 mt-1">
+            @for (s of r.skipped; track $index) {
+              <li>{{ s }}</li>
+            }
+          </ul>
+        </div>
+      }
+      <p class="text-light text-sm">{{ (r.trip.me ? 'trip.import.share-hint' : 'trip.import.who-hint') | translate }}</p>
+      <div class="flex justify-end">
+        <p-button [label]="'trip.import.open' | translate" icon="pi pi-arrow-right" iconPos="right" (onClick)="open()"/>
+      </div>
+    </div>
+  } @else {
+    <form class="flex flex-col gap-5" (ngSubmit)="submit()">
+      <p-selectbutton [options]="sources" [(ngModel)]="source" name="source" optionValue="value" [allowEmpty]="false" styleClass="w-full">
+        <ng-template #item let-item>{{ item.label | translate }}</ng-template>
+      </p-selectbutton>
+
+      @if (source === 'tricount') {
+        <div class="flex flex-col gap-2">
+          <label for="tricount-link" class="section-title">{{ 'trip.import.link' | translate }}</label>
+          <input pInputText id="tricount-link" name="link" [(ngModel)]="link" placeholder="https://tricount.com/…" autocomplete="off" inputmode="url"/>
+          <small class="text-light">{{ 'trip.import.link-hint' | translate }}</small>
+        </div>
+      } @else {
+        <div class="flex flex-col gap-2">
+          <label for="backup-file" class="section-title">{{ 'trip.import.file' | translate }}</label>
+          <input id="backup-file" type="file" accept=".zip,application/zip" (change)="pickFile($event)"/>
+          <small class="text-light">{{ 'trip.import.file-hint' | translate }}</small>
+        </div>
+      }
+
+      <div class="flex items-center gap-2">
+        <p-checkbox [binary]="true" [(ngModel)]="withFiles" name="withFiles" inputId="import-files"/>
+        <label for="import-files">{{ 'trip.import.with-files' | translate }}</label>
+      </div>
+
+      <p class="text-light text-sm"><i class="pi pi-info-circle text-xs"></i> {{ 'trip.import.new-trip' | translate }}</p>
+
+      <div class="flex justify-end gap-2">
+        <p-button type="button" [label]="'messages.cancel' | translate" [text]="true" severity="secondary" [disabled]="importing" (onClick)="visible.set(false)"/>
+        <p-button type="submit" [label]="(importing ? 'trip.import.importing' : 'trip.import.submit') | translate"
+                  [icon]="importing ? 'pi pi-spin pi-spinner' : 'pi pi-download'" [disabled]="!canImport"/>
+      </div>
+    </form>
+  }
+</p-dialog>

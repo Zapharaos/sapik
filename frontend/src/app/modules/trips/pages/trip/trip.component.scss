@@ -1,0 +1,182 @@
+.summary {
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--p-primary-color), transparent 78%), transparent 60%),
+    var(--card-background);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: .25rem;
+  padding: .25rem;
+  border-radius: 999px;
+  background: var(--card-background);
+  border: 1px solid var(--card-border-color);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  padding: .55rem .5rem;
+  border-radius: 999px;
+  color: var(--text-secondary-color);
+  font-weight: 700;
+  font-size: .9rem;
+  text-decoration: none;
+  transition: background .15s, color .15s;
+
+  &:hover {
+    color: var(--text-secondary-hover-color);
+  }
+
+  &.tab-active {
+    background: var(--p-primary-color);
+    color: var(--p-primary-contrast-color);
+  }
+
+  .pi {
+    font-size: .85rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .tab span {
+    display: none;
+  }
+
+  .tab .pi {
+    font-size: 1.05rem;
+  }
+}
+
+.me-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  white-space: nowrap;
+  padding: .25rem .7rem .25rem .3rem;
+  border-radius: 999px;
+  border: 1px solid var(--card-border-color);
+  background: var(--card-hover-background);
+  color: var(--p-text-color);
+  font-weight: 700;
+  font-size: .85rem;
+  cursor: pointer;
+
+  > .pi-user, > .pi-history {
+    padding-left: .35rem;
+  }
+}
+
+a.me-chip {
+  text-decoration: none;
+}
+
+.budget-chip {
+  > .pi-wallet {
+    padding-left: .35rem;
+  }
+
+  .budget-gauge {
+    display: inline-block;
+    width: 2.5rem;
+    height: .35rem;
+    border-radius: 999px;
+    background: var(--card-border-color);
+    overflow: hidden;
+
+    > span {
+      display: block;
+      height: 100%;
+      background: #22c55e;
+    }
+  }
+
+  &.budget-warn .budget-gauge > span {
+    background: #f59e0b;
+  }
+
+  &.budget-over {
+    color: #ef4444;
+
+    .budget-gauge > span {
+      background: #ef4444;
+    }
+  }
+}
+
+.me-chip-active {
+  background: var(--p-primary-color);
+  border-color: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
+}
+
+.me-option {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .6rem .8rem;
+  border-radius: 12px;
+  border: 2px solid var(--card-border-color);
+  background: var(--card-background);
+  color: var(--p-text-color);
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    background: var(--card-hover-background);
+  }
+}
+
+.me-option-active {
+  border-color: var(--p-primary-color);
+}
+
+.me-option-none {
+  color: var(--text-secondary-color);
+
+  .pi {
+    width: 32px;
+    text-align: center;
+  }
+}
+
+.archived-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-top: .25rem;
+  padding: .1rem .6rem;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 700;
+  background: var(--card-hover-background);
+  color: var(--text-secondary-hover-color);
+}
+
+.me-chip-static {
+  cursor: default;
+  opacity: 1;
+}
+
+.me-option:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+// Five tabs on a phone: the icon above a smaller label.
+@media (max-width: 560px) {
+  .tabs {
+    border-radius: 18px;
+  }
+
+  .tab {
+    flex-direction: column;
+    gap: .15rem;
+    padding: .45rem .2rem;
+    border-radius: 14px;
+    font-size: .7rem;
+  }
+}

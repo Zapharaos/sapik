@@ -1,0 +1,262 @@
+@if (context.trip(); as trip) {
+
+  <!-- Trip -->
+  <h3 class="section-title px-1 mb-2">{{ 'settings.trip.title' | translate }}</h3>
+  <div class="card p-4 mb-6 flex items-center gap-3">
+    <span class="text-3xl">{{ trip.emoji || '🌍' }}</span>
+    <div class="flex-1 min-w-0">
+      <div class="font-bold truncate">{{ trip.name }}</div>
+      <div class="text-light text-sm">
+        {{ 'settings.trip.currencies' | translate }} : <b>{{ trip.currency }}</b>
+        @if (trip.altCurrency) { · <b>{{ trip.altCurrency }}</b> }
+      </div>
+      <div class="text-light text-sm">
+        {{ 'settings.trip.dates' | translate }} :
+        @if (trip.startDate) {
+          <b>{{ dayToDate(trip.startDate) | date:'d MMM y' }}</b>
+          @if (trip.endDate && trip.endDate !== trip.startDate) {
+            → <b>{{ dayToDate(trip.endDate) | date:'d MMM y' }}</b>
+            ({{ 'settings.trip.day-count' | translate:{count: daysBetween(trip.startDate, trip.endDate)} }})
+          }
+        } @else {
+          <i>{{ 'settings.trip.no-dates' | translate }}</i>
+        }
+      </div>
+    </div>
+    @if (owner()) {
+      <p-button [label]="'messages.edit' | translate" icon="pi pi-pencil" [outlined]="true" size="small" (onClick)="showEdit = true"/>
+    }
+  </div>
+
+  @if (!owner()) {
+    <p class="text-light text-sm px-1 -mt-4 mb-6"><i class="pi pi-info-circle text-xs"></i> {{ 'settings.member-hint' | translate }}</p>
+  }
+
+  @if (owner()) {
+  <div class="grid grid-cols-2 gap-2 mb-6 -mt-3">
+    <p-button [label]="(trip.archivedAt ? 'trip.actions.restore' : 'trip.actions.archive') | translate"
+              [icon]="trip.archivedAt ? 'pi pi-replay' : 'pi pi-inbox'" severity="secondary" [outlined]="true"
+              styleClass="w-full" (onClick)="toggleArchive()"/>
+    <p-button [label]="'trip.actions.duplicate' | translate" icon="pi pi-copy" severity="secondary" [outlined]="true"
+              styleClass="w-full" (onClick)="duplicate()"/>
+  </div>
+  }
+
+  <!-- Participants -->
+  <h3 class="section-title px-1 mb-2">{{ 'settings.participants.title' | translate }}</h3>
+  <div class="card mb-6">
+    @for (p of trip.participants; track p.id) {
+      <div class="item">
+        @if (editingParticipant?.id === p.id) {
+          <form class="flex-1 flex flex-col gap-3" (ngSubmit)="saveParticipant()">
+            <input pInputText name="name" [(ngModel)]="editingParticipant!.name" class="w-full" autofocus/>
+            <div class="flex flex-wrap gap-1.5">
+              @for (color of colors; track color) {
+                <button type="button" class="swatch" [style.background]="color" [class.swatch-active]="editingParticipant!.color === color"
+                        (click)="editingParticipant!.color = color" [attr.aria-label]="color"></button>
+              }
+            </div>
+            <div class="flex justify-end gap-2">
+              <p-button type="button" [label]="'messages.cancel' | translate" [text]="true" severity="secondary" size="small" (onClick)="editingParticipant = null"/>
+              <p-button type="submit" [label]="'messages.save' | translate" size="small"/>
+            </div>
+          </form>
+        } @else {
+          <app-participant-avatar [participant]="p" [size]="34"/>
+          <div class="flex-1 min-w-0">
+            <div class="font-semibold truncate">{{ p.name }}</div>
+            <div class="access-status">
+              @if (p.id === trip.me) {
+                <i class="pi pi-user"></i> {{ 'share.status.you' | translate }}
+              } @else if (p.userId) {
+                <i class="pi pi-user"></i> {{ 'share.status.account' | translate:{name: p.userName} }}
+              } @else if (p.hasLink) {
+                <i class="pi pi-link"></i> {{ 'share.status.link' | translate }}
+              } @else if (owner()) {
+                {{ 'share.status.none' | translate }}
+              }
+            </div>
+          </div>
+          @if (owner()) {
+            <p-button icon="pi pi-share-alt" [text]="true" [rounded]="true" (onClick)="openShare(p)" [ariaLabel]="'share.title' | translate:{name: p.name}"/>
+            <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" (onClick)="editParticipant(p)" [ariaLabel]="'messages.edit' | translate"/>
+            <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" (onClick)="deleteParticipant(p)" [ariaLabel]="'messages.delete' | translate"/>
+          }
+        }
+      </div>
+    }
+    @if (owner()) {
+    <form class="item" (ngSubmit)="addParticipant()">
+      <input pInputText name="newParticipant" [(ngModel)]="newParticipant" class="flex-1"
+             [placeholder]="'settings.participants.add-placeholder' | translate" autocomplete="off"/>
+      <p-button type="submit" icon="pi pi-plus" [disabled]="!newParticipant.trim()" [ariaLabel]="'trip.form.add' | translate"/>
+    </form>
+    }
+  </div>
+
+  <!-- Categories -->
+  <h3 class="section-title px-1 mb-2">{{ 'settings.categories.title' | translate }}</h3>
+  <div class="card mb-6">
+    @for (c of trip.categories; track c.id) {
+      <div class="item">
+        @if (editingCategory?.id === c.id) {
+          <form class="flex-1 flex flex-col gap-3" (ngSubmit)="saveCategory()">
+            <div class="flex gap-2">
+              <input pInputText name="icon" [(ngModel)]="editingCategory!.icon" class="icon-input" maxlength="8"/>
+              <input pInputText name="name" [(ngModel)]="editingCategory!.name" class="flex-1"/>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              @for (color of colors; track color) {
+                <button type="button" class="swatch" [style.background]="color" [class.swatch-active]="editingCategory!.color === color"
+                        (click)="editingCategory!.color = color" [attr.aria-label]="color"></button>
+              }
+            </div>
+            <div class="flex justify-end gap-2">
+              <p-button type="button" [label]="'messages.cancel' | translate" [text]="true" severity="secondary" size="small" (onClick)="editingCategory = null"/>
+              <p-button type="submit" [label]="'messages.save' | translate" size="small"/>
+            </div>
+          </form>
+        } @else {
+          <span class="category-icon" [style.--icon-color]="c.color">{{ c.icon }}</span>
+          <span class="flex-1 font-semibold truncate">{{ c.name }}</span>
+          @if (owner()) {
+            <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" (onClick)="editCategory(c)" [ariaLabel]="'messages.edit' | translate"/>
+            <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" (onClick)="deleteCategory(c)" [ariaLabel]="'messages.delete' | translate"/>
+          }
+        }
+      </div>
+    }
+    @if (owner()) {
+    <form class="item" (ngSubmit)="addCategory()">
+      <input pInputText name="newIcon" [(ngModel)]="newCategory.icon" class="icon-input" maxlength="8"/>
+      <input pInputText name="newCategory" [(ngModel)]="newCategory.name" class="flex-1"
+             [placeholder]="'settings.categories.add-placeholder' | translate" autocomplete="off"/>
+      <p-button type="submit" icon="pi pi-plus" [disabled]="!newCategory.name.trim()" [ariaLabel]="'trip.form.add' | translate"/>
+    </form>
+    }
+  </div>
+
+  <!-- Tags -->
+  <h3 class="section-title px-1 mb-1">{{ 'settings.tags.title' | translate }}</h3>
+  <p class="text-light text-xs px-1 mb-2">{{ 'settings.tags.hint' | translate }}</p>
+  <div class="card mb-3">
+    @for (t of trip.tags; track t.id) {
+      <div class="item">
+        @if (editingTag?.id === t.id) {
+          <form class="flex-1 flex flex-col gap-3" (ngSubmit)="saveTag()">
+            <div class="flex gap-2">
+              <input pInputText name="tagIcon" [(ngModel)]="editingTag!.icon" class="icon-input" maxlength="8" placeholder="#"/>
+              <input pInputText name="tagName" [(ngModel)]="editingTag!.name" class="flex-1" maxlength="40"/>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              @for (color of colors; track color) {
+                <button type="button" class="swatch" [style.background]="color" [class.swatch-active]="editingTag!.color === color"
+                        (click)="editingTag!.color = color" [attr.aria-label]="color"></button>
+              }
+            </div>
+            <div class="flex justify-end gap-2">
+              <p-button type="button" [label]="'messages.cancel' | translate" [text]="true" severity="secondary" size="small" (onClick)="editingTag = null"/>
+              <p-button type="submit" [label]="'messages.save' | translate" size="small" [disabled]="!editingTag!.name.trim()"/>
+            </div>
+          </form>
+        } @else {
+          <span class="category-icon" [style.--icon-color]="t.color || 'var(--p-primary-color)'">
+            @if (t.icon) {{{ t.icon }}} @else {<i class="pi pi-hashtag"></i>}
+          </span>
+          <span class="flex-1 font-semibold truncate">{{ t.name }}</span>
+          @if (owner()) {
+            <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" (onClick)="editTag(t)" [ariaLabel]="'messages.edit' | translate"/>
+            <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" (onClick)="deleteTag(t)" [ariaLabel]="'messages.delete' | translate"/>
+          }
+        }
+      </div>
+    } @empty {
+      @if (!owner()) {
+        <div class="item text-light">{{ 'settings.tags.empty' | translate }}</div>
+      }
+    }
+    @if (owner()) {
+      <form class="item" (ngSubmit)="addTag()">
+        <input pInputText name="newTagIcon" [(ngModel)]="newTag.icon" class="icon-input" maxlength="8"/>
+        <input pInputText name="newTag" [(ngModel)]="newTag.name" class="flex-1" maxlength="40"
+               [placeholder]="'settings.tags.add-placeholder' | translate" autocomplete="off"/>
+        <p-button type="submit" icon="pi pi-plus" [disabled]="!newTag.name.trim()" [ariaLabel]="'trip.form.add' | translate"/>
+      </form>
+    }
+  </div>
+  @if (owner()) {
+    <div class="flex justify-end mb-6">
+      <p-button [label]="'labels-import.open' | translate" icon="pi pi-download" [text]="true" size="small" (onClick)="showLabelsImport = true"/>
+    </div>
+    <app-labels-import-dialog [(visible)]="showLabelsImport" [trip]="trip" (imported)="onLabelsImported($event)"/>
+  } @else {
+    <div class="mb-6"></div>
+  }
+
+  <!-- Export -->
+  <h3 class="section-title px-1 mb-2">{{ 'settings.export.title' | translate }}</h3>
+  <div class="card p-4 mb-6">
+    <p class="text-light text-sm mb-3">{{ 'settings.export.hint' | translate }}</p>
+    <div class="grid grid-cols-2 gap-2">
+      <p-button [label]="'settings.export.xlsx' | translate" icon="pi pi-file-excel" [outlined]="true" styleClass="w-full" (onClick)="export('xlsx')"/>
+      <p-button [label]="'settings.export.csv' | translate" icon="pi pi-file" [outlined]="true" severity="secondary" styleClass="w-full" (onClick)="export('csv')"/>
+    </div>
+    @if (owner()) {
+      <div class="border-t border-[var(--border-color,#e7e5e4)] mt-4 pt-4 flex flex-col gap-3">
+        <p class="text-light text-sm">{{ 'settings.export.backup-hint' | translate }}</p>
+        <div class="flex items-center gap-2">
+          <p-checkbox [binary]="true" [(ngModel)]="backupFiles" inputId="backup-files"/>
+          <label for="backup-files" class="text-sm">{{ 'settings.export.backup-files' | translate }}</label>
+        </div>
+        <p-button [label]="'settings.export.backup' | translate" icon="pi pi-box" [outlined]="true" styleClass="w-full" (onClick)="backup()"/>
+      </div>
+    }
+  </div>
+
+  <!-- Danger zone -->
+  @if (owner()) {
+  <div class="card danger p-4 flex items-center justify-between gap-3">
+    <div>
+      <div class="font-bold">{{ 'settings.trip.delete' | translate }}</div>
+      <div class="text-light text-sm">{{ 'settings.trip.delete-hint' | translate }}</div>
+    </div>
+    <p-button [label]="'messages.delete' | translate" icon="pi pi-trash" severity="danger" [outlined]="true" size="small" (onClick)="deleteTrip()"/>
+  </div>
+  }
+
+  <app-trip-form-dialog [(visible)]="showEdit" [trip]="trip" (saved)="onTripSaved($event)"/>
+
+  <!-- Sharing a participant -->
+  <p-dialog [header]="'share.title' | translate:{name: sharing()?.name}" [visible]="!!sharing()" (visibleChange)="!$event && closeShare()"
+            [modal]="true" [draggable]="false" [dismissableMask]="true" [style]="{width: 'min(28rem, 94vw)'}">
+    @if (sharing(); as p) {
+      <p class="text-light text-sm mb-4">{{ 'share.text' | translate:{name: p.name} }}</p>
+
+      @if (shareUrl) {
+        <div class="link-box mb-3">
+          <div class="link-text">{{ shareUrl }}</div>
+          <div class="text-light text-xs mt-1">{{ 'share.once' | translate }}</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mb-4">
+          <p-button [label]="'share.share' | translate" icon="pi pi-share-alt" styleClass="w-full" (onClick)="share(p)"/>
+          <p-button [label]="'share.copy' | translate" icon="pi pi-copy" [outlined]="true" styleClass="w-full" (onClick)="copy()"/>
+        </div>
+      } @else {
+        <p-button [label]="(p.hasLink ? 'share.renew' : 'share.create') | translate" [icon]="p.hasLink ? 'pi pi-refresh' : 'pi pi-link'"
+                  styleClass="w-full mb-2" (onClick)="createLink(p)"/>
+        @if (p.hasLink) {
+          <p class="text-light text-xs mb-3">{{ 'share.renew-hint' | translate }}</p>
+        }
+      }
+
+      <div class="flex flex-col gap-1">
+        @if (p.hasLink) {
+          <p-button [label]="'share.revoke' | translate" icon="pi pi-times" severity="danger" [text]="true" size="small" (onClick)="revokeLink(p)"/>
+        }
+        @if (p.userId) {
+          <p-button [label]="'share.unlink' | translate:{name: p.userName}" icon="pi pi-user-minus" severity="secondary" [text]="true" size="small" (onClick)="unlink(p)"/>
+        }
+      </div>
+    }
+  </p-dialog>
+}

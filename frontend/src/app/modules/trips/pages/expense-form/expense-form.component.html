@@ -1,0 +1,311 @@
+<app-basic-layout [title]="(isEdit() ? 'expense.form.edit-title' : 'expense.form.new-title') | translate" [back]="'/trips/' + tripId()">
+  @if (isEdit()) {
+    <p-button header-actions icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" (onClick)="delete()"
+              [ariaLabel]="'messages.delete' | translate"/>
+  }
+
+  @if (trip(); as trip) {
+    @if (ready) {
+      <form class="flex flex-col gap-5 w-full-control" (ngSubmit)="save()">
+
+        <!-- Type -->
+        <p-selectbutton [options]="typeOptions" [(ngModel)]="type" name="type" optionValue="value" [allowEmpty]="false" styleClass="w-full type-switch">
+          <ng-template #item let-item>
+            <i [class]="item.icon"></i><span>{{ item.label | translate }}</span>
+          </ng-template>
+        </p-selectbutton>
+
+        <!-- Title -->
+        <div class="flex flex-col gap-2">
+          <input pInputText name="title" [ngModel]="title" (ngModelChange)="onTitleChange($event)" class="title-input" autocomplete="off"
+                 [placeholder]="(type === 'transfer' ? 'expense.form.title-transfer-placeholder' : 'expense.form.title-placeholder') | translate"/>
+          @if (type === 'expense') {
+            <div class="flex items-center gap-2">
+              @if (brands.get(brand); as b) {
+                <span class="brand-chip">
+                  <app-brand-logo [brandKey]="b.key" [size]="24"><i class="pi pi-tag"></i></app-brand-logo>
+                  <span class="font-bold">{{ b.name }}</span>
+                  <button type="button" class="pi pi-times" (click)="removeBrand()" [attr.aria-label]="'brand.remove' | translate"></button>
+                </span>
+                <p-button type="button" [label]="'brand.change' | translate" [text]="true" size="small" (onClick)="showBrandPicker = true"/>
+              } @else {
+                <p-button type="button" [label]="'brand.choose' | translate" icon="pi pi-tag" [text]="true" size="small"
+                          severity="secondary" (onClick)="showBrandPicker = true"/>
+              }
+            </div>
+          }
+        </div>
+        <app-brand-picker-dialog [(visible)]="showBrandPicker" [suggestedName]="title" (picked)="pickBrand($event.key)"/>
+
+        <!-- Amounts -->
+        <section class="card p-4 flex flex-col gap-3">
+          <div class="amount-row">
+            <p-inputnumber name="amount" [ngModel]="amount" (ngModelChange)="onAmountInput($event)" inputStyleClass="amount-input"
+                           [minFractionDigits]="0" [maxFractionDigits]="decimals(currency)" [min]="0" [locale]="locale"
+                           [placeholder]="'0'" [class.auto]="!amountManual && amount !== null" mode="decimal" inputmode="decimal"/>
+            <div class="currency-pick"><app-currency-select name="currency" [ngModel]="currency" (ngModelChange)="onCurrencyChange($event)"/></div>
+          </div>
+          @if (!amountManual && altManual && amount !== null) {
+            <small class="text-light -mt-2">{{ 'expense.rate.converted' | translate }}</small>
+          }
+
+          @if (altCurrency || type === 'expense') {
+            <div class="amount-row">
+              <p-inputnumber name="altAmount" [ngModel]="altAmount" (ngModelChange)="onAltInput($event)" inputStyleClass="amount-input amount-input-alt"
+                             [minFractionDigits]="0" [maxFractionDigits]="decimals(altCurrency)" [min]="0" [locale]="locale"
+                             [placeholder]="altCurrency ? '0' : ('expense.form.no-alt' | translate)" [disabled]="!altCurrency"
+                             [class.auto]="!altManual && altAmount !== null" mode="decimal" inputmode="decimal"/>
+              <div class="currency-pick"><app-currency-select name="altCurrency" [ngModel]="altCurrency" (ngModelChange)="onAltCurrencyChange($event)" [clearable]="true"
+                                                              [placeholder]="'expense.form.no-alt-short' | translate"/></div>
+            </div>
+          }
+
+          <!-- Rate -->
+          @if (altCurrency) {
+            <div class="rate-line">
+              @if (rateLoading && !(amountManual && altManual)) {
+                <i class="pi pi-spin pi-spinner"></i> {{ 'expense.rate.loading' | translate }}
+              } @else if (shownRate) {
+                @let r = shownRate!;
+                <span class="amount">1 {{ currency }} = <b>{{ formatRate(r) }}</b> {{ altCurrency }}</span>
+                <span class="text-light amount">· 1 {{ altCurrency }} = {{ formatRate(1 / r) }} {{ currency }}</span>
+                <span class="rate-source" [class.rate-manual]="amountManual && altManual">{{ rateLabel }}</span>
+              } @else if (rateError) {
+                <span class="text-negative"><i class="pi pi-exclamation-triangle"></i> {{ 'expense.rate.error' | translate }}</span>
+              }
+              <span class="flex-1"></span>
+              @if (amount !== null && (amountManual && altManual || !rateLoading)) {
+                <p-button type="button" [label]="'expense.rate.recompute' | translate:{currency: altCurrency}" icon="pi pi-refresh"
+                          [text]="true" size="small" (onClick)="resetAlt()"/>
+              } @else if (!altManual && altAmount === null && !rateLoading) {
+                <small class="text-light">{{ 'expense.rate.hint' | translate }}</small>
+              }
+            </div>
+            <div class="flex items-center gap-2 -mt-1">
+              <small class="text-light flex-1">{{ 'expense.form.main-currency' | translate:{currency: currency} }}</small>
+              <p-button type="button" [label]="'expense.form.swap-currency' | translate:{currency: altCurrency}" icon="pi pi-arrow-right-arrow-left"
+                        [text]="true" size="small" severity="secondary" (onClick)="swapCurrencies()"/>
+            </div>
+          }
+        </section>
+
+        <!-- Date, optional time and time zone -->
+        <section class="flex flex-col gap-2">
+          <div class="date-row" [class.date-row-time]="withTime">
+            @if (withTime) {
+              <p-datepicker name="date" [(ngModel)]="wall" (ngModelChange)="onDateChange()" [showTime]="true" hourFormat="24"
+                            dateFormat="dd/mm/yy" [showIcon]="true" iconDisplay="input" appendTo="body" [placeholder]="'expense.form.date-time-placeholder' | translate"/>
+              <p-select name="offset" [options]="offsetOptions" [(ngModel)]="offset" (ngModelChange)="onDateChange()" optionLabel="label" optionValue="value"
+                        appendTo="body" [pTooltip]="'expense.form.timezone-hint' | translate" tooltipPosition="top" styleClass="offset-select"/>
+            } @else {
+              <p-datepicker name="day" [(ngModel)]="wall" (ngModelChange)="onDateChange()" dateFormat="dd/mm/yy"
+                            [showIcon]="true" iconDisplay="input" appendTo="body" [placeholder]="'expense.form.date-placeholder' | translate"/>
+            }
+            <p-button type="button" [icon]="withTime ? 'pi pi-clock' : 'pi pi-calendar'" [outlined]="!withTime" [text]="withTime"
+                      severity="secondary" (onClick)="toggleTime()"
+                      [pTooltip]="(withTime ? 'expense.form.without-time' : 'expense.form.with-time') | translate" tooltipPosition="top"
+                      [ariaLabel]="(withTime ? 'expense.form.without-time' : 'expense.form.with-time') | translate"/>
+          </div>
+          <small class="text-light px-1">
+            {{ (withTime ? 'expense.form.time-hint' : 'expense.form.no-time-hint') | translate }}
+          </small>
+        </section>
+
+        <!-- Payer -->
+        <section class="flex flex-col gap-2">
+          <h3 class="section-title">{{ (type === 'transfer' ? 'expense.form.from' : 'expense.form.paid-by') | translate }}</h3>
+          <div class="people">
+            @for (p of trip.participants; track p.id) {
+              <button type="button" class="person" [class.person-active]="paidBy === p.id" (click)="setPayer(p.id)">
+                <app-participant-avatar [participant]="p" [size]="28"/><span>{{ p.name }}</span>
+              </button>
+            }
+          </div>
+        </section>
+
+        <!-- Payment method -->
+        <section class="flex flex-col gap-2">
+          <h3 class="section-title">{{ 'expense.form.payment-method' | translate }}</h3>
+          <div class="flex flex-wrap gap-2">
+            @for (m of paymentMethods; track m.value) {
+              <button type="button" class="chip" [class.chip-active]="paymentMethod === m.value" style="--chip-color: var(--p-primary-color)"
+                      (click)="togglePaymentMethod(m.value)">
+                <i [class]="m.icon"></i>{{ m.label | translate }}
+              </button>
+            }
+          </div>
+        </section>
+
+        @if (type === 'transfer') {
+          <!-- Recipient -->
+          <section class="flex flex-col gap-2">
+            <h3 class="section-title">{{ 'expense.form.to' | translate }}</h3>
+            <div class="people">
+              @for (p of trip.participants; track p.id) {
+                @if (p.id !== paidBy) {
+                  <button type="button" class="person" [class.person-active]="transferTo === p.id" (click)="transferTo = p.id">
+                    <app-participant-avatar [participant]="p" [size]="28"/><span>{{ p.name }}</span>
+                  </button>
+                }
+              }
+            </div>
+          </section>
+        } @else {
+          <!-- Split -->
+          <section class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="section-title">{{ 'expense.form.split' | translate }}</h3>
+              <div class="flex gap-1">
+                @if (splitMode === 'equal') {
+                  <p-button type="button" [label]="'expense.split.all' | translate" [text]="true" size="small" (onClick)="selectAll(true)"/>
+                  <p-button type="button" [label]="'expense.split.none' | translate" [text]="true" size="small" severity="secondary" (onClick)="selectAll(false)"/>
+                }
+                <p-button type="button" [label]="'expense.personal' | translate" icon="pi pi-lock" size="small"
+                          [outlined]="!isPersonal" [severity]="isPersonal ? 'primary' : 'secondary'" (onClick)="togglePersonal()"
+                          [pTooltip]="'expense.split.personal-hint' | translate" tooltipPosition="top"/>
+              </div>
+            </div>
+            <p-selectbutton [options]="splitOptions" [ngModel]="splitMode" (ngModelChange)="onSplitModeChange($event)" name="splitMode"
+                            optionValue="value" [allowEmpty]="false" styleClass="w-full split-switch">
+              <ng-template #item let-item>{{ item.label | translate }}</ng-template>
+            </p-selectbutton>
+
+            @let pv = preview;
+            <div class="card">
+              @for (p of trip.participants; track p.id) {
+                <div class="share-row" [class.share-off]="!(shareValues[p.id] > 0)">
+                  @if (splitMode === 'equal') {
+                    <p-checkbox [binary]="true" [ngModel]="shareValues[p.id] > 0" (ngModelChange)="toggleParticipant(p.id)"
+                                [name]="'share-' + p.id" [inputId]="'share-' + p.id"/>
+                  }
+                  <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer" [attr.for]="'share-' + p.id"
+                         (click)="splitMode !== 'equal' && fillRemaining(p.id)">
+                    <app-participant-avatar [participant]="p" [size]="28"/>
+                    <span class="font-semibold truncate">{{ p.name }}</span>
+                  </label>
+                  @if (splitMode !== 'equal') {
+                    <p-inputnumber [name]="'value-' + p.id" [(ngModel)]="shareValues[p.id]" [min]="0" styleClass="share-input"
+                                   [maxFractionDigits]="splitMode === 'shares' ? 2 : (splitMode === 'percent' ? 2 : decimals(currency))"
+                                   [suffix]="splitMode === 'percent' ? ' %' : (splitMode === 'shares' ? ' ×' : '')" [locale]="locale"
+                                   inputmode="decimal"/>
+                  }
+                  <span class="amount owed">{{ (pv.owed.get(p.id) ?? 0) | money:currency:false:true }}</span>
+                </div>
+              }
+            </div>
+            @if (isPersonal) {
+              <div class="personal-hint">
+                <i class="pi pi-lock"></i>
+                <span>{{ 'expense.form.personal-hint' | translate:{name: context.participant(paidBy)?.name} }}</span>
+              </div>
+            }
+            @if (remaining !== null && remaining !== 0) {
+              <small [class.text-negative]="remaining < 0" class="text-light px-1">
+                @if (splitMode === 'percent') {
+                  {{ 'expense.split.remaining-percent' | translate:{value: remaining} }}
+                } @else {
+                  {{ 'expense.split.remaining-amount' | translate:{value: (remaining | money:currency)} }}
+                }
+                · {{ 'expense.split.fill-hint' | translate }}
+              </small>
+            }
+          </section>
+
+          <!-- Category -->
+          <section class="flex flex-col gap-2">
+            <h3 class="section-title">{{ 'expense.form.category' | translate }}</h3>
+            <div class="flex flex-wrap gap-2">
+              @for (c of trip.categories; track c.id) {
+                <button type="button" class="chip" [class.chip-active]="categoryId === c.id" [style.--chip-color]="c.color" (click)="toggleCategory(c.id)">
+                  <span>{{ c.icon }}</span>{{ c.name }}
+                </button>
+              }
+            </div>
+          </section>
+
+          <!-- Tags -->
+          <section class="flex flex-col gap-2">
+            <h3 class="section-title">{{ 'expense.form.tags' | translate }}</h3>
+            @if (trip.tags.length) {
+              <div class="flex flex-wrap gap-2">
+                @for (t of trip.tags; track t.id) {
+                  <button type="button" class="chip" [class.chip-active]="tagIds.has(t.id)" [style.--chip-color]="t.color || 'var(--p-primary-color)'"
+                          (click)="toggleTag(t.id)">
+                    @if (t.icon) {<span>{{ t.icon }}</span>} @else {<i class="pi pi-hashtag text-xs"></i>}{{ t.name }}
+                  </button>
+                }
+              </div>
+              <small class="text-light px-1">{{ 'expense.form.tags-hint' | translate }}</small>
+            } @else {
+              <small class="text-light px-1">
+                {{ 'expense.form.no-tags' | translate }}
+                @if (context.isOwner()) {
+                  <a class="text-primary" [routerLink]="['/trips', trip.id, 'settings']">{{ 'expense.form.declare-tags' | translate }}</a>
+                }
+              </small>
+            }
+          </section>
+        }
+
+        <!-- Pictures -->
+        <section class="flex flex-col gap-2">
+          <h3 class="section-title">{{ 'expense.form.pictures' | translate }}</h3>
+          <small class="text-light -mt-1">{{ 'attachment.hint' | translate }}</small>
+          <div class="thumbs">
+            @for (img of images; track img.id) {
+              @let k = attachmentKind(imageKind(img));
+              <div class="thumb" [class.thumb-removed]="removedImages.has(img.id)">
+                @if (isDocument(img.contentType)) {
+                  <a class="doc" [href]="imageUrl(img)" target="_blank" rel="noopener">
+                    <i class="pi pi-file-pdf"></i><span>{{ img.filename }}</span>
+                  </a>
+                } @else {
+                  <img [src]="imageUrl(img)" [alt]="img.filename" loading="lazy"/>
+                }
+                <button type="button" class="thumb-action" (click)="toggleRemoveImage(img)"
+                        [attr.aria-label]="'messages.delete' | translate">
+                  <i [class]="removedImages.has(img.id) ? 'pi pi-undo' : 'pi pi-times'"></i>
+                </button>
+                <button type="button" class="kind-badge" [class.kind-empty]="!k.value" (click)="cycleImageKind(img)"
+                        [attr.aria-label]="'attachment.change' | translate">
+                  <i [class]="k.icon"></i>{{ k.label | translate }}
+                </button>
+              </div>
+            }
+            @for (p of pending; track p.url) {
+              @let k = attachmentKind(p.kind);
+              <div class="thumb thumb-new">
+                @if (isDocument(p.file.type)) {
+                  <div class="doc"><i class="pi pi-file-pdf"></i><span>{{ p.file.name }}</span></div>
+                } @else {
+                  <img [src]="p.url" [alt]="p.file.name"/>
+                }
+                <button type="button" class="thumb-action" (click)="removePending(p)" [attr.aria-label]="'messages.delete' | translate">
+                  <i class="pi pi-times"></i>
+                </button>
+                <button type="button" class="kind-badge" [class.kind-empty]="!k.value" (click)="cyclePendingKind(p)"
+                        [attr.aria-label]="'attachment.change' | translate">
+                  <i [class]="k.icon"></i>{{ k.label | translate }}
+                </button>
+              </div>
+            }
+            <label class="thumb thumb-add">
+              <i class="pi pi-paperclip text-xl"></i>
+              <span class="text-xs">{{ 'expense.form.add-picture' | translate }}</span>
+              <input type="file" accept="image/*,application/pdf" multiple (change)="onFiles($event)" hidden/>
+            </label>
+          </div>
+        </section>
+
+        <!-- Notes -->
+        <textarea pTextarea name="notes" [(ngModel)]="notes" rows="2" [autoResize]="true" [placeholder]="'expense.form.notes' | translate"></textarea>
+
+        <!-- Save -->
+        <div class="save-bar">
+          <p-button type="submit" [label]="(isEdit() ? 'messages.save' : 'expense.form.add') | translate" icon="pi pi-check"
+                    [loading]="saving" [disabled]="!canSave" styleClass="w-full" size="large"/>
+        </div>
+      </form>
+    }
+  }
+</app-basic-layout>
