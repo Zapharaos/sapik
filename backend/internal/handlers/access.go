@@ -11,6 +11,7 @@ import (
 	"github.com/Zapharaos/sapik-backend/internal/auth"
 	"github.com/Zapharaos/sapik-backend/internal/handlers/render"
 	"github.com/Zapharaos/sapik-backend/internal/trip"
+	"github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
 	"github.com/spf13/viper"
 	"go.uber.org/zap"
@@ -261,6 +262,9 @@ func SameOrigin(next http.Handler) http.Handler {
 
 // clientIP is the address requests are rate limited by.
 func clientIP(r *http.Request) string {
+	if ip := middleware.GetClientIP(r.Context()); ip != "" {
+		return ip
+	}
 	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
 		return host
 	}

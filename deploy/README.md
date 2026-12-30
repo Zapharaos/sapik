@@ -5,7 +5,7 @@ Prebuilt images are published on GHCR (GitHub Container Registry). Nothing is bu
 | Image | Content |
 |---|---|
 | `ghcr.io/zapharaos/sapik-backend` | Backend (API); applies the database migrations of its version on start |
-| `ghcr.io/zapharaos/sapik-frontend` | Web app (Caddy), also forwards `/api` to the backend |
+| `ghcr.io/zapharaos/sapik-frontend` | Web app (small Node server, port 4000), also forwards `/api` to the backend |
 
 Tags: `vX.Y.Z` for releases, `sha-<commit>` for every commit on `main`. There is no `latest`: always pin a version.
 
@@ -48,7 +48,7 @@ services:
       traefik.docker.network: proxy
       traefik.http.routers.sapik.rule: Host(`sapik.example.com`)
       traefik.http.routers.sapik.entrypoints: websecure
-      traefik.http.services.sapik.loadbalancer.server.port: "80"
+      traefik.http.services.sapik.loadbalancer.server.port: "4000"
 networks:
   proxy:
     external: true

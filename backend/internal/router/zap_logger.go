@@ -37,7 +37,7 @@ func zapChiLogger(l interface{}, name string) func(next http.Handler) http.Handl
 						zap.String("path", r.URL.Path),
 						zap.Int("status", ww.Status()),
 						zap.String("reqId", middleware.GetReqID(r.Context())),
-						zap.String("remoteAddr", r.RemoteAddr),
+						zap.String("clientIp", middleware.GetClientIP(r.Context())),
 						zap.String("proto", r.Proto),
 						zap.Duration("latency", time.Since(t1)),
 						zap.Int("size", ww.BytesWritten()))
@@ -60,7 +60,7 @@ func zapChiLogger(l interface{}, name string) func(next http.Handler) http.Handl
 						r.Method,                         // Method
 						r.URL.Path,                       // Path
 						r.Proto,                          // Protocol
-						r.RemoteAddr,                     // RemoteAddr
+						middleware.GetClientIP(r.Context()), // ClientIP
 						statusLabel(ww.Status()),         // "200 OK"
 						ww.BytesWritten(),                // Bytes Written
 						time.Since(t1),                   // Elapsed

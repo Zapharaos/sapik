@@ -33,3 +33,6 @@ jobs:
 
       - name: Build
         run: npx ng build --configuration production
+
+      - name: Test the production server
+        run: node --test server.test.mjs

@@ -8,6 +8,11 @@ server:
   # Default value: 3000
   port: 3000
 
+  # Number of proxies in front of the API, the frontend container included (X-Forwarded-For)
+  # 2 = one reverse proxy (HTTPS) + the frontend ; 0 = use the connection address
+  # Default value: 0
+  trusted_proxies: 0
+
 logger:
   # Specify the logger configuration
   # Default value: "false"
@@ -42,7 +47,7 @@ logger:
 # CORS configuration
 cors:
   # Enable or disable CORS. The app is served from the same origin as the API
-  # (behind Caddy in production, through the Angular proxy in development), so
+  # (behind the frontend server in production, through the Angular proxy in development), so
   # CORS is only needed to call the API from another website.
   # Default value: false
   enabled: false
@@ -156,7 +161,7 @@ auth:
   # Default value: 48
   reset_hours: 48
 
-  # Always mark the session cookie Secure. Not needed behind Caddy: requests
+  # Always mark the session cookie Secure. Not needed behind an HTTPS proxy: requests
   # received over HTTPS (or forwarded as such) get a Secure cookie anyway.
   # Default value: false
   secure_cookie: false

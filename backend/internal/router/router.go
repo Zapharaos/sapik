@@ -23,7 +23,13 @@ func New(handler *handlers.Handler) *Router {
 
 	// A good base middleware stack
 	r.Use(middleware.RequestID)
-	r.Use(middleware.RealIP)
+	// X-Forwarded-For is only honoured for the configured number of trusted proxies, otherwise
+	// the connection address is used: a client cannot pretend another to get around the sign-in limit.
+	if n := viper.GetInt("server.trusted_proxies"); n > 0 {
+		r.Use(middleware.ClientIPFromXFFTrustedProxies(n))
+	} else {
+		r.Use(middleware.ClientIPFromRemoteAddr)
+	}
 	r.Use(middleware.Recoverer)
 
 	r.Use(zapChiLogger(zap.L(), "router"))
@@ -59,6 +65,7 @@ func New(handler *handlers.Handler) *Router {
 
 	r.Route("/api/v1", func(r chi.Router) {
 		h := router.handler
+		r.Use(middleware.Compress(5))
 		r.Use(handlers.SameOrigin)
 		r.Use(h.LoadSession)
 		r.Use(noStore)

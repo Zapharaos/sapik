@@ -17,6 +17,8 @@ services:
       SAPIK_AUTH_PUBLIC_URL: ${SAPIK_PUBLIC_URL:?}
       SAPIK_AUTH_SECURE_COOKIE: "true"
       SAPIK_LOGGER_PRODUCTION: "true"
+      # Proxies in front of the API, the frontend included: reverse proxy + frontend = 2
+      SAPIK_SERVER_TRUSTED_PROXIES: ${SAPIK_TRUSTED_PROXIES:-2}
     volumes:
       # Database, pictures and nightly backups: kept across deployments
       - ./data:/root/data
@@ -34,7 +36,7 @@ services:
     image: ghcr.io/${GHCR_OWNER:-zapharaos}/sapik-frontend:${SAPIK_UI_TAG:-${SAPIK_TAG}}
     restart: unless-stopped
     ports:
-      - "${SAPIK_BIND:-127.0.0.1}:${SAPIK_PORT:-8080}:80"
+      - "${SAPIK_BIND:-127.0.0.1}:${SAPIK_PORT:-8080}:4000"
     security_opt:
       - no-new-privileges:true
     depends_on:
