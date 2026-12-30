@@ -850,7 +850,7 @@
       "text": "Ouvrez le lien reçu : pour rejoindre un voyage, pas besoin de compte. Si vous en avez déjà un, retrouvez vos voyages ici."
     },
     "footer": {
-      "copyright": "© {{year}} Sapik par",
+      "by": "par",
       "source": "Code source sous licence MIT"
     }
   }

@@ -3,11 +3,8 @@
     <header class="wrap nav">
       <span class="brand"><img src="favicon.svg" alt="" width="40" height="40"/>{{ 'app.title' | translate }}</span>
       <nav>
-        @for (locale of otherLocales; track locale.code) {
-          <button type="button" class="nav-link" [lang]="locale.code" (click)="setLocale(locale.code)">{{ locale.label }}</button>
-        }
-        <a class="nav-link nav-github" [href]="repository">GitHub</a>
-        <a class="nav-link" routerLink="/login">{{ 'auth.login.submit' | translate }}</a>
+        <a class="nav-github" [href]="repository"><i class="pi pi-github" aria-hidden="true"></i><span>GitHub</span></a>
+        <a class="btn btn-line btn-small" routerLink="/login">{{ 'auth.login.submit' | translate }}</a>
       </nav>
     </header>
 
@@ -94,9 +91,16 @@
     <footer class="wrap">
       <span class="author">
         <img src="favicon.svg" alt="" width="24" height="24"/>
-        <span>{{ 'landing.footer.copyright' | translate:{year} }} <a href="https://www.matthieu-freitag.com">Matthieu Freitag</a></span>
+        <span>© {{ year }} <a [href]="repository">{{ 'app.title' | translate }}</a> {{ 'landing.footer.by' | translate }} <a href="https://www.matthieu-freitag.com">Matthieu Freitag</a></span>
       </span>
-      <a [href]="repository">{{ 'landing.footer.source' | translate }}</a>
+      <span class="footer-links">
+        <a [href]="repository">{{ 'landing.footer.source' | translate }}</a>
+        @for (locale of otherLocales; track locale.code) {
+          <button type="button" [lang]="locale.code" (click)="setLocale(locale.code)">
+            <i class="pi pi-language" aria-hidden="true"></i>{{ locale.label }}
+          </button>
+        }
+      </span>
     </footer>
   </section>
 </div>

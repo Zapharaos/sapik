@@ -788,7 +788,7 @@
       "text": "Open the link you received: joining a trip takes no account. If you already have one, your trips are right here."
     },
     "footer": {
-      "copyright": "© {{year}} Sapik by",
+      "by": "by",
       "source": "Source code under the MIT license"
     }
   }
