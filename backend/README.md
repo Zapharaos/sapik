@@ -9,7 +9,7 @@
 ## 🎯 What does it do?
 
 - **Trips** with participants, categories, a main currency (balances) and an optional second currency (display)
-- **Expenses** with a date, time and time-zone offset, one payer, several participants, several categories and pictures
+- **Expenses** with a date, time and time-zone offset, one payer, several participants, a category, tags and attachments (pictures or PDFs)
 - **Splits**: equal, by shares, by percentage or by exact amounts, always rounded to add up to the total
 - **Two currencies per expense**:
   - type both amounts and the exchange rate is derived from them (`manual`)

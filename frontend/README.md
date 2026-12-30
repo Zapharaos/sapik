@@ -10,7 +10,7 @@
 ## 🎯 Features
 
 - **Several trips**, each with its participants, categories, a main currency (balances) and a second currency shown next to every amount
-- **Expenses** with title, date, time and time zone, payer, categories (several), pictures and notes
+- **Expenses** with title, date, time and time zone, payer, category, tags, attachments (pictures or PDFs) and notes
 - **Splits**: equal, by shares, by percentage or by exact amounts, with a live preview
 - **Two amounts per expense**: type one and the other is converted at the rate of the expense's date and time; type both and the rate is derived from them
 - **Balances** with suggested reimbursements, recorded in one tap
