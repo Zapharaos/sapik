@@ -5,7 +5,7 @@ import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {PasswordModule} from 'primeng/password';
 import {SkeletonModule} from 'primeng/skeleton';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {AuthService, Invite} from '@core/api';
 import {SessionService} from '@core/services/session.service';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
@@ -14,7 +14,7 @@ import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.co
 @Component({
   selector: 'app-signup',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, PasswordModule, SkeletonModule, TranslateModule, BasicLayoutComponent],
+  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, PasswordModule, SkeletonModule, TranslatePipe, BasicLayoutComponent],
   template: `
     <app-basic-layout>
       <div class="auth-page">

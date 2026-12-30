@@ -3,7 +3,7 @@ import {DatePipe} from '@angular/common';
 import {Router, RouterLink} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
 import {ImageModule} from 'primeng/image';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ActivityEntry, Category, Expense, ExpenseService, TripService, Tag} from '@core/api';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
@@ -21,7 +21,7 @@ import {ActivityListComponent} from '../../components/activity-list/activity-lis
 @Component({
   selector: 'app-expense-detail',
   standalone: true,
-  imports: [DatePipe, RouterLink, ButtonModule, ImageModule, TranslateModule, BasicLayoutComponent, ParticipantAvatarComponent, MoneyPipe, BrandLogoComponent, ActivityListComponent],
+  imports: [DatePipe, RouterLink, ButtonModule, ImageModule, TranslatePipe, BasicLayoutComponent, ParticipantAvatarComponent, MoneyPipe, BrandLogoComponent, ActivityListComponent],
   templateUrl: './expense-detail.component.html',
   styleUrl: './expense-detail.component.scss',
 })

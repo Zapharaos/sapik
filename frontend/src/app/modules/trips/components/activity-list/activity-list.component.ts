@@ -1,7 +1,7 @@
 import {Component, inject, input, LOCALE_ID} from '@angular/core';
 import {DatePipe} from '@angular/common';
 import {RouterLink} from '@angular/router';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ActivityChange, ActivityEntry, PaymentMethod} from '@core/api';
 import {paymentMethod} from '@core/config/payment-methods.config';
 import {formatMoney} from '@shared/utils/money';
@@ -43,7 +43,7 @@ const SUMMARY_FIELDS = ['amount', 'paidBy', 'split'];
 @Component({
   selector: 'app-activity-list',
   standalone: true,
-  imports: [DatePipe, RouterLink, TranslateModule],
+  imports: [DatePipe, RouterLink, TranslatePipe],
   templateUrl: './activity-list.component.html',
   styleUrl: './activity-list.component.scss',
 })

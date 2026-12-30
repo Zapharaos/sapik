@@ -5,7 +5,7 @@ import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {CheckboxModule} from 'primeng/checkbox';
 import {SelectButtonModule} from 'primeng/selectbutton';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {Observable} from 'rxjs';
 import {ImportResult, Trip, TripService} from '@core/api';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
@@ -19,7 +19,7 @@ type Source = 'tricount' | 'sapik';
 @Component({
   selector: 'app-trip-import-dialog',
   standalone: true,
-  imports: [FormsModule, DialogModule, ButtonModule, InputTextModule, CheckboxModule, SelectButtonModule, TranslateModule],
+  imports: [FormsModule, DialogModule, ButtonModule, InputTextModule, CheckboxModule, SelectButtonModule, TranslatePipe],
   templateUrl: './trip-import-dialog.component.html',
 })
 export class TripImportDialogComponent {

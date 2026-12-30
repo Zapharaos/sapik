@@ -1,13 +1,13 @@
 import {Component, inject} from '@angular/core';
 import {RouterLink} from '@angular/router';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {LocaleService} from '@core/services/locale.service';
 
 /** What visitors who are not signed in see on "/": what Sapik does, how to host it, where to sign in. */
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [RouterLink, TranslateModule],
+  imports: [RouterLink, TranslatePipe],
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.scss',
 })

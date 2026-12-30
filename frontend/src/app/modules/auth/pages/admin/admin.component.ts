@@ -8,7 +8,7 @@ import {CheckboxModule} from 'primeng/checkbox';
 import {InputTextModule} from 'primeng/inputtext';
 import {Menu, MenuModule} from 'primeng/menu';
 import {SelectButtonModule} from 'primeng/selectbutton';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {AdminSettings, AuthService, Invite, SignupSettings, User} from '@core/api';
 import {SessionService} from '@core/services/session.service';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
@@ -21,7 +21,7 @@ import {AdminSsoComponent} from './sso/admin-sso.component';
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [FormsModule, DatePipe, ButtonModule, CheckboxModule, InputTextModule, MenuModule, SelectButtonModule, TranslateModule,
+  imports: [FormsModule, DatePipe, ButtonModule, CheckboxModule, InputTextModule, MenuModule, SelectButtonModule, TranslatePipe,
     BasicLayoutComponent, AdminAuditComponent, AdminSsoComponent],
   templateUrl: './admin.component.html',
   styleUrls: ['../auth.scss', './admin.component.scss'],

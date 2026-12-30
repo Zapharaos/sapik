@@ -4,14 +4,14 @@ import {Router, RouterLink} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
 import {MenuModule} from 'primeng/menu';
 import {MenuItem} from 'primeng/api';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {LocaleService} from '@core/services/locale.service';
 import {SessionService} from '@core/services/session.service';
 
 @Component({
   selector: 'app-basic-layout',
   standalone: true,
-  imports: [ButtonModule, MenuModule, RouterLink, TranslateModule],
+  imports: [ButtonModule, MenuModule, RouterLink, TranslatePipe],
   templateUrl: './basic-layout.component.html',
   styleUrl: './basic-layout.component.scss'
 })

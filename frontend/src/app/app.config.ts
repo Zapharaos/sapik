@@ -1,7 +1,6 @@
 import {ApplicationConfig, inject, isDevMode, LOCALE_ID, provideZoneChangeDetection} from '@angular/core';
 import {provideServiceWorker} from '@angular/service-worker';
 import {provideRouter, withComponentInputBinding} from '@angular/router';
-import {provideAnimations} from '@angular/platform-browser/animations';
 import {providePrimeNG} from 'primeng/config';
 import {provideTranslateService} from '@ngx-translate/core';
 import {provideTranslateHttpLoader} from '@ngx-translate/http-loader';
@@ -19,7 +18,6 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({eventCoalescing: true}),
     provideRouter(routes, withComponentInputBinding()),
-    provideAnimations(),
     provideHttpClient(withInterceptors([sessionInterceptor])),
     provideApi(environment.apiUrl),
     providePrimeNG({

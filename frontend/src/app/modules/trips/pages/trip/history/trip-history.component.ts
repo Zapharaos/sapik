@@ -1,7 +1,7 @@
 import {Component, computed, effect, inject, signal} from '@angular/core';
 import {ButtonModule} from 'primeng/button';
 import {SkeletonModule} from 'primeng/skeleton';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {ActivityEntry, TripService} from '@core/api';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
 import {TripContextService} from '../../../services/trip-context.service';
@@ -13,7 +13,7 @@ const PAGE = 50;
 @Component({
   selector: 'app-trip-history',
   standalone: true,
-  imports: [ButtonModule, SkeletonModule, TranslateModule, ActivityListComponent],
+  imports: [ButtonModule, SkeletonModule, TranslatePipe, ActivityListComponent],
   templateUrl: './trip-history.component.html',
 })
 export class TripHistoryComponent {

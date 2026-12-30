@@ -3,7 +3,7 @@ import {FormsModule} from '@angular/forms';
 import {DialogModule} from 'primeng/dialog';
 import {ButtonModule} from 'primeng/button';
 import {InputNumberModule} from 'primeng/inputnumber';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {BudgetInput} from '@core/api';
 import {currencyDecimals} from '@core/config/currencies.config';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
@@ -13,7 +13,7 @@ import {TripContextService} from '../../services/trip-context.service';
 @Component({
   selector: 'app-budget-dialog',
   standalone: true,
-  imports: [FormsModule, DialogModule, ButtonModule, InputNumberModule, TranslateModule],
+  imports: [FormsModule, DialogModule, ButtonModule, InputNumberModule, TranslatePipe],
   template: `
     @if (context.trip(); as trip) {
       <p-dialog [header]="('budget.' + scope() + '.title') | translate" [visible]="true" (visibleChange)="!$event && closed.emit()"

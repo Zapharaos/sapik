@@ -12,7 +12,7 @@ import {SelectModule} from 'primeng/select';
 import {SelectButtonModule} from 'primeng/selectbutton';
 import {CheckboxModule} from 'primeng/checkbox';
 import {TooltipModule} from 'primeng/tooltip';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {AttachmentKind, Expense, ExpenseImage, ExpenseInput, ExpenseService, ExpenseType, PaymentMethod, Rate, ShareInput, SplitMode, Trip} from '@core/api';
 import {PAYMENT_METHODS} from '@core/config/payment-methods.config';
 import {attachmentKind, isDocument, nextAttachmentKind} from '@core/config/attachment-kinds.config';
@@ -44,7 +44,7 @@ const LAST_PAYMENT_KEY = 'sapik.lastPayment.';
   standalone: true,
   imports: [
     FormsModule, ButtonModule, InputTextModule, InputNumberModule, TextareaModule, DatePickerModule, SelectModule,
-    SelectButtonModule, CheckboxModule, TooltipModule, TranslateModule,
+    SelectButtonModule, CheckboxModule, TooltipModule, TranslatePipe,
     BasicLayoutComponent, CurrencySelectComponent, ParticipantAvatarComponent, MoneyPipe,
     BrandLogoComponent, BrandPickerDialogComponent, RouterLink,
   ],

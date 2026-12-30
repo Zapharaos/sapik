@@ -5,7 +5,7 @@ import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {TextareaModule} from 'primeng/textarea';
 import {DatePickerModule} from 'primeng/datepicker';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {Trip, TripInput, TripService} from '@core/api';
 import {CurrencySelectComponent} from '@shared/components/currency-select/currency-select.component';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
@@ -19,7 +19,7 @@ const EMOJIS = ['🌍', '🏖️', '🏔️', '🗾', '🗽', '🏝️', '🚐',
 @Component({
   selector: 'app-trip-form-dialog',
   standalone: true,
-  imports: [FormsModule, DialogModule, ButtonModule, InputTextModule, TextareaModule, DatePickerModule, TranslateModule, CurrencySelectComponent],
+  imports: [FormsModule, DialogModule, ButtonModule, InputTextModule, TextareaModule, DatePickerModule, TranslatePipe, CurrencySelectComponent],
   templateUrl: './trip-form-dialog.component.html',
   styleUrl: './trip-form-dialog.component.scss',
 })

@@ -4,7 +4,7 @@ import {DatePipe} from '@angular/common';
 import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {SelectModule} from 'primeng/select';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {AuditEvent, AuthService} from '@core/api';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
 
@@ -21,7 +21,7 @@ const EVENTS = [
 @Component({
   selector: 'app-admin-audit',
   standalone: true,
-  imports: [FormsModule, DatePipe, ButtonModule, InputTextModule, SelectModule, TranslateModule],
+  imports: [FormsModule, DatePipe, ButtonModule, InputTextModule, SelectModule, TranslatePipe],
   templateUrl: './admin-audit.component.html',
   styleUrls: ['../../auth.scss', '../admin.component.scss'],
 })

@@ -1,5 +1,5 @@
 ![GitHub License](https://img.shields.io/github/license/Zapharaos/sapik)
-![Angular](https://img.shields.io/badge/Angular-19-DD0031?logo=angular&logoColor=white)
+![Angular](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
 
 **Backend:** [backend/](../backend)
 
@@ -20,7 +20,7 @@
 
 ## 🛠️ Technologies
 
-- **Angular 19** (standalone components, signals)
+- **Angular 21** (standalone components, signals)
 - **PrimeNG** with a custom Aura preset
 - **Tailwind CSS**
 - **ngx-translate**
