@@ -1,0 +1,102 @@
+<div class="landing" id="scroll-container">
+  <section class="hero">
+    <header class="wrap nav">
+      <span class="brand"><img src="favicon.svg" alt="" width="40" height="40"/>{{ 'app.title' | translate }}</span>
+      <nav>
+        @for (locale of otherLocales; track locale.code) {
+          <button type="button" class="nav-link" [lang]="locale.code" (click)="setLocale(locale.code)">{{ locale.label }}</button>
+        }
+        <a class="nav-link nav-github" [href]="repository">GitHub</a>
+        <a class="nav-link" routerLink="/login">{{ 'auth.login.submit' | translate }}</a>
+      </nav>
+    </header>
+
+    <main class="wrap">
+      <h1>{{ 'landing.hero.title' | translate }}</h1>
+      <div class="pitch">
+        <p>{{ 'landing.hero.text' | translate }}</p>
+        <div class="actions">
+          <a class="btn btn-solid" href="/#host" (click)="host.scrollIntoView(); false">{{ 'landing.host-action' | translate }}</a>
+          <a class="btn btn-line" routerLink="/login">{{ 'auth.login.submit' | translate }}</a>
+        </div>
+      </div>
+    </main>
+
+    <div class="wrap stage">
+      <img class="shot screen" [src]="shots + '/trip.webp'" width="1800" height="1240" fetchpriority="high"
+           [alt]="'landing.hero.screen-alt' | translate"/>
+      <img class="shot phone" [src]="shots + '/phone-expenses.webp'" width="780" height="1688"
+           [alt]="'landing.hero.phone-alt' | translate"/>
+    </div>
+  </section>
+
+  <section class="wrap feature">
+    <div class="copy">
+      <h2>{{ 'landing.currency.title' | translate }}</h2>
+      <p>{{ 'landing.currency.text' | translate }}</p>
+    </div>
+    <img class="shot" [src]="shots + '/expense.webp'" width="1040" height="1368" loading="lazy"
+         [alt]="'landing.currency.alt' | translate"/>
+  </section>
+
+  <section class="settle">
+    <div class="wrap">
+      <h2>{{ 'landing.settle.title' | translate }}</h2>
+      <p>{{ 'landing.settle.text' | translate }}</p>
+      <div class="settle-shots">
+        <img class="shot" [src]="shots + '/balances.webp'" width="1200" height="718" loading="lazy"
+             [alt]="'landing.settle.balances-alt' | translate"/>
+        <img class="shot" [src]="shots + '/settlements.webp'" width="1200" height="696" loading="lazy"
+             [alt]="'landing.settle.settlements-alt' | translate"/>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap feature feature-phones">
+    <div class="phones">
+      <img class="shot phone" [src]="shots + '/phone-budget.webp'" width="780" height="1688" loading="lazy"
+           [alt]="'landing.budget.budget-alt' | translate"/>
+      <img class="shot phone" [src]="shots + '/phone-stats.webp'" width="780" height="1688" loading="lazy"
+           [alt]="'landing.budget.stats-alt' | translate"/>
+    </div>
+    <div class="copy">
+      <h2>{{ 'landing.budget.title' | translate }}</h2>
+      <p>{{ 'landing.budget.text' | translate }}</p>
+    </div>
+  </section>
+
+  <section class="wrap extras">
+    <h2>{{ 'landing.extras.title' | translate }}</h2>
+    <dl>
+      @for (extra of extras; track extra) {
+        <div>
+          <dt>{{ 'landing.extras.' + extra + '.title' | translate }}</dt>
+          <dd>{{ 'landing.extras.' + extra + '.text' | translate }}</dd>
+        </div>
+      }
+    </dl>
+  </section>
+
+  <section class="close" #host>
+    <div class="wrap close-grid">
+      <div class="close-host">
+        <h2>{{ 'landing.host.title' | translate }}</h2>
+        <p>{{ 'landing.host.text' | translate }}</p>
+        <pre tabindex="0" [attr.aria-label]="'landing.host.commands' | translate"><code>{{ install }}</code></pre>
+        <a class="btn btn-solid" [href]="repository + '#self-hosting'">{{ 'landing.host.guide' | translate }}</a>
+      </div>
+      <div class="close-join">
+        <h2>{{ 'landing.join.title' | translate }}</h2>
+        <p>{{ 'landing.join.text' | translate }}</p>
+        <a class="btn btn-solid" routerLink="/login">{{ 'auth.login.submit' | translate }}</a>
+      </div>
+    </div>
+    <footer class="wrap">
+      <span class="author">
+        <img src="favicon.svg" alt="" width="24" height="24"/>
+        <span>{{ 'landing.footer.copyright' | translate:{year} }} <a href="https://www.matthieu-freitag.com">Matthieu Freitag</a></span>
+      </span>
+      <a [href]="repository">{{ 'landing.footer.source' | translate }}</a>
+    </footer>
+  </section>
+</div>

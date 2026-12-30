@@ -1,5 +1,5 @@
 import {Routes} from '@angular/router';
-import {adminGuard, sessionGuard, userGuard} from '@core/services/session.service';
+import {adminGuard, sessionGuard, userGuard, visitorMatch} from '@core/services/session.service';
 
 export const routes: Routes = [
   {
@@ -27,6 +27,12 @@ export const routes: Routes = [
     path: 'admin',
     canActivate: [adminGuard],
     loadComponent: () => import('./modules/auth/pages/admin/admin.component').then(m => m.AdminComponent),
+  },
+  {
+    path: '',
+    pathMatch: 'full',
+    canMatch: [visitorMatch],
+    loadComponent: () => import('./modules/landing/landing.component').then(m => m.LandingComponent),
   },
   {
     path: '',
