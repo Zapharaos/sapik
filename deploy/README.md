@@ -13,9 +13,6 @@ Tags: `vX.Y.Z` for releases, `sha-<commit>` for every commit on `main`. There is
 
 Requirements: Docker with Compose v2, and a reverse proxy with HTTPS in front of the app.
 
-The repository is private, so its images are too: create a GitHub token (classic) with the `read:packages` scope only,
-then `docker login ghcr.io -u <github-user>` with the token as password.
-
 ```sh
 git clone https://github.com/Zapharaos/sapik.git
 cd sapik/deploy
