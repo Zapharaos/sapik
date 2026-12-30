@@ -1,5 +1,5 @@
 import {Component, computed, inject, input} from '@angular/core';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {Category, Expense, Trip} from '@core/api';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {BrandLogoComponent} from '@shared/components/brand-logo/brand-logo.component';
@@ -14,7 +14,7 @@ import {TripContextService} from '../../services/trip-context.service';
 @Component({
   selector: 'app-expense-row',
   standalone: true,
-  imports: [TranslateModule, MoneyPipe, BrandLogoComponent],
+  imports: [TranslatePipe, MoneyPipe, BrandLogoComponent],
   host: {role: 'link', tabindex: '0'},
   templateUrl: './expense-row.component.html',
   styleUrl: './expense-row.component.scss',

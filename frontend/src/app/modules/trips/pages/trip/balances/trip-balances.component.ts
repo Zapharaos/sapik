@@ -1,6 +1,6 @@
 import {Component, computed, inject, LOCALE_ID} from '@angular/core';
 import {ButtonModule} from 'primeng/button';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {ExpenseService, Settlement} from '@core/api';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
@@ -13,7 +13,7 @@ import {TripContextService} from '../../../services/trip-context.service';
 @Component({
   selector: 'app-trip-balances',
   standalone: true,
-  imports: [ButtonModule, TranslateModule, MoneyPipe, ParticipantAvatarComponent],
+  imports: [ButtonModule, TranslatePipe, MoneyPipe, ParticipantAvatarComponent],
   templateUrl: './trip-balances.component.html',
   styleUrl: './trip-balances.component.scss',
 })

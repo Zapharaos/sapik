@@ -6,7 +6,7 @@ import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {DialogModule} from 'primeng/dialog';
 import {CheckboxModule} from 'primeng/checkbox';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {Category, ImportLabelsResult, Participant, Tag, Trip, TripService} from '@core/api';
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
@@ -23,7 +23,7 @@ const COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#06b6d4'
 @Component({
   selector: 'app-trip-settings',
   standalone: true,
-  imports: [FormsModule, DatePipe, ButtonModule, InputTextModule, DialogModule, CheckboxModule, TranslateModule, ParticipantAvatarComponent, TripFormDialogComponent, LabelsImportDialogComponent],
+  imports: [FormsModule, DatePipe, ButtonModule, InputTextModule, DialogModule, CheckboxModule, TranslatePipe, ParticipantAvatarComponent, TripFormDialogComponent, LabelsImportDialogComponent],
   templateUrl: './trip-settings.component.html',
   styleUrl: './trip-settings.component.scss',
 })

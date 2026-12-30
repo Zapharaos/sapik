@@ -3,7 +3,7 @@ import {FormsModule} from '@angular/forms';
 import {ButtonModule} from 'primeng/button';
 import {CheckboxModule} from 'primeng/checkbox';
 import {InputTextModule} from 'primeng/inputtext';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {AdminSettings, AuthService, SSOSettings} from '@core/api';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
 import {copyText} from '@shared/utils/share';
@@ -14,7 +14,7 @@ const LISTS = ['scopes', 'allowedGroups', 'adminGroups'] as const;
 @Component({
   selector: 'app-admin-sso',
   standalone: true,
-  imports: [FormsModule, ButtonModule, CheckboxModule, InputTextModule, TranslateModule],
+  imports: [FormsModule, ButtonModule, CheckboxModule, InputTextModule, TranslatePipe],
   templateUrl: './admin-sso.component.html',
   styleUrl: '../../auth.scss',
 })

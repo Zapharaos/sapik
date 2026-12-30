@@ -5,7 +5,7 @@ import {ButtonModule} from 'primeng/button';
 import {SkeletonModule} from 'primeng/skeleton';
 import {MenuModule} from 'primeng/menu';
 import {MenuItem} from 'primeng/api';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {Trip, TripService} from '@core/api';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
@@ -21,7 +21,7 @@ import {SessionService} from '@core/services/session.service';
   selector: 'app-trip-list',
   standalone: true,
   imports: [
-    DatePipe, NgTemplateOutlet, ButtonModule, SkeletonModule, MenuModule, TranslateModule,
+    DatePipe, NgTemplateOutlet, ButtonModule, SkeletonModule, MenuModule, TranslatePipe,
     BasicLayoutComponent, ParticipantAvatarComponent, MoneyPipe, TripFormDialogComponent, TripImportDialogComponent,
   ],
   templateUrl: './trip-list.component.html',

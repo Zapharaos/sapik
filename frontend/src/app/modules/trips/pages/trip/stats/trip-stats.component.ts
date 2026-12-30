@@ -6,7 +6,7 @@ import {SelectButtonModule} from 'primeng/selectbutton';
 import {SelectModule} from 'primeng/select';
 import {DatePickerModule} from 'primeng/datepicker';
 import {ButtonModule} from 'primeng/button';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
 import {amountIn, observedAltRate} from '@shared/utils/expense';
@@ -36,7 +36,7 @@ interface Bar {
   selector: 'app-trip-stats',
   standalone: true,
   imports: [
-    DatePipe, FormsModule, SelectButtonModule, SelectModule, DatePickerModule, ButtonModule, TranslateModule,
+    DatePipe, FormsModule, SelectButtonModule, SelectModule, DatePickerModule, ButtonModule, TranslatePipe,
     MoneyPipe, ParticipantAvatarComponent, RouterLink,
   ],
   templateUrl: './trip-stats.component.html',

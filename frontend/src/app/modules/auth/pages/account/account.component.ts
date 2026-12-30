@@ -4,7 +4,7 @@ import {Router, RouterLink} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {PasswordModule} from 'primeng/password';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {AuthConfig, AuthService} from '@core/api';
 import {SessionService} from '@core/services/session.service';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
@@ -16,7 +16,7 @@ import {ssoErrorKey, twoFactorErrorKey} from '../../utils/errors';
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, PasswordModule, TranslateModule, BasicLayoutComponent, TwoFactorComponent],
+  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, PasswordModule, TranslatePipe, BasicLayoutComponent, TwoFactorComponent],
   templateUrl: './account.component.html',
   styleUrl: '../auth.scss',
 })

@@ -4,7 +4,7 @@ import {Observable} from 'rxjs';
 import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {PasswordModule} from 'primeng/password';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {AuthService, TwoFactorSetup} from '@core/api';
 import {SessionService} from '@core/services/session.service';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
@@ -15,7 +15,7 @@ import {twoFactorErrorKey} from '../../utils/errors';
 @Component({
   selector: 'app-two-factor',
   standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, PasswordModule, TranslateModule],
+  imports: [FormsModule, ButtonModule, InputTextModule, PasswordModule, TranslatePipe],
   templateUrl: './two-factor.component.html',
   styleUrl: '../../pages/auth.scss',
 })

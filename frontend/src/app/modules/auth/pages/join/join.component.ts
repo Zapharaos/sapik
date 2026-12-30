@@ -2,7 +2,7 @@ import {Component, inject, input, OnInit} from '@angular/core';
 import {Router, RouterLink} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
 import {ProgressSpinnerModule} from 'primeng/progressspinner';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {AuthService} from '@core/api';
 import {SessionService} from '@core/services/session.service';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
@@ -11,7 +11,7 @@ import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.co
 @Component({
   selector: 'app-join',
   standalone: true,
-  imports: [RouterLink, ButtonModule, ProgressSpinnerModule, TranslateModule, BasicLayoutComponent],
+  imports: [RouterLink, ButtonModule, ProgressSpinnerModule, TranslatePipe, BasicLayoutComponent],
   template: `
     <app-basic-layout>
       <div class="auth-page">

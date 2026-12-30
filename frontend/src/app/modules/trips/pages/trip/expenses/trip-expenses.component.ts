@@ -7,7 +7,7 @@ import {SelectButtonModule} from 'primeng/selectbutton';
 import {InputTextModule} from 'primeng/inputtext';
 import {IconFieldModule} from 'primeng/iconfield';
 import {InputIconModule} from 'primeng/inputicon';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {Expense} from '@core/api';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {dayKey, dayToDate} from '@shared/utils/date';
@@ -30,7 +30,7 @@ interface DayGroup {
 @Component({
   selector: 'app-trip-expenses',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, ButtonModule, SelectButtonModule, InputTextModule, IconFieldModule, InputIconModule, TranslateModule, MoneyPipe, ExpenseRowComponent],
+  imports: [DatePipe, FormsModule, RouterLink, ButtonModule, SelectButtonModule, InputTextModule, IconFieldModule, InputIconModule, TranslatePipe, MoneyPipe, ExpenseRowComponent],
   templateUrl: './trip-expenses.component.html',
   styleUrl: './trip-expenses.component.scss',
 })

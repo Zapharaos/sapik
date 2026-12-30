@@ -4,7 +4,7 @@ import {Router} from '@angular/router';
 import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {PasswordModule} from 'primeng/password';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {AuthConfig, AuthService, MeResponse} from '@core/api';
 import {SessionService} from '@core/services/session.service';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
@@ -14,7 +14,7 @@ import {safeNext} from '../../utils/next';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, PasswordModule, TranslateModule, BasicLayoutComponent],
+  imports: [FormsModule, ButtonModule, InputTextModule, PasswordModule, TranslatePipe, BasicLayoutComponent],
   template: `
     <app-basic-layout>
       <div class="auth-page">

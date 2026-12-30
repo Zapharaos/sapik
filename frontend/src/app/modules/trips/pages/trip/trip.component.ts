@@ -5,7 +5,7 @@ import {DatePipe} from '@angular/common';
 import {dayToDate} from '@shared/utils/date';
 import {SkeletonModule} from 'primeng/skeleton';
 import {DialogModule} from 'primeng/dialog';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
 import {MoneyPipe} from '@shared/pipes/money.pipe';
 import {ParticipantAvatarComponent} from '@shared/components/participant-avatar/participant-avatar.component';
@@ -17,7 +17,7 @@ import {Participant} from '@core/api';
 @Component({
   selector: 'app-trip',
   standalone: true,
-  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, SkeletonModule, DialogModule, TranslateModule, BasicLayoutComponent, MoneyPipe, ParticipantAvatarComponent],
+  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, SkeletonModule, DialogModule, TranslatePipe, BasicLayoutComponent, MoneyPipe, ParticipantAvatarComponent],
   templateUrl: './trip.component.html',
   styleUrl: './trip.component.scss',
 })

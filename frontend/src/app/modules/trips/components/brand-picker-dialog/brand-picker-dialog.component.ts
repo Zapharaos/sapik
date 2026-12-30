@@ -5,7 +5,7 @@ import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {IconFieldModule} from 'primeng/iconfield';
 import {InputIconModule} from 'primeng/inputicon';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {Brand} from '@core/api';
 import {BrandCatalogService, normalizeBrandText} from '@core/services/brand-catalog.service';
 import {SessionService} from '@core/services/session.service';
@@ -18,7 +18,7 @@ import {NotificationUtilsService} from '@shared/services/notification-utils.serv
 @Component({
   selector: 'app-brand-picker-dialog',
   standalone: true,
-  imports: [FormsModule, DialogModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule, TranslateModule, BrandLogoComponent],
+  imports: [FormsModule, DialogModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule, TranslatePipe, BrandLogoComponent],
   templateUrl: './brand-picker-dialog.component.html',
   styleUrl: './brand-picker-dialog.component.scss',
 })

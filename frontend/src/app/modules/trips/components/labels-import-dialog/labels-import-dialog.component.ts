@@ -3,7 +3,7 @@ import {FormsModule} from '@angular/forms';
 import {DialogModule} from 'primeng/dialog';
 import {ButtonModule} from 'primeng/button';
 import {SelectModule} from 'primeng/select';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslatePipe} from '@ngx-translate/core';
 import {ImportLabelsResult, Trip, TripService} from '@core/api';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
 
@@ -15,7 +15,7 @@ import {NotificationUtilsService} from '@shared/services/notification-utils.serv
 @Component({
   selector: 'app-labels-import-dialog',
   standalone: true,
-  imports: [FormsModule, DialogModule, ButtonModule, SelectModule, TranslateModule],
+  imports: [FormsModule, DialogModule, ButtonModule, SelectModule, TranslatePipe],
   templateUrl: './labels-import-dialog.component.html',
   styleUrl: './labels-import-dialog.component.scss',
 })
