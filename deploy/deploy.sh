@@ -18,7 +18,7 @@ set_tag() {
   if [ -n "$2" ]; then echo "$1=$2" >> .env; fi
 }
 
-# The data belongs to the container's root: read and write it from a container
+# The data belongs to the container's user: read and write it from a container
 in_data() { docker run --rm -i -v "$PWD/data:/data" -w /data alpine:3 sh -c "$1"; }
 
 # Only the database: migrations never touch the pictures, which the nightly backup covers

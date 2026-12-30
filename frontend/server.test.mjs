@@ -91,6 +91,11 @@ test('the entry points are always checked, the bundles cached for good', { timeo
   assert.match((await fetchRaw('/main-ABCDEFGH.js')).res.headers['cache-control'], /immutable/);
 });
 
+test('the pages only run the scripts of the app', { timeout: 10_000 }, async () => {
+  assert.match((await fetchRaw('/trips/1')).res.headers['content-security-policy'], /script-src 'self';/);
+  assert.equal((await fetchRaw('/main-ABCDEFGH.js')).res.headers['content-security-policy'], undefined);
+});
+
 test('forwards /health, and /api with the address of the client added', { timeout: 10_000 }, async () => {
   assert.equal((await fetchRaw('/health')).body.toString(), 'ok');
   const { body } = await fetchRaw('/api/xff', { 'x-forwarded-for': '203.0.113.7' });

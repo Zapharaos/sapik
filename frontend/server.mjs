@@ -20,6 +20,21 @@ const SECURITY_HEADERS = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 };
 
+// For the pages only: the service worker, which fetches the fonts and the SSO icon, has its own script file.
+// PrimeNG adds its styles in the page, hence 'unsafe-inline' for them; scripts only come from the app.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  // blob: pictures about to be sent; data: QR code; https: icon of the SSO provider
+  "img-src 'self' blob: data: https:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -108,6 +123,7 @@ function serveStatic(req, res) {
     res.setHeader('Content-Encoding', 'gzip');
   }
   if (compressible) res.setHeader('Vary', 'Accept-Encoding');
+  if (extname(path) === '.html') res.setHeader('Content-Security-Policy', CSP);
   res.writeHead(200, {
     'Content-Type': TYPES[extname(path)] || 'application/octet-stream',
     'Content-Length': body ? body.length : st.size,
