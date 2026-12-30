@@ -386,6 +386,8 @@
       "closed-text": "Sapik is not accepting new accounts at the moment. Ask whoever invited you."
     },
     "join": {
+      "account-title": "This participant has an account",
+      "account-text": "This link no longer opens the trip on its own. Sign in with this participant's account.",
       "opening": "Opening the trip…",
       "invalid-title": "Invalid link",
       "invalid-text": "This link was replaced or revoked. Ask the trip organizer for a new one."
@@ -494,6 +496,8 @@
     }
   },
   "share": {
+    "account-text": "{{name}} opens the trip with their account: nobody else sees their personal expenses.",
+    "unlink-personal": "This account has personal expenses in this trip: only they can unlink it",
     "title": "Share with {{name}}",
     "text": "With this link, {{name}} opens the trip without an account: add and edit expenses, see the balances. Only their own personal expenses are visible to them, not anyone else's.",
     "once": "Send it now: it will not be shown again.",

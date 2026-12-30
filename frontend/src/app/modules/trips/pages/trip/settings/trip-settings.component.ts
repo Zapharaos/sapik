@@ -178,7 +178,9 @@ export class TripSettingsComponent {
       this.translate.instant('share.unlink', {name: p.userName}), () => {
         this.tripService.unclaim(this.tripId, p.id).subscribe({
           next: () => this.reload(),
-          error: this.fail('share.error'),
+          error: err => err?.status === 409
+            ? this.notify.showToastErrorWithTranslate('share.unlink-personal', undefined, 6000)
+            : this.fail('share.error')(err),
         });
       });
   }

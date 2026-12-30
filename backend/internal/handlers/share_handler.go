@@ -1,10 +1,13 @@
 package handlers
 
 import (
+	"errors"
 	"github.com/Zapharaos/sapik-backend/internal/activity"
 	"net/http"
+	"slices"
 
 	"github.com/Zapharaos/sapik-backend/internal/auth"
+	"github.com/Zapharaos/sapik-backend/internal/expense"
 	"github.com/Zapharaos/sapik-backend/internal/handlers/render"
 	"github.com/Zapharaos/sapik-backend/internal/trip"
 	"github.com/google/uuid"
@@ -25,6 +28,7 @@ type LinkResponse struct {
 //	@Param			tripID			path		string	true	"Trip ID"
 //	@Param			participantID	path		string	true	"Participant ID"
 //	@Success		201				{object}	LinkResponse
+//	@Failure		409				{object}	render.ErrorResponse	"The participant is an account"
 //	@Router			/api/v1/trips/{tripID}/participants/{participantID}/link [post]
 func (h *Handler) CreateLink(w http.ResponseWriter, r *http.Request) {
 	tripID, id, ok := parseTripChild(w, r, "participantID")
@@ -92,6 +96,7 @@ func (h *Handler) Claim(w http.ResponseWriter, r *http.Request) {
 //	@Param		tripID			path		string	true	"Trip ID"
 //	@Param		participantID	path		string	true	"Participant ID"
 //	@Success	200				{object}	trip.Trip
+//	@Failure	409				{object}	render.ErrorResponse	"The account has personal expenses: only it can leave"
 //	@Router		/api/v1/trips/{tripID}/participants/{participantID}/claim [delete]
 func (h *Handler) Unclaim(w http.ResponseWriter, r *http.Request) {
 	tripID, id, ok := parseTripChild(w, r, "participantID")
@@ -101,6 +106,18 @@ func (h *Handler) Unclaim(w http.ResponseWriter, r *http.Request) {
 	if !accessFrom(r).Owner && !h.isAccountOf(r, id) {
 		render.Forbidden(w, r)
 		return
+	}
+	// Otherwise the owner could open the personal expenses with a new link.
+	if !h.isAccountOf(r, id) {
+		list, err := h.expenses.List(r.Context(), tripID, expense.Visibility{Viewer: id})
+		if err != nil {
+			render.Error(w, r, err, "List expenses")
+			return
+		}
+		if slices.ContainsFunc(list, func(e expense.Expense) bool { return e.Personal }) {
+			render.Conflict(w, r, errors.New("this account has personal expenses in the trip: only it can leave it"))
+			return
+		}
 	}
 	if err := h.trips.Unclaim(r.Context(), tripID, id); err != nil {
 		renderRepoError(w, r, err, "Unclaim participant")
