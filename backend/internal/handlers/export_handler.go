@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/Zapharaos/go-spit"
@@ -80,5 +81,10 @@ func (h *Handler) ExportTrip(w http.ResponseWriter, r *http.Request) {
 	zap.L().Info("Trip exported", zap.String("tripID", tripID.String()), zap.String("format", string(format)),
 		zap.Int("expenses", len(expenses)), zap.Duration("duration", time.Since(start)))
 
-	render.StreamFile(result.Filepath, spit.SanitizeFilename("sapik-"+t.Name)+"."+string(format), w, r)
+	name := spit.SanitizeFilename("sapik-"+t.Name) + "." + string(format)
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", "attachment; filename="+strconv.Quote(name))
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "no-store")
+	http.ServeFile(w, r, result.Filepath)
 }

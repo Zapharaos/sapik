@@ -88,7 +88,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := strings.ToLower(strings.TrimSpace(in.Email))
-	if !h.loginLimiter.Allow("ip:"+clientIP(r)) || !h.loginLimiter.Allow("email:"+email) {
+	if !h.loginLimiter.Allow("ip:"+clientIP(r)) || !h.accountLimiter.Allow(email) {
 		render.TooManyRequests(w, r)
 		return
 	}

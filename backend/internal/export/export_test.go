@@ -119,3 +119,29 @@ func TestWriteCSV(t *testing.T) {
 		t.Fatal("French CSV files use ; so that Excel opens them in columns")
 	}
 }
+
+// Texts typed by a participant never run as formulas in a spreadsheet.
+func TestCSVHasNoFormula(t *testing.T) {
+	tr := sampleTrip()
+	tr.Expenses[0].Title = `=HYPERLINK("https://evil.example")`
+	tr.Expenses[0].Notes = "@SUM(1)"
+	tr.Trip.Participants[0].Name = "+Alice"
+	tr.Trip.Categories[0].Name = "-Food"
+	result, err := Write(tr, FormatCSV, LabelsFor("en"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = result.RemoveFile() }()
+	content, err := os.ReadFile(result.Filepath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`'=HYPERLINK`, "'@SUM", "'+Alice", "'-Food"} {
+		if !strings.Contains(string(content), want) {
+			t.Errorf("%s is missing:\n%s", want, content)
+		}
+	}
+	if tr.Trip.Participants[0].Name != "+Alice" {
+		t.Error("the trip itself was changed")
+	}
+}
