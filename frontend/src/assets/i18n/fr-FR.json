@@ -773,5 +773,80 @@
         "sso-settings": "Réglages du SSO"
       }
     }
+  },
+  "landing": {
+    "host-action": "Héberger Sapik",
+    "hero": {
+      "title": "Les comptes de voyage qui piquent (un peu).",
+      "text": "Payez dans la devise du pays, Sapik convertit, partage et dit qui rembourse qui. Libre, gratuit et hébergé chez vous.",
+      "screen-alt": "Le voyage « Japon 2026 » dans Sapik sur ordinateur : total, équilibres de chacun et remboursements.",
+      "phone-alt": "La liste des dépenses du même voyage sur téléphone, en yens et en euros."
+    },
+    "currency": {
+      "title": "Payé en yens, compté en euros.",
+      "text": "Saisissez un montant : Sapik le convertit au taux du jour et de l'heure de la dépense. Votre banque a appliqué un autre taux ? Saisissez les deux montants, c'est lui qui compte.",
+      "alt": "Une dépense de 18 400 yens, soit 103,92 euros, avec le taux utilisé et la part de chacun."
+    },
+    "settle": {
+      "title": "15 dépenses, 3 remboursements.",
+      "text": "Chacun avance ce qu'il veut pendant le voyage. À la fin, Sapik trouve le minimum de virements pour que tout le monde soit quitte.",
+      "balances-alt": "Les équilibres du voyage : Léa et Tom doivent recevoir, Inès et Hugo doivent rembourser.",
+      "settlements-alt": "Les trois remboursements suggérés pour solder le voyage."
+    },
+    "budget": {
+      "title": "Voyez venir la note.",
+      "text": "Fixez un budget au groupe, un autre rien que pour vous, au total ou par catégorie. Les stats montrent ce qui a vraiment coûté cher, par jour et par personne.",
+      "budget-alt": "Le budget du groupe par catégorie, avec ce qu'il reste.",
+      "stats-alt": "Les statistiques du voyage par catégorie."
+    },
+    "extras": {
+      "title": "Le reste du sac à dos",
+      "splits": {
+        "title": "Des partages à la carte",
+        "text": "À parts égales, par parts, en pourcentage ou au montant exact."
+      },
+      "receipts": {
+        "title": "Les reçus avec la dépense",
+        "text": "Photos et PDF, rangés au bon endroit."
+      },
+      "private": {
+        "title": "Des dépenses privées",
+        "text": "Avec un compte, ce que vous payez rien que pour vous n'est visible que par vous."
+      },
+      "tricount": {
+        "title": "Import depuis Tricount",
+        "text": "Collez le lien de partage, le voyage arrive dans Sapik."
+      },
+      "export": {
+        "title": "Vos données repartent avec vous",
+        "text": "Export Excel ou CSV, ou sauvegarde complète d'un voyage."
+      },
+      "security": {
+        "title": "Des comptes bien gardés",
+        "text": "Double authentification, SSO OpenID Connect et journal des connexions."
+      },
+      "backups": {
+        "title": "Sauvegardes chaque nuit",
+        "text": "Le serveur garde les 14 dernières copies."
+      },
+      "pwa": {
+        "title": "Sur l'écran d'accueil",
+        "text": "Sapik s'installe depuis le navigateur, sur téléphone comme sur ordinateur."
+      }
+    },
+    "host": {
+      "title": "Hébergez Sapik pour votre bande.",
+      "text": "Il faut Docker et un reverse proxy en HTTPS. Vous choisissez qui a un compte, et les données restent sur votre serveur.",
+      "commands": "Commandes d'installation",
+      "guide": "Lire le guide d'installation"
+    },
+    "join": {
+      "title": "On vous a invité ?",
+      "text": "Ouvrez le lien reçu : pour rejoindre un voyage, pas besoin de compte. Si vous en avez déjà un, retrouvez vos voyages ici."
+    },
+    "footer": {
+      "copyright": "© {{year}} Sapik par",
+      "source": "Code source sous licence MIT"
+    }
   }
 }

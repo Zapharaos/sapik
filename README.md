@@ -12,6 +12,8 @@ Self-hosted, multi-currency, and installable on your phone. An open-source alter
 
 [Self-hosting](#self-hosting) · [Development](#development) · [API](backend/README.md#-api)
 
+<img src=".github/landing.webp" width="800" alt="The home page of Sapik: “Travel money, minus the sting.”">
+
 </div>
 
 ## Features

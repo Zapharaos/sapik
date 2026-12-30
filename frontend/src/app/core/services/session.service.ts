@@ -1,6 +1,6 @@
 import {computed, inject, Injectable, signal} from '@angular/core';
 import {HttpErrorResponse, HttpInterceptorFn} from '@angular/common/http';
-import {CanActivateFn, Router} from '@angular/router';
+import {CanActivateFn, CanMatchFn, Router} from '@angular/router';
 import {catchError, map, Observable, of, shareReplay, tap, throwError} from 'rxjs';
 import {AuthService, MeResponse, User} from '@core/api';
 
@@ -50,6 +50,12 @@ export class SessionService {
     return this.auth.logout().pipe(tap({next: () => this.clear(), error: () => this.clear()}));
   }
 }
+
+/** Matches when nobody uses the app yet: neither signed in, nor with participant links opened. */
+export const visitorMatch: CanMatchFn = () => {
+  const session = inject(SessionService);
+  return session.load().pipe(map(() => !session.active()));
+};
 
 /** Lets in a signed-in account, or a browser with participant links opened. */
 export const sessionGuard: CanActivateFn = (_route, state) => {
