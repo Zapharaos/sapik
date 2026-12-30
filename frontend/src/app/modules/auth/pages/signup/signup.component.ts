@@ -20,11 +20,11 @@ import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.co
       <div class="auth-page">
         @if (state === 'loading') {
           <p-skeleton height="22rem" borderRadius="14px"/>
-        } @else if (state === 'invalid') {
+        } @else if (state === 'invalid' || state === 'closed') {
           <div class="card p-6 flex flex-col items-center text-center gap-3">
             <span class="text-6xl">🎟️</span>
-            <h2 class="text-xl font-bold">{{ 'auth.signup.invalid-title' | translate }}</h2>
-            <p class="text-light">{{ 'auth.signup.invalid-text' | translate }}</p>
+            <h2 class="text-xl font-bold">{{ 'auth.signup.' + state + '-title' | translate }}</h2>
+            <p class="text-light">{{ 'auth.signup.' + state + '-text' | translate }}</p>
             <p-button [label]="'auth.login.submit' | translate" icon="pi pi-sign-in" routerLink="/login" [outlined]="true"/>
           </div>
         } @else {
@@ -71,7 +71,7 @@ export class SignupComponent implements OnInit {
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
 
-  protected state: 'loading' | 'invalid' | 'ready' = 'loading';
+  protected state: 'loading' | 'invalid' | 'closed' | 'ready' = 'loading';
   protected invite: Invite | null = null;
   protected name = '';
   protected email = '';
@@ -86,7 +86,7 @@ export class SignupComponent implements OnInit {
         this.name = invite.note;
         this.state = 'ready';
       },
-      error: () => this.state = 'invalid',
+      error: err => this.state = err?.status === 403 ? 'closed' : 'invalid',
     });
   }
 
@@ -105,7 +105,7 @@ export class SignupComponent implements OnInit {
       },
       error: err => {
         this.busy = false;
-        this.error = err?.status === 409 ? 'auth.signup.email-taken' : err?.status === 429 ? 'auth.too-many' : err?.status === 400 ? 'auth.signup.refused' : 'auth.error';
+        this.error = err?.status === 409 ? 'auth.signup.email-taken' : err?.status === 429 ? 'auth.too-many' : err?.status === 400 || err?.status === 403 ? 'auth.signup.refused' : 'auth.error';
       },
     });
   }

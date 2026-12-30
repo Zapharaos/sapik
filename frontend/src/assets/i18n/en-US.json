@@ -380,7 +380,9 @@
       "invalid-title": "Invalid invitation",
       "invalid-text": "This link expired, was already used or does not exist. Ask for a new one.",
       "email-taken": "This email already has an account: sign in",
-      "refused": "Check the fields, or the invitation is no longer valid"
+      "refused": "Check the fields, or the invitation is no longer valid",
+      "closed-title": "Sign-ups are closed",
+      "closed-text": "Sapik is not accepting new accounts at the moment. Ask whoever invited you."
     },
     "join": {
       "opening": "Opening the trip…",
@@ -398,6 +400,27 @@
       "refused": "This link no longer works, or the password is too short",
       "invalid-title": "Invalid link",
       "invalid-text": "This link expired, was already used or was replaced. Ask the administrator for a new one."
+    },
+    "code": {
+      "label": "Verification code",
+      "hint": "From your authenticator app, or a recovery code.",
+      "submit": "Confirm",
+      "wrong": "Wrong or already used code",
+      "expired": "Too much time has passed, sign in again"
+    },
+    "sso": {
+      "or": "or",
+      "with": "Continue with {{name}}",
+      "error": {
+        "failed": "Signing in failed, try again",
+        "too-many": "Too many attempts, try again in a quarter of an hour",
+        "exists": "A Sapik account already uses this email: sign in with its password, then link it from My account",
+        "closed": "No Sapik account is linked to this identity, and sign-ups this way are closed",
+        "email": "This provider gave no verified email",
+        "taken": "This identity is already linked to another Sapik account",
+        "denied": "You are not in an allowed group",
+        "disabled": "This account is disabled"
+      }
     }
   },
   "account": {
@@ -435,6 +458,38 @@
       "ready": "New password link for {{name}}",
       "once": "Send it to this person only. It works once, until {{date}}.",
       "share-text": "Here is your link to choose a new Sapik password:"
+    },
+    "two-factor": {
+      "title": "Two-factor authentication",
+      "text": "Protect your account with a one-time code made by an app (Aegis, 2FAS, Google Authenticator…).",
+      "setup": "Set up",
+      "scan": "Scan this QR code with your app, then type the code it shows.",
+      "qr": "QR code to scan",
+      "secret": "Or type this key:",
+      "app-code": "Code from the app",
+      "enable": "Turn on",
+      "on": "On",
+      "codes-left": "Recovery codes left: {{count}}",
+      "change-hint": "Needed to renew your recovery codes or turn two-factor authentication off.",
+      "renew": "New recovery codes",
+      "disable": "Turn off",
+      "disabled": "Two-factor authentication turned off",
+      "codes-title": "Your recovery codes",
+      "codes-text": "Keep them somewhere safe: they will not be shown again. Each one replaces the app's code once, if you lose your phone.",
+      "copy": "Copy",
+      "copied": "Codes copied",
+      "copy-failed": "Could not copy, write the codes down",
+      "codes-saved": "Done",
+      "unavailable": "Unavailable: the administrator must set the server's encryption key"
+    },
+    "sso": {
+      "title": "Single sign-on (SSO)",
+      "text": "Link your account to sign in with {{name}}, without a Sapik password or code.",
+      "link": "Link my account",
+      "linked": "Account linked",
+      "unlink": "Unlink",
+      "unlink-confirm": "You will no longer be able to sign in this way, only with your password.",
+      "no-password": "This account has no password. To choose one, ask the administrator for a link."
     }
   },
   "share": {
@@ -568,5 +623,93 @@
     "submit": "Import ({{count}})",
     "done": "{{categories}} category(ies) and {{tags}} tag(s) imported",
     "error": "Could not import"
+  },
+  "admin": {
+    "title": "Administration",
+    "tab": {
+      "accounts": "Accounts",
+      "sso": "SSO",
+      "audit": "Audit log"
+    },
+    "signup": {
+      "title": "Sign-ups",
+      "invites": "Sign-ups by invitation",
+      "invites-hint": "When unticked, even invitations already sent are refused.",
+      "sso": "Sign-ups by SSO",
+      "sso-hint": "Anyone the provider accepts gets an account the first time they sign in, without an invitation."
+    },
+    "users": {
+      "actions": "Actions for {{name}}",
+      "password-link": "New password link",
+      "reset-two-factor": "Turn off two-factor authentication",
+      "reset-two-factor-confirm": "{{name}} will be able to sign in with only their password. Make sure the request really comes from them.",
+      "make-admin": "Make administrator",
+      "make-admin-confirm": "{{name}} will manage accounts, sign-ups and SSO.",
+      "remove-admin": "Remove as administrator",
+      "remove-admin-confirm": "{{name}} will no longer administer Sapik.",
+      "disable": "Disable the account",
+      "disable-confirm": "{{name}} will be signed out everywhere and unable to sign in. Their trips are kept.",
+      "enable": "Enable the account",
+      "enable-confirm": "{{name}} will be able to sign in again.",
+      "badge": {
+        "admin": "Administrator",
+        "disabled": "Disabled",
+        "two-factor": "2FA",
+        "sso": "SSO",
+        "no-password": "No password"
+      }
+    },
+    "sso": {
+      "enabled": "Offer signing in with this provider",
+      "redirect": "Redirect address",
+      "redirect-hint": "To allow at the provider (OpenID Connect).",
+      "copy": "Copy the address",
+      "name": "Name shown",
+      "issuer": "Issuer",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "secret-set": "Saved, leave empty to keep it",
+      "optional": "Optional for a public client",
+      "iconUrl": "Icon address (optional)",
+      "allowedGroups": "Allowed groups",
+      "allowedGroups-hint": "Separated by commas. Empty: everyone.",
+      "adminGroups": "Administrator groups",
+      "adminGroups-hint": "At each SSO sign-in, their members become administrators and the others stop being ones. Empty: Sapik decides.",
+      "scopes": "Additional scopes",
+      "scopes-hint": "On top of openid, profile and email, if the provider needs one to send the groups.",
+      "groupsClaim": "Groups claim",
+      "groupsClaim-hint": "\"groups\" by default; a path such as realm_access.roles works too.",
+      "refused": "Settings refused"
+    },
+    "audit": {
+      "all": "All events",
+      "search": "Email or IP address",
+      "failed": "failed",
+      "empty": "No events",
+      "event": {
+        "login": "Sign-in",
+        "sso-login": "SSO sign-in",
+        "logout": "Sign-out",
+        "two-factor-code": "Verification code",
+        "signup": "Sign-up",
+        "sso-signup": "SSO sign-up",
+        "password-changed": "Password change",
+        "password-link": "New password link created",
+        "password-reset": "New password set with a link",
+        "two-factor-enabled": "Two-factor authentication on",
+        "two-factor-disabled": "Two-factor authentication off",
+        "recovery-codes-renewed": "Recovery codes renewed",
+        "sso-linked": "Account linked to SSO",
+        "sso-unlinked": "Account unlinked from SSO",
+        "invite-created": "Invitation created",
+        "invite-revoked": "Invitation revoked",
+        "admin-granted": "Administrator added",
+        "admin-removed": "Administrator removed",
+        "account-disabled": "Account disabled",
+        "account-enabled": "Account enabled",
+        "signup-settings": "Sign-up settings",
+        "sso-settings": "SSO settings"
+      }
+    }
   }
 }

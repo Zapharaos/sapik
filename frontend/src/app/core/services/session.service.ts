@@ -65,6 +65,13 @@ export const userGuard: CanActivateFn = (_route, state) => {
   return session.load().pipe(map(() => !!session.user() || router.createUrlTree(['/login'], {queryParams: {next: state.url}})));
 };
 
+/** Lets in administrators only. */
+export const adminGuard: CanActivateFn = () => {
+  const session = inject(SessionService);
+  const router = inject(Router);
+  return session.load().pipe(map(() => !!session.user()?.admin || router.createUrlTree(['/'])));
+};
+
 /** Back to the sign-in page when the session ended (expired, revoked link, password changed elsewhere). */
 export const sessionInterceptor: HttpInterceptorFn = (req, next) => {
   const session = inject(SessionService);

@@ -23,6 +23,9 @@ type MeResponse struct {
 	User *auth.User `json:"user"`
 	// Guest is set when the session opened participant links (without account or on top of it).
 	Guest bool `json:"guest"`
+	// Challenge is set, instead of signing in, when a second step is needed:
+	// send it with a code to /auth/login/2fa.
+	Challenge string `json:"challenge,omitempty"`
 }
 
 func meResponse(s *auth.Session) MeResponse {
@@ -91,6 +94,11 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 	u, err := h.auth.Authenticate(r.Context(), email, in.Password)
 	if errors.Is(err, auth.ErrInvalidCredentials) {
+		// Something else typed in the field, like a password, is not kept.
+		if !auth.ValidEmail(email) {
+			email = ""
+		}
+		h.audit(r, auth.AuditEvent{Event: "login", Actor: email, Failed: true})
 		render.JSONStatus(w, r, http.StatusUnauthorized, render.ErrorResponse{Title: "Unauthorized", Message: err.Error()})
 		return
 	}
@@ -98,12 +106,37 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err, "Authenticate")
 		return
 	}
+	h.passwordAccepted(w, r, u)
+}
+
+// passwordAccepted signs an account in, or asks for its second factor.
+func (h *Handler) passwordAccepted(w http.ResponseWriter, r *http.Request, u auth.User) {
+	if u.TwoFactor && !u.Disabled {
+		render.JSON(w, r, MeResponse{Challenge: h.challenges.Put(u.ID)})
+		return
+	}
 	h.signIn(w, r, u, http.StatusOK)
 }
 
-// signIn opens a new session for an account, keeping the participant links
-// the browser had opened (and making them the account's when free).
+// signIn opens a session for an account and answers who it is.
 func (h *Handler) signIn(w http.ResponseWriter, r *http.Request, u auth.User, status int) {
+	if u.Disabled {
+		h.audit(r, auth.AuditEvent{Event: "login", Actor: u.Email, Failed: true})
+		render.JSONStatus(w, r, http.StatusForbidden, render.ErrorResponse{Title: "Forbidden", Message: errDisabled.Error()})
+		return
+	}
+	me, err := h.openSession(w, r, u)
+	if err != nil {
+		render.Error(w, r, err, "Open session")
+		return
+	}
+	h.audit(r, auth.AuditEvent{Event: "login", Actor: u.Email})
+	render.JSONStatus(w, r, status, me)
+}
+
+// openSession opens a new session for an account, keeping the participant links
+// the browser had opened (and making them the account's when free).
+func (h *Handler) openSession(w http.ResponseWriter, r *http.Request, u auth.User) (MeResponse, error) {
 	var grants []uuid.UUID
 	if s := sessionFrom(r); s != nil {
 		grants = s.Participants
@@ -114,11 +147,10 @@ func (h *Handler) signIn(w http.ResponseWriter, r *http.Request, u auth.User, st
 
 	token, err := h.auth.NewSession(r.Context(), &u.ID, grants)
 	if err != nil {
-		render.Error(w, r, err, "Open session")
-		return
+		return MeResponse{}, err
 	}
 	h.setSessionCookie(w, r, token)
-	render.JSONStatus(w, r, status, MeResponse{User: &u, Guest: len(grants) > 0})
+	return MeResponse{User: &u, Guest: len(grants) > 0}, nil
 }
 
 // claimGrants links to an account the participants whose links it opened,
@@ -168,6 +200,9 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 			render.Error(w, r, err, "Delete session")
 			return
 		}
+		if s.User != nil {
+			h.audit(r, auth.AuditEvent{Event: "logout"})
+		}
 	}
 	clearSessionCookie(w, r)
 	render.NoContent(w, r)
@@ -192,11 +227,19 @@ func (h *Handler) CheckInvite(w http.ResponseWriter, r *http.Request) {
 		render.NotFound(w, r, err)
 		return
 	}
+	if errors.Is(err, auth.ErrSignupClosed) {
+		renderSignupClosed(w, r)
+		return
+	}
 	if err != nil {
 		render.Error(w, r, err, "Get invite")
 		return
 	}
 	render.JSON(w, r, inv)
+}
+
+func renderSignupClosed(w http.ResponseWriter, r *http.Request) {
+	render.JSONStatus(w, r, http.StatusForbidden, render.ErrorResponse{Title: "Forbidden", Message: auth.ErrSignupClosed.Error()})
 }
 
 // Signup handles POST /api/v1/auth/signup
@@ -232,6 +275,9 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, auth.ErrInviteInvalid):
 		render.BadRequest(w, r, err)
 		return
+	case errors.Is(err, auth.ErrSignupClosed):
+		renderSignupClosed(w, r)
+		return
 	case errors.Is(err, auth.ErrEmailTaken):
 		render.Conflict(w, r, err)
 		return
@@ -247,6 +293,7 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	zap.L().Info("Account created", zap.String("email", u.Email), zap.Bool("admin", u.Admin))
+	h.audit(r, auth.AuditEvent{Event: "signup", Actor: u.Email})
 	h.signIn(w, r, u, http.StatusCreated)
 }
 
@@ -308,12 +355,14 @@ func (h *Handler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	err := h.auth.ChangePassword(r.Context(), *sessionFrom(r), in.Current, in.Password)
 	switch {
 	case errors.Is(err, auth.ErrInvalidCredentials):
+		h.audit(r, auth.AuditEvent{Event: "password-changed", Failed: true})
 		render.JSONStatus(w, r, http.StatusUnauthorized, render.ErrorResponse{Title: "Unauthorized", Message: "wrong current password"})
 	case err != nil && strings.HasPrefix(err.Error(), "password"):
 		render.BadRequest(w, r, err)
 	case err != nil:
 		render.Error(w, r, err, "Change password")
 	default:
+		h.audit(r, auth.AuditEvent{Event: "password-changed"})
 		render.NoContent(w, r)
 	}
 }
@@ -462,6 +511,7 @@ func (h *Handler) CreateInvite(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err, "Create invite")
 		return
 	}
+	h.audit(r, auth.AuditEvent{Event: "invite-created", Target: inv.Note})
 	render.Created(w, r, inv)
 }
 
@@ -484,12 +534,16 @@ func (h *Handler) DeleteInvite(w http.ResponseWriter, r *http.Request) {
 		render.Error(w, r, err, "Delete invite")
 		return
 	}
+	h.audit(r, auth.AuditEvent{Event: "invite-revoked"})
 	render.NoContent(w, r)
 }
 
-// Tidy removes the expired sessions (run nightly).
+// Tidy removes the expired sessions and the old audit events (run nightly).
 func (h *Handler) Tidy(ctx context.Context) {
 	if err := h.auth.DeleteExpiredSessions(ctx); err != nil {
 		zap.L().Warn("Failed to remove expired sessions", zap.Error(err))
+	}
+	if err := h.auth.PruneAudit(ctx, auditDays()); err != nil {
+		zap.L().Warn("Failed to remove old audit events", zap.Error(err))
 	}
 }

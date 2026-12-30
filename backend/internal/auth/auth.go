@@ -1,6 +1,8 @@
 // Package auth handles accounts, invitations and browser sessions.
 //
-// Sign-up is by invitation only. A session is either signed in to an account,
+// Sign-up is by invitation, or by a first single sign-on when an administrator
+// allows it (OpenID Connect). A second factor (authenticator app) can protect
+// the password. A session is either signed in to an account,
 // or opened by participant links only (people taking part in a trip without
 // an account). Secrets (session cookies, invitation and link tokens) are
 // random and only their SHA-256 hash is stored.
@@ -29,14 +31,27 @@ var (
 	ErrEmailTaken = errors.New("email already in use")
 	// ErrInviteInvalid is returned for an unknown, expired or used invitation.
 	ErrInviteInvalid = errors.New("invitation is invalid, expired or already used")
+	// ErrSignupClosed is returned when an administrator closed the sign-ups.
+	ErrSignupClosed = errors.New("sign-ups are closed")
+	// ErrLastAdmin is returned when a change would leave no administrator.
+	ErrLastAdmin = errors.New("there must be at least one administrator")
 )
 
 // User is an account.
 type User struct {
-	ID        uuid.UUID `json:"id"`
-	Email     string    `json:"email"`
-	Name      string    `json:"name"`
-	Admin     bool      `json:"admin"`
+	ID    uuid.UUID `json:"id"`
+	Email string    `json:"email"`
+	Name  string    `json:"name"`
+	Admin bool      `json:"admin"`
+	// Disabled accounts cannot sign in.
+	Disabled bool `json:"disabled"`
+	// HasPassword is false for an account that only signs in with SSO.
+	HasPassword bool `json:"hasPassword"`
+	TwoFactor   bool `json:"twoFactor"`
+	// RecoveryCodes is how many are left.
+	RecoveryCodes int `json:"recoveryCodes"`
+	// SSO is set when the account is linked to an identity.
+	SSO       bool      `json:"sso"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 

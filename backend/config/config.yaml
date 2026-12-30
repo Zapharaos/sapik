@@ -144,7 +144,8 @@ rates:
 # Accounts and sessions
 auth:
   # Public address of the app, used to print the link that creates the first
-  # account (the administrator) when there is none yet
+  # account (the administrator) when there is none yet, and as the address the
+  # SSO provider sends back to: {public_url}/api/v1/auth/sso/callback
   # Default value: ""
   public_url: "http://localhost:4200"
 
@@ -160,6 +161,17 @@ auth:
   # administrator or with: sapik-backend reset-password <email>
   # Default value: 48
   reset_hours: 48
+
+  # Key encrypting the secrets of the database (authenticator apps, SSO client secret):
+  # 32 random bytes in base64, made with: openssl rand -base64 32
+  # Two-factor authentication and SSO with a client secret need it. Set it with
+  # SAPIK_AUTH_ENCRYPTION_KEY and keep a copy: without it, the stored secrets are lost.
+  # Default value: ""
+  encryption_key: ""
+
+  # Days the audit trail is kept (addresses and browsers: 30 days)
+  # Default value: 365
+  audit_days: 365
 
   # Always mark the session cookie Secure. Not needed behind an HTTPS proxy: requests
   # received over HTTPS (or forwarded as such) get a Secure cookie anyway.

@@ -55,6 +55,7 @@ func (h *Handler) CreateReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	zap.L().Info("Password link created", zap.String("user", reset.User.Email), zap.String("by", userFrom(r).Email))
+	h.audit(r, auth.AuditEvent{Event: "password-link", Target: reset.User.Email})
 	render.Created(w, r, reset)
 }
 
@@ -87,7 +88,7 @@ func (h *Handler) CheckReset(w http.ResponseWriter, r *http.Request) {
 // ResetPassword handles POST /api/v1/auth/reset
 //
 // Sets the new password, signs the account out of every device, then signs
-// it in here.
+// it in here (after its second factor, if any).
 //
 //	@Summary	Choose a new password with a password link
 //	@Tags		auth
@@ -119,7 +120,8 @@ func (h *Handler) ResetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	zap.L().Info("Password reset", zap.String("user", u.Email))
-	h.signIn(w, r, u, http.StatusOK)
+	h.audit(r, auth.AuditEvent{Event: "password-reset", Actor: u.Email})
+	h.passwordAccepted(w, r, u)
 }
 
 // PasswordLink creates a password link for the account of an email and
@@ -133,5 +135,27 @@ func (h *Handler) PasswordLink(ctx context.Context, email string) (string, error
 	if err != nil {
 		return "", err
 	}
+	h.auditCommand(ctx, "password-link", u)
 	return strings.TrimRight(viper.GetString("auth.public_url"), "/") + "/reset/" + reset.Token, nil
+}
+
+// DisableTwoFactorOf turns off the two-factor authentication of the account of
+// an email, for the command line (an administrator who lost their device).
+func (h *Handler) DisableTwoFactorOf(ctx context.Context, email string) error {
+	u, err := h.auth.UserByEmail(ctx, email)
+	if err != nil {
+		return err
+	}
+	if err := h.auth.DisableTwoFactor(ctx, u.ID); err != nil {
+		return err
+	}
+	h.auditCommand(ctx, "two-factor-disabled", u)
+	return nil
+}
+
+// auditCommand records what was done from the command line of the server.
+func (h *Handler) auditCommand(ctx context.Context, event string, u auth.User) {
+	if err := h.auth.RecordAudit(ctx, auth.AuditEvent{Event: event, Actor: "command line", Target: u.Email}); err != nil {
+		zap.L().Error("Could not record audit event", zap.String("event", event), zap.Error(err))
+	}
 }

@@ -1,0 +1,51 @@
+@if (settings(); as s) {
+  <form class="card p-4 mb-6 flex flex-col gap-4" (ngSubmit)="save()">
+    <label class="flex items-center gap-3">
+      <p-checkbox name="enabled" [binary]="true" [(ngModel)]="form.enabled"/>
+      <span class="font-semibold">{{ 'admin.sso.enabled' | translate }}</span>
+    </label>
+
+    <div class="flex flex-col gap-1.5">
+      <span class="field-label">{{ 'admin.sso.redirect' | translate }}</span>
+      <div class="flex items-center gap-2">
+        <code class="flex-1 min-w-0 text-xs break-all">{{ s.redirectUrl }}</code>
+        <p-button icon="pi pi-copy" [text]="true" [rounded]="true" severity="secondary" (onClick)="copyRedirect(s.redirectUrl)"
+                  [ariaLabel]="'admin.sso.copy' | translate"/>
+      </div>
+      <span class="hint">{{ 'admin.sso.redirect-hint' | translate }}</span>
+    </div>
+
+    @for (f of fields; track f.key) {
+      <label class="flex flex-col gap-1.5">
+        <span class="field-label">{{ 'admin.sso.' + f.key | translate }}</span>
+        <input pInputText [name]="f.key" [(ngModel)]="form[f.key]" [placeholder]="f.placeholder" autocomplete="off" [required]="form.enabled"/>
+      </label>
+    }
+    <label class="flex flex-col gap-1.5">
+      <span class="field-label">{{ 'admin.sso.clientSecret' | translate }}</span>
+      <input pInputText type="password" name="clientSecret" [(ngModel)]="clientSecret" autocomplete="new-password"
+             [placeholder]="(s.clientSecretSet ? 'admin.sso.secret-set' : 'admin.sso.optional') | translate"/>
+    </label>
+    <label class="flex flex-col gap-1.5">
+      <span class="field-label">{{ 'admin.sso.iconUrl' | translate }}</span>
+      <input pInputText name="iconUrl" [(ngModel)]="form.iconUrl" placeholder="https://auth.example.com/logo.svg" autocomplete="off"/>
+    </label>
+
+    @for (f of groupFields; track f.key) {
+      <label class="flex flex-col gap-1.5">
+        <span class="field-label">{{ 'admin.sso.' + f.key | translate }}</span>
+        <input pInputText [name]="f.key" [(ngModel)]="lists[f.key]" [placeholder]="f.placeholder" autocomplete="off"/>
+        <span class="hint">{{ 'admin.sso.' + f.key + '-hint' | translate }}</span>
+      </label>
+    }
+    <label class="flex flex-col gap-1.5">
+      <span class="field-label">{{ 'admin.sso.groupsClaim' | translate }}</span>
+      <input pInputText name="groupsClaim" [(ngModel)]="form.groupsClaim" placeholder="groups" autocomplete="off"/>
+      <span class="hint">{{ 'admin.sso.groupsClaim-hint' | translate }}</span>
+    </label>
+
+    <div class="flex justify-end">
+      <p-button type="submit" [label]="'messages.save' | translate" [loading]="busy"/>
+    </div>
+  </form>
+}

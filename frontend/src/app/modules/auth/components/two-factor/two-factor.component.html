@@ -1,0 +1,59 @@
+@if (session.user(); as user) {
+  <h3 class="section-title px-1 mb-2">{{ 'account.two-factor.title' | translate }}</h3>
+  <div class="card p-4 mb-6 flex flex-col gap-3">
+    @if (codes.length) {
+      <div class="font-bold">{{ 'account.two-factor.codes-title' | translate }}</div>
+      <p class="hint">{{ 'account.two-factor.codes-text' | translate }}</p>
+      <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1 font-mono text-sm">
+        @for (c of codes; track c) {
+          <li>{{ c }}</li>
+        }
+      </ul>
+      <div class="flex justify-end gap-2">
+        <p-button [label]="'account.two-factor.copy' | translate" icon="pi pi-copy" severity="secondary" [outlined]="true" (onClick)="copyCodes()"/>
+        <p-button [label]="'account.two-factor.codes-saved' | translate" icon="pi pi-check" (onClick)="codes = []"/>
+      </div>
+    } @else if (setup) {
+      <p>{{ 'account.two-factor.scan' | translate }}</p>
+      <img [src]="setup.qrCode" [alt]="'account.two-factor.qr' | translate" width="200" height="200" class="mx-auto rounded-lg"/>
+      <p class="hint text-center break-all">{{ 'account.two-factor.secret' | translate }} <span class="font-mono">{{ setup.secret }}</span></p>
+      <form class="flex flex-col gap-3" (ngSubmit)="enable()">
+        <label class="flex flex-col gap-1.5">
+          <span class="field-label">{{ 'account.two-factor.app-code' | translate }}</span>
+          <input pInputText name="code" [(ngModel)]="code" inputmode="numeric" autocomplete="one-time-code"/>
+        </label>
+        <div class="flex justify-end gap-2">
+          <p-button [label]="'messages.cancel' | translate" [text]="true" severity="secondary" (onClick)="setup = null"/>
+          <p-button type="submit" [label]="'account.two-factor.enable' | translate" [loading]="busy" [disabled]="!code.trim()"/>
+        </div>
+      </form>
+    } @else if (user.twoFactor) {
+      <div class="font-semibold"><i class="pi pi-check-circle text-green-500"></i> {{ 'account.two-factor.on' | translate }}</div>
+      <p class="hint">{{ 'account.two-factor.codes-left' | translate:{count: user.recoveryCodes} }}</p>
+      <form class="flex flex-col gap-3" (ngSubmit)="renew()">
+        <label class="flex flex-col gap-1.5">
+          <span class="field-label">{{ 'auth.code.label' | translate }}</span>
+          <input pInputText name="code" [(ngModel)]="code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false"/>
+          <span class="hint">{{ 'account.two-factor.change-hint' | translate }}</span>
+        </label>
+        <div class="flex flex-wrap justify-end gap-2">
+          <p-button [label]="'account.two-factor.disable' | translate" severity="danger" [text]="true" [disabled]="busy || !code.trim()" (onClick)="disable()"/>
+          <p-button type="submit" [label]="'account.two-factor.renew' | translate" [loading]="busy" [disabled]="!code.trim()"/>
+        </div>
+      </form>
+    } @else {
+      <p class="hint">{{ 'account.two-factor.text' | translate }}</p>
+      <form class="flex flex-col gap-3" (ngSubmit)="begin()">
+        <input type="email" name="username" [value]="user.email" autocomplete="username" hidden/>
+        <label class="flex flex-col gap-1.5">
+          <span class="field-label">{{ 'account.password.current' | translate }}</span>
+          <p-password name="password" [(ngModel)]="password" [feedback]="false" [toggleMask]="true"
+                      autocomplete="current-password" styleClass="w-full" inputStyleClass="w-full"/>
+        </label>
+        <div class="flex justify-end">
+          <p-button type="submit" [label]="'account.two-factor.setup' | translate" [loading]="busy" [disabled]="!password"/>
+        </div>
+      </form>
+    }
+  </div>
+}

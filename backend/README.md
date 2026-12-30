@@ -17,6 +17,9 @@
 - **Balances** and the minimal set of reimbursements to settle them
 - **Export** of a trip with [go-spit](https://github.com/Zapharaos/go-spit): an Excel workbook (expenses with both currencies and each one's share, balances, reimbursements) or a CSV of the expenses
 - **Forgotten passwords**: an administrator makes a one-time link for the account (no email is sent); an administrator who forgot theirs runs `sapik-backend reset-password <email>`
+- **Two-factor authentication** with an authenticator app (TOTP) and single-use recovery codes; `sapik-backend disable-2fa <email>` turns it off from the server
+- **Single sign-on** with any OpenID Connect provider (authorization code + PKCE), set up in the app, with optional allowed and administrator groups
+- **Administration**: open or close the sign-ups (by invitation, by SSO), manage the administrators, disable accounts, and an audit log
 - **Budgets**: the group's, set by the owner and compared with the shared spending, and each participant's own, private, compared with what they consumed; in total and per category
 - **History** of each trip and expense: who added, changed or deleted what, and the values before and after (entries about an expense are only shown to those who see it)
 - **Backup and import**: a trip saved to a .zip (with or without its attachments) and imported back as a new trip, or a trip imported from the share link of a Tricount (through the API its app uses, which Tricount does not document)
@@ -73,11 +76,23 @@ Sign-up is by invitation: on the first start, the backend prints a link that cre
 
 Everything lives in [`config/config.yaml`](config/config.yaml) and can be overridden with `SAPIK_`-prefixed environment variables (`storage.database` → `SAPIK_STORAGE_DATABASE`). Set `APP_ENV=prod` to merge `config/config.prod.yaml` on top.
 
+Two-factor authentication and SSO with a client secret need `SAPIK_AUTH_ENCRYPTION_KEY` (`openssl rand -base64 32`), in development too.
+
 ## 📚 API
 
 | Method | Route                                                   | Description                         |
 |--------|---------------------------------------------------------|-------------------------------------|
 | GET    | `/health`                                               | Health check                        |
+| GET, PUT | `/api/v1/auth/me`                                     | Who is signed in, rename            |
+| GET    | `/api/v1/auth/config`                                   | How to sign in (identity provider)  |
+| POST   | `/api/v1/auth/login`, `/login/2fa`, `/logout`           | Sign in (then with a code), sign out |
+| GET    | `/api/v1/auth/sso/login`, `/sso/callback`               | Sign in with the identity provider  |
+| POST/DELETE | `/api/v1/auth/sso/link`                            | Link, unlink the account and the provider |
+| POST   | `/api/v1/auth/2fa/setup`, `/enable`, `/disable`, `/recovery-codes` | Two-factor authentication |
+| GET, PUT | `/api/v1/admin/users[/{id}]`                          | Accounts: administrator, disabled   |
+| POST, DELETE | `/api/v1/admin/users/{id}/reset`, `/2fa`          | Password link, turn off 2FA         |
+| GET, PUT | `/api/v1/admin/settings[/signup\|/sso]`                | Sign-up and SSO settings            |
+| GET    | `/api/v1/admin/audit?before&event&search`               | Audit log                           |
 | GET    | `/api/v1/rates?from&to&at`                              | Exchange rate at a moment           |
 | GET    | `/api/v1/trips`                                         | List trips                          |
 | POST   | `/api/v1/trips`                                         | Create a trip (+ first participants, default categories) |
