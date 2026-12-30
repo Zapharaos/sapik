@@ -1,100 +1,94 @@
-# Deploying Sapik
+# Self-hosting Sapik
 
-```
-push to main (backend/ or frontend/, each builds only its own image; deploy/ also redeploys)
-  → GitHub Actions: tests, Docker image published on registry.schawnndev.fr (tags latest and sha-<commit>; a v* tag publishes :<version> of the backend)
-  → signed call to the Komodo webhook
-  → Komodo pulls the new images and restarts the stack
-```
+Prebuilt images are published on GHCR (GitHub Container Registry). Nothing is built on the server: it runs fixed tags.
 
-The stack ([`compose.yaml`](compose.yaml)) serves https://sapik.freits.fr with two containers:
+| Image | Content |
+|---|---|
+| `ghcr.io/zapharaos/sapik-backend` | Backend (API); applies the database migrations of its version on start |
+| `ghcr.io/zapharaos/sapik-frontend` | Web app (Caddy), also forwards `/api` to the backend |
 
-- **backend**: the API, with the SQLite database, the pictures and the nightly backups in
-  `/home/dev/matthieu/sapik/data`.
-- **frontend**: the app, which also forwards `/api` to the backend. It is the only one on the `proxy`
-  network of [caddy-docker-proxy](https://github.com/lucaslorentz/caddy-docker-proxy), whose `caddy.*`
-  labels give Caddy the domain, the certificate (Cloudflare DNS challenge with `CF_TOKEN_FREITS`) and
-  the upstream. No port is published.
+Tags: `vX.Y.Z` for releases, `sha-<commit>` for every commit on `main`. There is no `latest`: always pin a version.
 
-## 1. The Komodo stack
+## Install
 
-- **Source**: Git repo `Zapharaos/sapik`, branch `main`, run directory `deploy`, file `compose.yaml`.
-- **Variables**: `BACK_TAG=latest` and `FRONT_TAG=latest`.
-- **Registry**: the Komodo account of `registry.schawnndev.fr`.
+Requirements: Docker with Compose v2, and a reverse proxy with HTTPS in front of the app.
 
-The DNS record of `sapik.freits.fr` must point to the server in Cloudflare. Caddy picks the site up from
-the labels once the stack runs.
+The repository is private, so its images are too: create a GitHub token (classic) with the `read:packages` scope only,
+then `docker login ghcr.io -u <github-user>` with the token as password.
 
-### Bringing your existing data
-
-Before the first deployment, create the folders and copy your local `backend/data` folder
-(`sapik.db`, `uploads`, `brands`) into them, with the local backend stopped:
-
-```bash
-ssh dev@server mkdir -p /home/dev/matthieu/sapik/data /home/dev/matthieu/sapik/logs
+```sh
+git clone https://github.com/Zapharaos/sapik.git
+cd sapik/deploy
+cp .env.example .env && chmod 600 .env   # then fill in the public URL
+./deploy.sh <version>
 ```
 
-```bash
-scp -r backend/data/* dev@server:/home/dev/matthieu/sapik/data/
-```
+The app listens on `127.0.0.1:SAPIK_PORT` (default port `8080`): point your reverse proxy to it, or use an override (below).
+The database, the pictures and the nightly backups live in `deploy/data`.
 
 ### The first account
 
-Deploy the stack once. While there is no account, the backend prints a link to create the administrator
-account, in the stack's logs (backend service):
-
-```
-No account yet: create the administrator account by opening https://sapik.freits.fr/invite/...
-```
-
-Open it: this first account is the administrator and takes over the trips created before accounts.
+While there is no account, the backend prints a link to create the administrator account (`docker compose logs backend`).
 Then invite people from **My account → Invitations**.
 
-### Forgotten passwords
+### Moving from another server
 
-Sapik sends no email. When someone forgets their password, an administrator makes them a link from
-**My account → Accounts** (key button) and sends it to them; it works once, for 48 hours
-(`auth.reset_hours`). An administrator who forgot their own password gets a link from the server:
+Before the first `./deploy.sh`, stop the old backend, then copy its whole `data` folder (`sapik.db*`, `uploads`, `brands`,
+`backups`) to `deploy/data`. Accounts and trips come with it. Keep the old server's copy until the new one is checked.
 
-```bash
-docker exec sapik-backend-1 ./sapik-backend reset-password you@example.com
+## Host-specific settings
+
+`docker compose` automatically merges a `compose.override.yml` placed next to `compose.yml`. It is ignored by git:
+put there what only concerns your server. Example, behind a Traefik that reads Docker labels on a `proxy` network:
+
+```yaml
+services:
+  frontend:
+    ports: !reset []          # reached through the reverse proxy network only
+    networks: [default, proxy]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: proxy
+      traefik.http.routers.sapik.rule: Host(`sapik.example.com`)
+      traefik.http.routers.sapik.entrypoints: websecure
+      traefik.http.services.sapik.loadbalancer.server.port: "80"
+networks:
+  proxy:
+    external: true
 ```
 
-(or the same command in the backend container from Komodo’s terminal).
+## Update
 
-## 2. Deploying on every push
+```sh
+./deploy.sh v1.2.0           # same tag for backend and frontend
+./deploy.sh v1.2.0 v1.1.0    # different frontend tag
+```
 
-In the stack's **Config → Webhooks**, copy the **deploy** URL
-(`https://<komodo>/listener/github/stack/<id>/deploy`). Then, in the GitHub repository,
-**Settings → Secrets and variables → Actions**, add:
+Each run pulls the images, stops the backend, copies the database to `backups/` (the last 20 are kept, readable by you
+only) and stops there if the copy fails. It then records the current tags and restarts.
 
-- `KOMODO_WEBHOOK_URL`: that URL;
-- `KOMODO_WEBHOOK_SECRET`: the webhook secret of your Komodo (`KOMODO_WEBHOOK_SECRET` of Komodo core,
-  or the custom secret set on the stack);
-- `REGISTRY_USER` and `REGISTRY_PASSWORD`: an account allowed to push to `registry.schawnndev.fr`.
+## Roll back
 
-The workflows call the webhook once the image is published. Do not also add a GitHub webhook to the
-repository settings: it would redeploy before the new image exists.
+```sh
+./deploy.sh rollback                                   # previous tags
+./deploy.sh restore backups/sapik-...-v1.1.0.tar.gz    # if the bad version migrated the database
+```
 
-Database migrations run by themselves when the backend starts.
+Migrations are not reverted automatically: restore the copy taken right before the bad deployment.
 
-### Rolling back
+## Forgotten passwords
 
-Set `BACK_TAG` or `FRONT_TAG` to an older image: `sha-<commit>` or, for the backend, a version tag
-(`v1.2.0`, published by pushing that git tag), and deploy; set it back to `latest`
-afterwards. A push only publishes an image of the parts it changed.
+Sapik sends no email. When someone forgets their password, an administrator makes them a link from
+**My account → Accounts** (key button) and sends it to them; it works once, for 48 hours (`auth.reset_hours`).
+An administrator who forgot their own password gets a link from the server:
+
+```sh
+docker compose exec backend ./sapik-backend reset-password you@example.com
+```
 
 ## Backups
 
-Every night at 03:30 (Paris time), the backend copies the database and the pictures to
-`/home/dev/matthieu/sapik/data/backups/<date>`, keeping the last 14 (`backup.*` in `backend/config/config.yaml`,
-or `SAPIK_BACKUP_*` variables).
-
-These copies stay on the same disk: also copy them elsewhere now and then, e.g. from your computer:
-
-```bash
-rsync -a dev@server:/home/dev/matthieu/sapik/data/backups/ ./sapik-backups/
-```
-
-To restore one, stop the stack, put the backup's `sapik.db` and `uploads` back in the data folder, and
-deploy again.
+Every night at 03:30 (`TZ`, Paris by default), the backend copies the database and the pictures to `data/backups/<date>`,
+keeping the last 14 (`backup.*` in [backend/config/config.yaml](../backend/config/config.yaml)). These copies stay on the
+same disk: also copy them elsewhere. To restore one, stop the stack, put its `sapik.db` and `uploads` back in `data`
+(remove `sapik.db-wal` and `sapik.db-shm`), and start it again.

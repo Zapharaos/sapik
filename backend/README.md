@@ -1,6 +1,6 @@
 **Frontend:** [frontend/](../frontend)
 
-![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/Zapharaos/sapik/backend-deploy.yml) ![GitHub License](https://img.shields.io/github/license/Zapharaos/sapik)
+![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/Zapharaos/sapik/backend.yml) ![GitHub License](https://img.shields.io/github/license/Zapharaos/sapik)
 
 # Sapik Backend
 
@@ -65,7 +65,7 @@ make docker-build docker-up
 
 ## 🌍 Deploying
 
-Every push to `main` that changes the backend publishes a Docker image on registry.schawnndev.fr and redeploys the Komodo stack in `../deploy/`, behind caddy-docker-proxy: see [deploy/README.md](../deploy/README.md).
+Every push to `main` publishes the Docker images on GHCR; the server runs a pinned tag: see [deploy/README.md](../deploy/README.md).
 
 Sign-up is by invitation: on the first start, the backend prints a link that creates the administrator account, who then invites the others. People can also join a single trip through the secret link of one of its participants, without an account.
 

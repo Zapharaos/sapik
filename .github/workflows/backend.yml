@@ -1,15 +1,16 @@
-name: Backend CI
+name: Backend
 
 on:
-  pull_request:
+  push:
     branches:
       - main
-      - develop
     paths:
       - "backend/**"
-      - ".github/workflows/backend-*.yml"
-  # Also run by the backend-deploy workflow before publishing an image.
-  workflow_call:
+      - ".github/workflows/backend.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
 
 permissions:
   contents: read

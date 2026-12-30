@@ -1,0 +1,42 @@
+# Production stack: prebuilt images from GHCR, nothing is built here.
+# The whole app is served on one port (SAPIK_PORT): the frontend forwards /api to the backend.
+# Put a reverse proxy with HTTPS in front of it: by default only this machine reaches the port (SAPIK_BIND).
+# Host-specific settings go in compose.override.yml (not versioned).
+# Deploying = ./deploy.sh <tag> (backup, restart; the backend migrates on start). Rolling back = ./deploy.sh rollback.
+name: sapik
+
+services:
+
+  # Applies pending migrations on start, then serves the API.
+  backend:
+    image: ghcr.io/${GHCR_OWNER:-zapharaos}/sapik-backend:${SAPIK_TAG:?}
+    restart: unless-stopped
+    environment:
+      APP_ENV: prod
+      TZ: ${TZ:-Europe/Paris}
+      SAPIK_AUTH_PUBLIC_URL: ${SAPIK_PUBLIC_URL:?}
+      SAPIK_AUTH_SECURE_COOKIE: "true"
+      SAPIK_LOGGER_PRODUCTION: "true"
+    volumes:
+      # Database, pictures and nightly backups: kept across deployments
+      - ./data:/root/data
+      - ./logs:/root/logs
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  frontend:
+    image: ghcr.io/${GHCR_OWNER:-zapharaos}/sapik-frontend:${SAPIK_UI_TAG:-${SAPIK_TAG}}
+    restart: unless-stopped
+    ports:
+      - "${SAPIK_BIND:-127.0.0.1}:${SAPIK_PORT:-8080}:80"
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      backend:
+        condition: service_healthy
