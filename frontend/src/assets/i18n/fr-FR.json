@@ -167,6 +167,7 @@
       "deleted": "Dépense supprimée",
       "load-error": "Dépense introuvable",
       "error": "Impossible d'enregistrer la dépense",
+      "attachments-error": "Dépense enregistrée, mais pas toutes ses pièces jointes : réessayez",
       "rate-error": "Taux de change introuvable pour cette date : saisissez les deux montants pour fixer le taux vous-même",
       "no-alt-short": "Aucune",
       "date-time-placeholder": "jj/mm/aaaa hh:mm",

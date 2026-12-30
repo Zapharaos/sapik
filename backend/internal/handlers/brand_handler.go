@@ -46,6 +46,7 @@ func (h *Handler) CreateBrand(w http.ResponseWriter, r *http.Request) {
 		render.BadRequest(w, r, fmt.Errorf("invalid multipart form: %w", err))
 		return
 	}
+	defer func() { _ = r.MultipartForm.RemoveAll() }()
 	file, _, err := r.FormFile("logo")
 	if err != nil {
 		render.BadRequest(w, r, errors.New(`a logo is required in the "logo" field`))

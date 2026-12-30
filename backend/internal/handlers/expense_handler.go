@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -18,6 +19,7 @@ import (
 	"github.com/Zapharaos/sapik-backend/internal/rates"
 	"github.com/Zapharaos/sapik-backend/internal/trip"
 	"github.com/google/uuid"
+	"go.uber.org/zap"
 )
 
 // ListExpenses handles GET /api/v1/trips/{tripID}/expenses
@@ -304,6 +306,7 @@ func (h *Handler) UploadImages(w http.ResponseWriter, r *http.Request) {
 		render.BadRequest(w, r, fmt.Errorf("invalid multipart form: %w", err))
 		return
 	}
+	defer func() { _ = r.MultipartForm.RemoveAll() }()
 	files := r.MultipartForm.File["files"]
 	if len(files) == 0 {
 		render.BadRequest(w, r, errors.New(`no file in the "files" field`))
@@ -314,6 +317,20 @@ func (h *Handler) UploadImages(w http.ResponseWriter, r *http.Request) {
 	kinds := r.MultipartForm.Value["kinds"]
 
 	saved := []expense.Image{}
+	// All the files or none: the ones already stored go when another is refused.
+	defer func() {
+		if len(saved) == len(files) {
+			return
+		}
+		ctx := context.WithoutCancel(r.Context())
+		for _, img := range saved {
+			if err := h.expenses.DeleteImage(ctx, img.ID); err != nil {
+				zap.L().Error("Could not remove an attachment", zap.String("id", img.ID.String()), zap.Error(err))
+				continue
+			}
+			h.removeImageFiles([]uuid.UUID{img.ID})
+		}
+	}()
 	for i, header := range files {
 		if header.Size > h.maxUpload {
 			render.BadRequest(w, r, fmt.Errorf("%s is larger than %d MB", header.Filename, h.maxUpload>>20))

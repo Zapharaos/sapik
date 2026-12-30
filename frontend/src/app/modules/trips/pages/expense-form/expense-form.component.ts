@@ -2,7 +2,7 @@ import {Component, computed, DestroyRef, effect, inject, input, LOCALE_ID, OnDes
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
 import {Router, RouterLink} from '@angular/router';
-import {debounceTime, forkJoin, Observable, of, Subject, switchMap, catchError, map} from 'rxjs';
+import {debounceTime, forkJoin, Observable, of, Subject, switchMap, catchError, map, tap} from 'rxjs';
 import {ButtonModule} from 'primeng/button';
 import {InputTextModule} from 'primeng/inputtext';
 import {InputNumberModule} from 'primeng/inputnumber';
@@ -68,6 +68,8 @@ export class ExpenseFormComponent implements OnDestroy {
   protected readonly trip = this.context.trip;
   protected ready = false;
   protected saving = false;
+  /** The expense once saved: when its attachments then fail, trying again updates it. */
+  private savedId: string | undefined;
   private initializedFor: string | null = null;
 
   // ── Form state ───────────────────────────────────────────────────────────
@@ -664,17 +666,27 @@ export class ExpenseFormComponent implements OnDestroy {
     this.saving = true;
 
     const input = this.buildInput();
-    const id = this.expenseId();
+    let stored = false;
+    const id = this.expenseId() ?? this.savedId;
     const request = id ? this.expenseService.updateExpense(trip.id, id, input) : this.expenseService.createExpense(trip.id, input);
 
     request.pipe(
       switchMap(saved => {
-        const steps: Observable<unknown>[] = [...this.removedImages].map(imageId => this.expenseService.deleteImage(imageId));
+        stored = true;
+        this.savedId = saved.id;
+        // What is done leaves the form, so that trying again does not do it twice.
+        const steps: Observable<unknown>[] = [...this.removedImages].map(imageId => this.expenseService.deleteImage(imageId).pipe(tap(() => {
+          this.images = this.images.filter(img => img.id !== imageId);
+          this.removedImages.delete(imageId);
+        })));
         this.kindChanges.forEach((kind, imageId) => {
           if (!this.removedImages.has(imageId)) steps.push(this.expenseService.updateImageKind(imageId, kind));
         });
         if (this.pending.length) {
-          steps.push(this.expenseService.uploadImages(trip.id, saved.id, this.pending.map(p => ({file: p.file, kind: p.kind}))));
+          steps.push(this.expenseService.uploadImages(trip.id, saved.id, this.pending.map(p => ({file: p.file, kind: p.kind}))).pipe(tap(images => {
+            this.images = [...this.images, ...images];
+            [...this.pending].forEach(p => this.removePending(p));
+          })));
         }
         const done$: Observable<unknown> = steps.length ? forkJoin(steps) : of(null);
         return done$.pipe(map(() => saved));
@@ -686,11 +698,16 @@ export class ExpenseFormComponent implements OnDestroy {
         this.write(LAST_CURRENCY_KEY + trip.id, saved.currency);
         this.write(LAST_PAYER_KEY + trip.id, saved.paidBy);
         this.write(LAST_PAYMENT_KEY + trip.id, saved.paymentMethod);
-        this.notify.showToastSuccessWithTranslate(id ? 'expense.form.updated' : 'expense.form.created');
+        this.notify.showToastSuccessWithTranslate(this.isEdit() ? 'expense.form.updated' : 'expense.form.created');
         this.router.navigate(['/trips', trip.id, 'expenses'], {replaceUrl: true, state: {restoreScroll: true}});
       },
       error: err => {
         this.saving = false;
+        if (stored) {
+          this.notify.showToastErrorWithTranslate('expense.form.attachments-error', err, 6000);
+          this.context.refresh().subscribe({error: () => {}});
+          return;
+        }
         this.notify.showToastErrorWithTranslate(err?.status === 502 ? 'expense.form.rate-error' : 'expense.form.error', err, 6000);
       },
     });

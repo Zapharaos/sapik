@@ -167,6 +167,7 @@
       "deleted": "Expense deleted",
       "load-error": "Expense not found",
       "error": "Could not save the expense",
+      "attachments-error": "Expense saved, but not all of its attachments: try again",
       "rate-error": "No exchange rate found for this date: enter both amounts to set the rate yourself",
       "no-alt-short": "None",
       "date-time-placeholder": "dd/mm/yyyy hh:mm",

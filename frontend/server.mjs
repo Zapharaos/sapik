@@ -123,7 +123,8 @@ function serveStatic(req, res) {
   else pipeline(createReadStream(path), res, () => {}); // closes the file when the client leaves
 }
 
-createServer((req, res) => {
+// An upload may last up to an hour (Node cuts a request after 5 minutes by default): pictures and backups on a slow connection.
+createServer({ requestTimeout: 3_600_000 }, (req, res) => {
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
   if (req.url === '/health' || req.url === '/api' || req.url.startsWith('/api/')) proxy(req, res);
   else serveStatic(req, res);
