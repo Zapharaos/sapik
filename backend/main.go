@@ -81,6 +81,17 @@ func main() {
 
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
+	// Apart from the backups, which can be disabled.
+	go func() {
+		for {
+			handler.Tidy(ctx)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(24 * time.Hour):
+			}
+		}
+	}()
 	if viper.GetBool("backup.enabled") {
 		cfg := backup.Config{
 			Dir:        viper.GetString("backup.dir"),
@@ -88,7 +99,7 @@ func main() {
 			At:         viper.GetString("backup.at"),
 			Keep:       viper.GetInt("backup.keep"),
 		}
-		if err := backup.Schedule(ctx, db, cfg, handler.Tidy); err != nil {
+		if err := backup.Schedule(ctx, db, cfg); err != nil {
 			zap.L().Fatal("Failed to schedule backups", zap.Error(err))
 		}
 		zap.L().Info("Nightly backups scheduled", zap.String("at", cfg.At), zap.String("dir", cfg.Dir))

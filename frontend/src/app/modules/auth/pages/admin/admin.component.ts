@@ -87,11 +87,11 @@ export class AdminComponent implements OnInit {
       },
       {
         label: label(u.admin ? 'remove-admin' : 'make-admin'), icon: 'pi pi-shield',
-        command: () => this.confirm(u.admin ? 'remove-admin' : 'make-admin', u, () => this.auth.updateUser(u.id, {admin: !u.admin, disabled: u.disabled})),
+        command: () => this.confirm(u.admin ? 'remove-admin' : 'make-admin', u, () => this.auth.updateUser(u.id, {admin: !u.admin})),
       },
       {
         label: label(u.disabled ? 'enable' : 'disable'), icon: u.disabled ? 'pi pi-check' : 'pi pi-ban', styleClass: u.disabled ? '' : 'menu-danger',
-        command: () => this.confirm(u.disabled ? 'enable' : 'disable', u, () => this.auth.updateUser(u.id, {admin: u.admin, disabled: !u.disabled})),
+        command: () => this.confirm(u.disabled ? 'enable' : 'disable', u, () => this.auth.updateUser(u.id, {disabled: !u.disabled})),
       },
     ];
     this.menu()?.toggle(event);

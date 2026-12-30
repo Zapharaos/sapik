@@ -296,7 +296,7 @@ export interface User {
   twoFactor: boolean;
   /** How many recovery codes are left. */
   recoveryCodes: number;
-  /** Whether the account is linked to the identity provider. */
+  /** Whether the account is linked to the current identity provider. */
   sso: boolean;
   createdAt: string;
 }

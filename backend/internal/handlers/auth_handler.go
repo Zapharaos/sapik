@@ -538,7 +538,7 @@ func (h *Handler) DeleteInvite(w http.ResponseWriter, r *http.Request) {
 	render.NoContent(w, r)
 }
 
-// Tidy removes the expired sessions and the old audit events (run nightly).
+// Tidy removes the expired sessions and the old audit events (run at start, then daily).
 func (h *Handler) Tidy(ctx context.Context) {
 	if err := h.auth.DeleteExpiredSessions(ctx); err != nil {
 		zap.L().Warn("Failed to remove expired sessions", zap.Error(err))

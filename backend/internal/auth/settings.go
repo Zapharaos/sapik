@@ -92,7 +92,8 @@ func (s *Store) SSOSettings(ctx context.Context) (SSOSettings, bool, error) {
 	return stored.SSOSettings, len(stored.Secret) > 0, err
 }
 
-// SetSSOSettings checks and stores the provider. An empty clientSecret keeps the stored one.
+// SetSSOSettings checks and stores the provider. An empty clientSecret keeps
+// the stored one, unless the issuer changes.
 func (s *Store) SetSSOSettings(ctx context.Context, in SSOSettings, clientSecret string) error {
 	for _, text := range []*string{&in.Name, &in.IconURL, &in.Issuer, &in.ClientID, &in.GroupsClaim} {
 		*text = strings.TrimSpace(*text)
@@ -118,9 +119,9 @@ func (s *Store) SetSSOSettings(ctx context.Context, in SSOSettings, clientSecret
 		if next.Secret, err = s.Cipher.encrypt(clientSecret, ssoSecretOwner); err != nil {
 			return err
 		}
-	} else if len(current.Secret) > 0 && current.Issuer != in.Issuer {
+	} else if current.Issuer != in.Issuer {
 		// Pointed at another server, the stored secret would be handed over to it.
-		return invalid("enter the client secret again: the issuer changed")
+		next.Secret = nil
 	}
 	if in.Enabled {
 		forgetIssuer(in.Issuer)

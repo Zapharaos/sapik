@@ -730,7 +730,7 @@
       "issuer": "Émetteur (issuer)",
       "clientId": "Identifiant client",
       "clientSecret": "Secret client",
-      "secret-set": "Enregistré, laissez vide pour le garder",
+      "secret-set": "Enregistré, laissez vide pour le garder (effacé si l'émetteur change)",
       "optional": "Facultatif pour un client public",
       "iconUrl": "Adresse de l'icône (facultatif)",
       "allowedGroups": "Groupes autorisés",

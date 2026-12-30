@@ -41,9 +41,9 @@ export class AuthService {
     return this.url(`/auth/sso/login?next=${encodeURIComponent(next)}`);
   }
 
-  /** Returns the page of the identity provider to open to link the account. */
-  linkSso(password: string): Observable<{url: string}> {
-    return this.http.post<{url: string}>(this.url('/auth/sso/link'), {password});
+  /** Returns the page of the identity provider to open to link the account (the code is for two-factor authentication). */
+  linkSso(password: string, code: string): Observable<{url: string}> {
+    return this.http.post<{url: string}>(this.url('/auth/sso/link'), {password, code});
   }
 
   unlinkSso(): Observable<void> {
@@ -113,8 +113,8 @@ export class AuthService {
     return this.http.get<User[]>(this.url('/admin/users'));
   }
 
-  /** Makes an account an administrator or not, and enables or disables it. */
-  updateUser(id: string, access: {admin: boolean, disabled: boolean}): Observable<User> {
+  /** Makes an account an administrator or not, enables or disables it: send only what changes. */
+  updateUser(id: string, access: {admin?: boolean, disabled?: boolean}): Observable<User> {
     return this.http.put<User>(this.url(`/admin/users/${id}`), access);
   }
 
@@ -131,7 +131,7 @@ export class AuthService {
     return this.http.put<AdminSettings>(this.url('/admin/settings/signup'), settings);
   }
 
-  /** An empty client secret keeps the stored one. */
+  /** An empty client secret keeps the stored one, unless the issuer changes. */
   updateSsoSettings(settings: SSOSettings, clientSecret: string): Observable<AdminSettings> {
     return this.http.put<AdminSettings>(this.url('/admin/settings/sso'), {...settings, clientSecret});
   }

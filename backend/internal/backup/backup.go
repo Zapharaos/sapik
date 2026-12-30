@@ -138,9 +138,8 @@ func next(at string, now time.Time) (time.Time, error) {
 	return run, nil
 }
 
-// Schedule makes a backup every day at cfg.At until ctx is done, then calls
-// after (to tidy up other things nightly, e.g. expired sessions).
-func Schedule(ctx context.Context, db *sql.DB, cfg Config, after func(context.Context)) error {
+// Schedule makes a backup every day at cfg.At until ctx is done.
+func Schedule(ctx context.Context, db *sql.DB, cfg Config) error {
 	if _, err := next(cfg.At, time.Now()); err != nil {
 		return err
 	}
@@ -156,9 +155,6 @@ func Schedule(ctx context.Context, db *sql.DB, cfg Config, after func(context.Co
 				zap.L().Error("Nightly backup failed", zap.Error(err))
 			} else {
 				zap.L().Info("Nightly backup done", zap.String("dir", dir))
-			}
-			if after != nil {
-				after(ctx)
 			}
 		}
 	}()

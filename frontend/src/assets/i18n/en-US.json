@@ -668,7 +668,7 @@
       "issuer": "Issuer",
       "clientId": "Client ID",
       "clientSecret": "Client secret",
-      "secret-set": "Saved, leave empty to keep it",
+      "secret-set": "Saved, leave empty to keep it (erased if the issuer changes)",
       "optional": "Optional for a public client",
       "iconUrl": "Icon address (optional)",
       "allowedGroups": "Allowed groups",

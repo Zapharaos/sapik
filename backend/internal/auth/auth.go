@@ -50,7 +50,7 @@ type User struct {
 	TwoFactor   bool `json:"twoFactor"`
 	// RecoveryCodes is how many are left.
 	RecoveryCodes int `json:"recoveryCodes"`
-	// SSO is set when the account is linked to an identity.
+	// SSO is set when the account is linked to an identity of the current provider.
 	SSO       bool      `json:"sso"`
 	CreatedAt time.Time `json:"createdAt"`
 }

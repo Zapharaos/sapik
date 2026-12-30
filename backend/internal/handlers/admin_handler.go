@@ -56,9 +56,10 @@ func (h *Handler) ListAudit(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, r, list)
 }
 
+// accessInput only changes the fields sent: the page of the administrator may be out of date.
 type accessInput struct {
-	Admin    bool `json:"admin"`
-	Disabled bool `json:"disabled"`
+	Admin    *bool `json:"admin"`
+	Disabled *bool `json:"disabled"`
 }
 
 func adminEvent(admin bool) string {
@@ -76,7 +77,7 @@ func adminEvent(admin bool) string {
 //	@Accept			json
 //	@Produce		json
 //	@Param			userID	path		string		true	"User ID"
-//	@Param			body	body		accessInput	true	"Administrator, disabled"
+//	@Param			body	body		accessInput	true	"Administrator, disabled (only what changes)"
 //	@Success		200		{object}	auth.User
 //	@Failure		409		{object}	render.ErrorResponse	"No administrator would be left"
 //	@Router			/api/v1/admin/users/{userID} [put]
@@ -236,7 +237,7 @@ func (h *Handler) UpdateSignupSettings(w http.ResponseWriter, r *http.Request) {
 
 type ssoSettingsInput struct {
 	auth.SSOSettings
-	// ClientSecret replaces the stored one, which is kept when empty.
+	// ClientSecret replaces the stored one, which is kept when empty unless the issuer changes.
 	ClientSecret string `json:"clientSecret"`
 }
 

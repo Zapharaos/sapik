@@ -10,7 +10,7 @@ import {SessionService} from '@core/services/session.service';
 import {BasicLayoutComponent} from '@shared/layouts/basic-layout/basic-layout.component';
 import {NotificationUtilsService} from '@shared/services/notification-utils.service';
 import {TwoFactorComponent} from '../../components/two-factor/two-factor.component';
-import {ssoErrorKey} from '../../utils/errors';
+import {ssoErrorKey, twoFactorErrorKey} from '../../utils/errors';
 
 /** The signed-in account: profile, password, two-factor authentication, single sign-on. */
 @Component({
@@ -38,6 +38,7 @@ export class AccountComponent implements OnInit {
   /** The identity provider, when there is one. */
   protected readonly sso = signal<AuthConfig['sso']>(null);
   protected ssoPassword = '';
+  protected ssoCode = '';
   protected readonly ssoErrorKey = ssoErrorKey;
 
   ngOnInit() {
@@ -48,11 +49,11 @@ export class AccountComponent implements OnInit {
   linkSso() {
     if (this.busy) return;
     this.busy = true;
-    this.auth.linkSso(this.ssoPassword).subscribe({
+    this.auth.linkSso(this.ssoPassword, this.ssoCode).subscribe({
       next: ({url}) => window.location.href = url,
       error: err => {
         this.busy = false;
-        this.notify.showToastErrorWithTranslate(err?.status === 401 ? 'account.password.wrong' : err?.status === 429 ? 'auth.too-many' : 'auth.error');
+        this.notify.showToastErrorWithTranslate(err?.status === 401 ? 'account.password.wrong' : twoFactorErrorKey(err));
       },
     });
   }

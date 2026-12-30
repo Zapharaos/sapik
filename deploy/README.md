@@ -107,6 +107,8 @@ redirect address (`<public URL>/api/v1/auth/sso/callback`) to the provider, then
 - People without an account are refused, unless **Sign-ups by SSO** is ticked: then whoever the provider accepts gets an
   account. With a public provider such as Google, that is anyone.
 - Groups sent by the provider can restrict who signs in and decide who is an administrator.
+- After changing the issuer, everyone links their account again from **My account**. Someone without a password first needs a
+  password link from an administrator.
 - Signing in with SSO does not ask for the Sapik two-factor code: protect the provider's account instead.
 
 ## Audit log

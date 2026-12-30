@@ -55,6 +55,8 @@
           } @else {
             <p class="hint">{{ 'account.sso.no-password' | translate }}</p>
           }
+        } @else if (!user.hasPassword) {
+          <p class="hint">{{ 'account.sso.no-password' | translate }}</p>
         } @else {
           <p class="hint">{{ 'account.sso.text' | translate:{name: sso()?.name} }}</p>
           <form class="flex flex-col gap-3" (ngSubmit)="linkSso()">
@@ -64,8 +66,16 @@
               <p-password name="ssoPassword" [(ngModel)]="ssoPassword" [feedback]="false" [toggleMask]="true"
                           autocomplete="current-password" styleClass="w-full" inputStyleClass="w-full"/>
             </label>
+            @if (user.twoFactor) {
+              <label class="flex flex-col gap-1.5">
+                <span class="field-label">{{ 'auth.code.label' | translate }}</span>
+                <input pInputText name="ssoCode" [(ngModel)]="ssoCode" autocomplete="one-time-code" autocapitalize="none" spellcheck="false"/>
+                <span class="hint">{{ 'auth.code.hint' | translate }}</span>
+              </label>
+            }
             <div class="flex justify-end">
-              <p-button type="submit" [label]="'account.sso.link' | translate" [loading]="busy" [disabled]="!ssoPassword"/>
+              <p-button type="submit" [label]="'account.sso.link' | translate" [loading]="busy"
+                        [disabled]="!ssoPassword || (user.twoFactor && !ssoCode.trim())"/>
             </div>
           </form>
         }

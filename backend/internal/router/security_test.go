@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"maps"
@@ -32,6 +33,7 @@ type securityTest struct {
 	url   string
 	h     *handlers.Handler
 	store *auth.Store
+	db    *sql.DB
 	admin *client
 }
 
@@ -53,7 +55,7 @@ func newSecurityTest(t *testing.T) *securityTest {
 	server := httptest.NewServer(New(h).Router)
 	t.Cleanup(server.Close)
 	viper.Set("auth.public_url", server.URL)
-	s := &securityTest{t: t, url: server.URL, h: h, store: auth.NewStore(db, time.Hour), admin: newClient(t, server.URL)}
+	s := &securityTest{t: t, url: server.URL, h: h, store: auth.NewStore(db, time.Hour), db: db, admin: newClient(t, server.URL)}
 	first, err := s.store.CreateInvite(context.Background(), nil, "", true, time.Hour)
 	if err != nil {
 		t.Fatal(err)
@@ -213,7 +215,13 @@ func TestAccountAdministration(t *testing.T) {
 		t.Fatal("still signed in")
 	}
 	bea.expect(403, "POST", "/api/v1/auth/login", login("bea@example.com"), nil)
-	s.admin.expect(200, "PUT", path, map[string]bool{}, nil)
+	// What is not sent does not change: a page out of date must not enable her again.
+	var changed auth.User
+	s.admin.expect(200, "PUT", path, map[string]bool{"admin": false}, &changed)
+	if changed.Admin || !changed.Disabled {
+		t.Fatalf("access: %+v", changed)
+	}
+	s.admin.expect(200, "PUT", path, map[string]bool{"disabled": false}, nil)
 	bea.expect(200, "POST", "/api/v1/auth/login", login("bea@example.com"), nil)
 	s.audited("admin-granted", "bea@", false)
 	s.audited("account-disabled", "bea@", false)
@@ -240,6 +248,14 @@ func TestPruneAudit(t *testing.T) {
 	}
 	if list, _ := s.store.ListAudit(ctx, auth.AuditFilter{}); len(list) == 0 || list[0].IP == "" {
 		t.Fatalf("recent events must be kept whole: %+v", list)
+	}
+	// A month later, the address and the browser go, the events stay.
+	if _, err := s.db.Exec(`UPDATE audit_events SET at = ?`, time.Now().UTC().AddDate(0, 0, -31).Format(time.RFC3339)); err != nil {
+		t.Fatal(err)
+	}
+	s.h.Tidy(ctx)
+	if list, _ := s.store.ListAudit(ctx, auth.AuditFilter{}); len(list) == 0 || list[0].IP != "" || list[0].UserAgent != "" {
+		t.Fatalf("addresses kept, or events lost: %+v", list)
 	}
 	if err := s.store.PruneAudit(ctx, -1); err != nil {
 		t.Fatal(err)
@@ -342,15 +358,26 @@ func TestSSO(t *testing.T) {
 	if out, _ := json.Marshal(settings); strings.Contains(string(out), clientSecret) || settings["clientSecretSet"] != true {
 		t.Fatalf("settings: %s", out)
 	}
-	// The stored secret is not handed over to another server.
+	// The stored secret is kept for its server, and erased rather than handed over to another one.
+	kept := idp.settings()
+	kept["clientSecret"] = ""
+	s.admin.expect(200, "PUT", "/api/v1/admin/settings/sso", kept, &settings)
+	if settings["clientSecretSet"] != true {
+		t.Fatal("secret lost")
+	}
 	elsewhere := newFakeIDP(t).settings()
 	elsewhere["clientSecret"] = ""
-	s.admin.expect(400, "PUT", "/api/v1/admin/settings/sso", elsewhere, nil)
+	s.admin.expect(200, "PUT", "/api/v1/admin/settings/sso", elsewhere, &settings)
+	if settings["clientSecretSet"] != false {
+		t.Fatal("secret kept for another server")
+	}
+	s.admin.expect(200, "PUT", "/api/v1/admin/settings/sso", idp.settings(), nil)
 
 	// By default nobody gets an account this way, and an email never opens an existing one.
 	if to := idp.login(newClient(t, s.url), map[string]any{"sub": "caro", "email": "caro@example.com"}); to != "/login?ssoError=closed" {
 		t.Fatalf("account created: %s", to)
 	}
+	s.audited("sso-login", "caro@", true)
 	stranger := newClient(t, s.url)
 	if to := idp.login(stranger, beaClaims); to != "/login?ssoError=exists" || stranger.me() != nil {
 		t.Fatalf("existing account opened by its email: %s", to)
@@ -380,6 +407,7 @@ func TestSSO(t *testing.T) {
 	if to := s.admin.location(idp.answer(link(s.admin), beaClaims)).RequestURI(); to != "/account?ssoError=taken" {
 		t.Fatalf("identity linked twice: %s", to)
 	}
+	s.audited("sso-linked", "admin@", true)
 	// A forged answer.
 	at := stranger.location(s.url + "/api/v1/auth/sso/login")
 	if to := stranger.location(idp.answer(at, map[string]any{"sub": "bea", "nonce": "other"})).RequestURI(); to != "/login?ssoError=failed" {
@@ -392,11 +420,49 @@ func TestSSO(t *testing.T) {
 	if to := idp.login(stranger, beaClaims); to != "/login?ssoError=disabled" || stranger.me() != nil {
 		t.Fatalf("disabled account signed in: %s", to)
 	}
-	s.admin.expect(200, "PUT", path, map[string]bool{}, nil)
+	s.audited("sso-login", "bea@", true)
+	s.admin.expect(200, "PUT", path, map[string]bool{"disabled": false}, nil)
 	bea.expect(200, "POST", "/api/v1/auth/login", login("bea@example.com"), nil)
 	bea.expect(204, "DELETE", "/api/v1/auth/sso/link", nil, nil)
 	s.audited("sso-linked", "bea@", false)
 	s.audited("sso-login", "bea@", false)
+}
+
+func TestSSOLinkNeedsTheSecondFactor(t *testing.T) {
+	s := newSecurityTest(t)
+	s.admin.expect(200, "PUT", "/api/v1/admin/settings/sso", newFakeIDP(t).settings(), nil)
+	var setup auth.TwoFactorSetup
+	s.admin.expect(200, "POST", "/api/v1/auth/2fa/setup", map[string]string{"password": testPassword}, &setup)
+	code, _ := totp.CodeAt(setup.Secret, time.Now())
+	var recovery handlers.RecoveryCodesResponse
+	s.admin.expect(200, "POST", "/api/v1/auth/2fa/enable", map[string]string{"code": code}, &recovery)
+
+	s.admin.expect(400, "POST", "/api/v1/auth/sso/link", map[string]string{"password": testPassword}, nil)
+	s.admin.expect(401, "POST", "/api/v1/auth/sso/link", map[string]string{"password": "wrong", "code": recovery.Codes[0]}, nil)
+	s.admin.expect(200, "POST", "/api/v1/auth/sso/link", map[string]string{"password": testPassword, "code": recovery.Codes[0]}, nil)
+}
+
+func TestSSOProviderChange(t *testing.T) {
+	s := newSecurityTest(t)
+	bea, user := s.signup("bea@example.com")
+	claims := map[string]any{"sub": "bea", "email": "bea@example.com"}
+	for range 2 {
+		idp := newFakeIDP(t)
+		s.admin.expect(200, "PUT", "/api/v1/admin/settings/sso", idp.settings(), nil)
+		if bea.me().SSO {
+			t.Fatal("linked to a provider that is no longer used")
+		}
+		var resp handlers.SSOLinkResponse
+		bea.expect(200, "POST", "/api/v1/auth/sso/link", map[string]string{"password": testPassword}, &resp)
+		at, _ := url.Parse(resp.URL)
+		if to := bea.location(idp.answer(at, claims)).RequestURI(); to != "/account" || !bea.me().SSO {
+			t.Fatalf("not linked: %s", to)
+		}
+		phone := newClient(t, s.url)
+		if to := idp.login(phone, claims); to != "/trips/1" || phone.me().ID != user.ID {
+			t.Fatalf("not signed in: %s", to)
+		}
+	}
 }
 
 func TestSSOSignupAndGroups(t *testing.T) {

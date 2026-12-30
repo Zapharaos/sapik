@@ -80,20 +80,30 @@ type SSOLinkResponse struct {
 	URL string `json:"url"`
 }
 
+type ssoLinkInput struct {
+	Password string `json:"password"`
+	// Code is needed when two-factor authentication is on: the identity will sign in without it.
+	Code string `json:"code"`
+}
+
 // SSOLink handles POST /api/v1/auth/sso/link
 //
 //	@Summary	Start linking the signed-in account to an identity of the provider
 //	@Tags		auth
 //	@Accept		json
 //	@Produce	json
-//	@Param		body	body		currentPasswordInput	true	"Current password"
+//	@Param		body	body		ssoLinkInput	true	"Current password, and code of the app (or recovery code) with two-factor authentication"
 //	@Success	200		{object}	SSOLinkResponse
+//	@Failure	400		{object}	render.ErrorResponse	"Wrong code"
 //	@Failure	401		{object}	render.ErrorResponse	"Wrong password"
 //	@Failure	502		{object}	render.ErrorResponse	"The provider does not answer"
 //	@Router		/api/v1/auth/sso/link [post]
 func (h *Handler) SSOLink(w http.ResponseWriter, r *http.Request) {
-	var in currentPasswordInput
+	var in ssoLinkInput
 	if !decodeJSON(w, r, &in) || !h.checkOwnPassword(w, r, in.Password) {
+		return
+	}
+	if u := userFrom(r); u.TwoFactor && !h.checkCode(w, r, *u, in.Code) {
 		return
 	}
 	to, err := h.startSSO(w, r, ssoFlow{link: userFrom(r).ID})
@@ -152,6 +162,8 @@ var (
 //	@Router		/api/v1/auth/sso/callback [get]
 func (h *Handler) SSOCallback(w http.ResponseWriter, r *http.Request) {
 	page := "/login"
+	// Recorded if refused, once a sign-in started here is recognized: anyone can call this address.
+	var failed auth.AuditEvent
 	to, err := func() (string, error) {
 		q := r.URL.Query()
 		cookie, err := r.Cookie(ssoCookie)
@@ -163,8 +175,10 @@ func (h *Handler) SSOCallback(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			return "", errors.New("unknown or expired sign-in")
 		}
+		failed = auth.AuditEvent{Event: "sso-login", Failed: true}
 		if flow.link != uuid.Nil {
 			page = "/account"
+			failed.Event = "sso-linked"
 		}
 		p, err := h.auth.Provider(r.Context(), ssoRedirectURL())
 		if err != nil {
@@ -174,17 +188,28 @@ func (h *Handler) SSOCallback(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return "", err
 		}
+		if flow.link != uuid.Nil {
+			failed.Target = id.Email
+		} else {
+			failed.Actor = id.Email
+		}
 		if !p.Allows(id) {
-			h.audit(r, auth.AuditEvent{Event: "sso-login", Actor: id.Email, Failed: true})
 			return "", errSSODenied
 		}
 		if flow.link != uuid.Nil {
 			return page, h.finishSSOLink(r, flow.link, id)
 		}
-		return flow.next, h.finishSSOLogin(w, r, p, id)
+		u, err := h.finishSSOLogin(w, r, p, id)
+		if u.Email != "" {
+			failed.Actor = u.Email
+		}
+		return flow.next, err
 	}()
 	if err != nil {
 		zap.L().Warn("SSO refused", zap.Error(err))
+		if failed.Event != "" {
+			h.audit(r, failed)
+		}
 		code := "failed"
 		for known, c := range ssoErrors {
 			if errors.Is(err, known) {
@@ -207,7 +232,8 @@ func (h *Handler) finishSSOLink(r *http.Request, userID uuid.UUID, id auth.Ident
 	return nil
 }
 
-func (h *Handler) finishSSOLogin(w http.ResponseWriter, r *http.Request, p *auth.Provider, id auth.Identity) error {
+// finishSSOLogin opens a session for the account of an identity, returned even when refused.
+func (h *Handler) finishSSOLogin(w http.ResponseWriter, r *http.Request, p *auth.Provider, id auth.Identity) (auth.User, error) {
 	ctx := r.Context()
 	u, err := h.auth.UserByIdentity(ctx, id)
 	if errors.Is(err, auth.ErrNotFound) {
@@ -216,19 +242,18 @@ func (h *Handler) finishSSOLogin(w http.ResponseWriter, r *http.Request, p *auth
 		}
 	}
 	if err != nil {
-		return err
+		return u, err
 	}
 	if u.Disabled {
-		h.audit(r, auth.AuditEvent{Event: "sso-login", Actor: u.Email, Failed: true})
-		return errDisabled
+		return u, errDisabled
 	}
 	if admin, managed := p.Admin(id); managed && admin != u.Admin {
-		changed, err := h.auth.SetAccess(ctx, u.ID, admin, false)
+		changed, err := h.auth.SetAccess(ctx, u.ID, &admin, nil)
 		switch {
 		case errors.Is(err, auth.ErrLastAdmin):
 			zap.L().Warn("SSO: the last administrator is kept", zap.String("user", u.Email))
 		case err != nil:
-			return err
+			return u, err
 		default:
 			u = changed
 			h.audit(r, auth.AuditEvent{Event: adminEvent(admin), Actor: "SSO", Target: u.Email})
@@ -236,8 +261,8 @@ func (h *Handler) finishSSOLogin(w http.ResponseWriter, r *http.Request, p *auth
 	}
 	// The second factor is left to the provider.
 	if _, err := h.openSession(w, r, u); err != nil {
-		return err
+		return u, err
 	}
 	h.audit(r, auth.AuditEvent{Event: "sso-login", Actor: u.Email})
-	return nil
+	return u, nil
 }

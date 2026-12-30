@@ -27,7 +27,8 @@ func NewStore(db *sql.DB, sessionTTL time.Duration) *Store {
 const userColumns = `id, email, name, admin, disabled, password_hash <> '',
 	EXISTS (SELECT 1 FROM user_two_factor t WHERE t.user_id = users.id AND t.enabled_at <> ''),
 	(SELECT COUNT(*) FROM recovery_codes c WHERE c.user_id = users.id),
-	EXISTS (SELECT 1 FROM user_identities i WHERE i.user_id = users.id), created_at`
+	EXISTS (SELECT 1 FROM user_identities i WHERE i.user_id = users.id
+		AND i.issuer = (SELECT json_extract(value, '$.issuer') FROM app_settings WHERE key = '` + ssoKey + `')), created_at`
 
 func scanUser(row interface{ Scan(...any) error }, extra ...any) (User, error) {
 	var u User
@@ -101,8 +102,8 @@ func (s *Store) CheckPassword(ctx context.Context, id uuid.UUID, password string
 }
 
 // SetAccess makes an account an administrator or not, and enables or disables
-// it (then signed out everywhere). An active administrator always remains.
-func (s *Store) SetAccess(ctx context.Context, id uuid.UUID, admin, disabled bool) (User, error) {
+// it (then signed out everywhere); nil leaves as is. An active administrator always remains.
+func (s *Store) SetAccess(ctx context.Context, id uuid.UUID, admin, disabled *bool) (User, error) {
 	if _, err := s.GetUser(ctx, id); err != nil {
 		return User{}, err
 	}
@@ -111,7 +112,7 @@ func (s *Store) SetAccess(ctx context.Context, id uuid.UUID, admin, disabled boo
 		return User{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.ExecContext(ctx, `UPDATE users SET admin = ?, disabled = ? WHERE id = ?`, admin, disabled, id.String()); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE users SET admin = COALESCE(?, admin), disabled = COALESCE(?, disabled) WHERE id = ?`, admin, disabled, id.String()); err != nil {
 		return User{}, err
 	}
 	var admins int
@@ -121,7 +122,7 @@ func (s *Store) SetAccess(ctx context.Context, id uuid.UUID, admin, disabled boo
 	if admins == 0 {
 		return User{}, ErrLastAdmin
 	}
-	if disabled {
+	if disabled != nil && *disabled {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM sessions WHERE user_id = ?`, id.String()); err != nil {
 			return User{}, err
 		}
