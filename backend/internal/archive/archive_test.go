@@ -1,8 +1,11 @@
 package archive
 
 import (
+	"errors"
 	"testing"
 
+	"github.com/Zapharaos/sapik-backend/internal/expense"
+	"github.com/Zapharaos/sapik-backend/internal/money"
 	"github.com/Zapharaos/sapik-backend/internal/trip"
 	"github.com/google/uuid"
 )
@@ -40,5 +43,16 @@ func TestBuildKeepsOneCategory(t *testing.T) {
 	}
 	if len(e.TagIDs) != 2 || e.TagIDs[0] != friends.ID || e.TagIDs[1] != lyonTag.ID {
 		t.Fatalf("tags: %v", e.TagIDs)
+	}
+}
+
+// An amount JSON could not hold once summed is left out of an import.
+func TestBuildRefusesHugeAmounts(t *testing.T) {
+	ana := uuid.New()
+	x := Expense{Type: expense.TypeExpense, Title: "Dinner", Date: "2026-10-01", PaidBy: "a", Currency: "EUR", Amount: 1e308,
+		Shares: []Share{{Participant: "a", Value: 1}}}
+	_, err := x.Build(trip.Trip{Currency: "EUR"}, map[string]uuid.UUID{"a": ana}, nil, nil)
+	if !errors.Is(err, money.ErrTooLarge) {
+		t.Fatalf("expected ErrTooLarge, got %v", err)
 	}
 }

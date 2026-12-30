@@ -1,13 +1,16 @@
 package handlers
 
 import (
+	"database/sql"
 	"errors"
 	"github.com/Zapharaos/sapik-backend/internal/activity"
 	"net/http"
 	"strings"
+	"sync"
 
 	"github.com/Zapharaos/sapik-backend/internal/expense"
 	"github.com/Zapharaos/sapik-backend/internal/handlers/render"
+	"github.com/Zapharaos/sapik-backend/internal/rates"
 	"github.com/Zapharaos/sapik-backend/internal/trip"
 	"github.com/google/uuid"
 )
@@ -108,27 +111,40 @@ func (h *Handler) UpdateTrip(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	mu := h.tripLock(id)
+	mu.Lock()
+	defer mu.Unlock()
 	before, err := h.trips.Get(r.Context(), id)
 	if err != nil {
 		renderRepoError(w, r, err, "Get trip")
 		return
 	}
-	t, err := h.trips.Update(r.Context(), id, in)
-	if err != nil {
-		renderRepoError(w, r, err, "Update trip")
-		return
-	}
-
-	if before.Currency != t.Currency {
-		if err := h.rebaseExpenses(r, t); err != nil {
+	// Converted before anything is saved: without a rate, nothing changes.
+	var rebased []expense.Expense
+	if before.Currency != in.Currency {
+		after := before
+		after.Currency = in.Currency
+		rebased, err = h.rebasedExpenses(r, after)
+		if errors.Is(err, rates.ErrUnavailable) {
 			render.BadGateway(w, r, err)
 			return
 		}
-		t, err = h.trips.Get(r.Context(), id)
 		if err != nil {
-			renderRepoError(w, r, err, "Get trip")
+			render.Error(w, r, err, "Convert expenses")
 			return
 		}
+	}
+	t, err := h.trips.Update(r.Context(), id, in, func(tx *sql.Tx) error {
+		for _, e := range rebased {
+			if _, err := expense.SaveTx(r.Context(), tx, e); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		renderRepoError(w, r, err, "Update trip")
+		return
 	}
 	if changes := activity.TripChanges(before, t); len(changes) > 0 {
 		h.record(r, t, activity.Entry{Action: activity.TripUpdated, Subject: t.Name, Changes: changes})
@@ -137,25 +153,29 @@ func (h *Handler) UpdateTrip(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, r, t)
 }
 
-// rebaseExpenses rebuilds every expense of a trip after a currency change,
-// keeping the amounts as they were entered.
-func (h *Handler) rebaseExpenses(r *http.Request, t trip.Trip) error {
+// tripLock keeps the expenses of a trip from being saved (read lock) while its
+// currency changes (write lock).
+func (h *Handler) tripLock(id uuid.UUID) *sync.RWMutex {
+	mu, _ := h.tripLocks.LoadOrStore(id, &sync.RWMutex{})
+	return mu.(*sync.RWMutex)
+}
+
+// rebasedExpenses returns every expense of a trip rebuilt for its new
+// currency, keeping the amounts as they were entered.
+func (h *Handler) rebasedExpenses(r *http.Request, t trip.Trip) ([]expense.Expense, error) {
 	list, err := h.expenses.List(r.Context(), t.ID, expense.Visibility{All: true})
 	if err != nil {
-		return err
+		return nil, err
 	}
-	for _, e := range list {
-		in := inputFromExpense(e)
-		rebuilt, err := expense.Build(r.Context(), in, t, h.rates)
+	for i, e := range list {
+		rebuilt, err := expense.Build(r.Context(), inputFromExpense(e), t, h.rates)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		rebuilt.ID = e.ID
-		if _, err := h.expenses.Save(r.Context(), rebuilt); err != nil {
-			return err
-		}
+		list[i] = rebuilt
 	}
-	return nil
+	return list, nil
 }
 
 // inputFromExpense turns a stored expense back into the input that produced it.

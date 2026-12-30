@@ -405,6 +405,9 @@ func (x Expense) Build(t trip.Trip, participants, categories, tags map[string]uu
 	if !money.Valid(e.Currency) || x.Amount <= 0 {
 		return expense.Expense{}, errors.New("amount and currency are required")
 	}
+	if max(x.Amount, x.AltAmount, x.BaseAmount) > money.MaxAmount {
+		return expense.Expense{}, money.ErrTooLarge
+	}
 	e.Amount = money.Round(x.Amount, e.Currency)
 
 	if alt := money.Normalize(x.AltCurrency); alt != "" && alt != e.Currency {

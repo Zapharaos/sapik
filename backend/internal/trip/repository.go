@@ -183,8 +183,16 @@ func (r *Repository) Restore(ctx context.Context, in Input, participants []Parti
 }
 
 // Update edits a trip.
-func (r *Repository) Update(ctx context.Context, id uuid.UUID, in Input) (Trip, error) {
-	res, err := r.db.ExecContext(ctx, `UPDATE trips SET name = ?, description = ?, emoji = ?, currency = ?, alt_currency = ?, start_date = ?, end_date = ?, updated_at = ?
+//
+// also runs in the same transaction: what depends on the trip changes with
+// it, or nothing does.
+func (r *Repository) Update(ctx context.Context, id uuid.UUID, in Input, also func(tx *sql.Tx) error) (Trip, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Trip{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	res, err := tx.ExecContext(ctx, `UPDATE trips SET name = ?, description = ?, emoji = ?, currency = ?, alt_currency = ?, start_date = ?, end_date = ?, updated_at = ?
 		WHERE id = ?`,
 		in.Name, in.Description, in.Emoji, in.Currency, in.AltCurrency, in.StartDate, in.EndDate, time.Now().UTC().Format(time.RFC3339Nano), id.String())
 	if err != nil {
@@ -192,6 +200,12 @@ func (r *Repository) Update(ctx context.Context, id uuid.UUID, in Input) (Trip, 
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return Trip{}, ErrNotFound
+	}
+	if err := also(tx); err != nil {
+		return Trip{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return Trip{}, err
 	}
 	return r.Get(ctx, id)
 }

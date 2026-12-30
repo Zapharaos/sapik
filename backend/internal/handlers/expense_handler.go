@@ -118,6 +118,9 @@ func (h *Handler) saveExpense(w http.ResponseWriter, r *http.Request, tripID uui
 	if !decodeJSON(w, r, &in) {
 		return
 	}
+	mu := h.tripLock(tripID)
+	mu.RLock()
+	defer mu.RUnlock()
 	t, err := h.trips.Get(r.Context(), tripID)
 	if err != nil {
 		renderRepoError(w, r, err, "Get trip")

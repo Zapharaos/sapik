@@ -326,6 +326,9 @@ func resolveAmounts(ctx context.Context, e *Expense, in Input, t trip.Trip, at t
 		if v != nil && *v < 0 {
 			return errors.New("amounts must be positive")
 		}
+		if v != nil && *v > money.MaxAmount {
+			return money.ErrTooLarge
+		}
 	}
 
 	switch {

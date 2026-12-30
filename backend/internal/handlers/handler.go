@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/Zapharaos/sapik-backend/internal/activity"
@@ -43,6 +44,8 @@ type Handler struct {
 	// the sign-ins under way at the identity provider.
 	challenges *auth.Pending[uuid.UUID]
 	ssoFlows   *auth.Pending[ssoFlow]
+	// tripLocks holds a *sync.RWMutex per trip, see tripLock.
+	tripLocks  sync.Map
 	uploadsDir string
 	maxUpload  int64
 	// maxImport bounds the backup file of an import.

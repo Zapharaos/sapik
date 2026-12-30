@@ -99,6 +99,9 @@ func (r *Repository) Set(ctx context.Context, t trip.Trip, participant uuid.UUID
 	if in.Total != nil && *in.Total < 0 {
 		return nil, nil, errors.New("budgets must be positive")
 	}
+	if in.Total != nil && *in.Total > money.MaxAmount {
+		return nil, nil, money.ErrTooLarge
+	}
 	after = amounts{}
 	if in.Total != nil && *in.Total > 0 {
 		after[uuid.Nil] = money.Round(*in.Total, t.Currency)
@@ -113,6 +116,9 @@ func (r *Repository) Set(ctx context.Context, t trip.Trip, participant uuid.UUID
 		}
 		if amount < 0 {
 			return nil, nil, errors.New("budgets must be positive")
+		}
+		if amount > money.MaxAmount {
+			return nil, nil, money.ErrTooLarge
 		}
 		if amount > 0 {
 			after[id] = money.Round(amount, t.Currency)
