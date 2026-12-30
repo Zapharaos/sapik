@@ -289,6 +289,15 @@ export interface User {
   email: string;
   name: string;
   admin: boolean;
+  /** Disabled accounts cannot sign in. */
+  disabled: boolean;
+  /** False for an account that only signs in with SSO. */
+  hasPassword: boolean;
+  twoFactor: boolean;
+  /** How many recovery codes are left. */
+  recoveryCodes: number;
+  /** Whether the account is linked to the current identity provider. */
+  sso: boolean;
   createdAt: string;
 }
 
@@ -298,6 +307,61 @@ export interface MeResponse {
   user: User | null;
   /** Whether participant links were opened on this browser. */
   guest: boolean;
+  /** Set, instead of signing in, when a two-factor code is needed. */
+  challenge?: string;
+}
+
+/** How to sign in: the identity provider, null when there is none. */
+export interface AuthConfig {
+  sso: {name: string, iconUrl: string} | null;
+}
+
+/** A secret to add to an authenticator app. */
+export interface TwoFactorSetup {
+  secret: string;
+  uri: string;
+  /** PNG in a data: URI. */
+  qrCode: string;
+}
+
+/** How accounts can be created. */
+export interface SignupSettings {
+  /** With an invitation. */
+  signup: boolean;
+  /** By a first single sign-on, without invitation. */
+  ssoSignup: boolean;
+}
+
+/** The OpenID Connect provider. */
+export interface SSOSettings {
+  enabled: boolean;
+  name: string;
+  iconUrl: string;
+  issuer: string;
+  clientId: string;
+  scopes: string[];
+  groupsClaim: string;
+  allowedGroups: string[];
+  adminGroups: string[];
+}
+
+export interface AdminSettings extends SignupSettings {
+  sso: SSOSettings;
+  clientSecretSet: boolean;
+  /** Address to allow at the provider. */
+  redirectUrl: string;
+}
+
+/** An entry of the audit trail. */
+export interface AuditEvent {
+  id: number;
+  at: string;
+  event: string;
+  failed: boolean;
+  actor: string;
+  target: string;
+  ip: string;
+  userAgent: string;
 }
 
 /** A link to choose a new password, made by an administrator. */

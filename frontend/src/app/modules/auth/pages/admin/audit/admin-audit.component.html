@@ -1,0 +1,32 @@
+<form class="flex flex-col sm:flex-row gap-2 mb-4" (ngSubmit)="load()">
+  <p-select name="event" [options]="options" [(ngModel)]="event" (ngModelChange)="load()" optionLabel="label" optionValue="value" [showClear]="true"
+            [placeholder]="'admin.audit.all' | translate" [ariaLabel]="'admin.audit.all' | translate" appendTo="body" styleClass="w-full sm:w-64"/>
+  <input pInputText name="search" [(ngModel)]="search" class="flex-1" autocomplete="off"
+         [placeholder]="'admin.audit.search' | translate" [attr.aria-label]="'admin.audit.search' | translate"/>
+  <p-button type="submit" icon="pi pi-search" [loading]="loading()" [ariaLabel]="'admin.audit.search' | translate"/>
+</form>
+
+@if (entries().length) {
+  <div class="card mb-4">
+    @for (e of entries(); track e.id) {
+      <div class="item">
+        <i class="pi" [class.pi-check]="!e.failed" [class.pi-times-circle]="e.failed" [class.text-negative]="e.failed"></i>
+        <div class="flex-1 min-w-0">
+          <div class="font-semibold">
+            {{ 'admin.audit.event.' + e.event | translate }}
+            @if (e.failed) { <span class="text-negative">· {{ 'admin.audit.failed' | translate }}</span> }
+          </div>
+          <div class="hint break-words">{{ e.actor || '?' }} @if (e.target) { → {{ e.target }} }</div>
+          <div class="hint break-words" [title]="e.userAgent">{{ e.at | date:'d MMM y, HH:mm:ss' }} @if (e.ip) { · {{ e.ip }} }</div>
+        </div>
+      </div>
+    }
+  </div>
+  @if (hasMore()) {
+    <div class="flex justify-center mb-6">
+      <p-button [label]="'history.more' | translate" icon="pi pi-angle-down" [text]="true" [loading]="loading()" (onClick)="load(entries().at(-1)?.id)"/>
+    </div>
+  }
+} @else if (!loading()) {
+  <p class="text-light text-center py-10">{{ 'admin.audit.empty' | translate }}</p>
+}

@@ -18,3 +18,35 @@
   font-size: .8rem;
   color: var(--text-secondary-color);
 }
+
+/* "or" between two ways to sign in */
+.or {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  font-size: .8rem;
+  color: var(--text-secondary-color);
+
+  &::before, &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--card-border-color);
+  }
+}
+
+.sso-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  padding: .6rem 1rem;
+  border: 1px solid var(--card-border-color);
+  border-radius: 8px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--card-hover-background);
+  }
+}

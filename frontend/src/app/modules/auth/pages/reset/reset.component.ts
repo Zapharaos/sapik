@@ -98,6 +98,11 @@ export class ResetComponent implements OnInit {
     this.error = '';
     this.auth.resetPassword(this.token(), this.password).subscribe({
       next: me => {
+        // Two-factor authentication: the sign-in page asks for the code.
+        if (me.challenge) {
+          this.router.navigateByUrl('/login', {state: {challenge: me.challenge}});
+          return;
+        }
         this.session.set(me);
         this.router.navigateByUrl('/');
       },

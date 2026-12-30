@@ -14,97 +14,80 @@
       </label>
     </form>
 
-    <!-- Password -->
-    <h3 class="section-title px-1 mb-2">{{ 'account.password.title' | translate }}</h3>
-    <form class="card p-4 mb-6 flex flex-col gap-3" (ngSubmit)="changePassword()">
-      <input type="email" name="username" [value]="user.email" autocomplete="username" hidden/>
-      <label class="flex flex-col gap-1.5">
-        <span class="field-label">{{ 'account.password.current' | translate }}</span>
-        <p-password name="current" [(ngModel)]="current" [feedback]="false" [toggleMask]="true"
-                    autocomplete="current-password" styleClass="w-full" inputStyleClass="w-full"/>
-      </label>
-      <label class="flex flex-col gap-1.5">
-        <span class="field-label">{{ 'account.password.new' | translate }}</span>
-        <p-password name="password" [(ngModel)]="password" [feedback]="false" [toggleMask]="true"
-                    autocomplete="new-password" styleClass="w-full" inputStyleClass="w-full"/>
-        <span class="hint">{{ 'account.password.hint' | translate }}</span>
-      </label>
-      <div class="flex justify-end">
-        <p-button type="submit" [label]="'account.password.submit' | translate" [loading]="busy"
-                  [disabled]="!current || password.length < 8"/>
+    @if (user.hasPassword) {
+      <!-- Password -->
+      <h3 class="section-title px-1 mb-2">{{ 'account.password.title' | translate }}</h3>
+      <form class="card p-4 mb-6 flex flex-col gap-3" (ngSubmit)="changePassword()">
+        <input type="email" name="username" [value]="user.email" autocomplete="username" hidden/>
+        <label class="flex flex-col gap-1.5">
+          <span class="field-label">{{ 'account.password.current' | translate }}</span>
+          <p-password name="current" [(ngModel)]="current" [feedback]="false" [toggleMask]="true"
+                      autocomplete="current-password" styleClass="w-full" inputStyleClass="w-full"/>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="field-label">{{ 'account.password.new' | translate }}</span>
+          <p-password name="password" [(ngModel)]="password" [feedback]="false" [toggleMask]="true"
+                      autocomplete="new-password" styleClass="w-full" inputStyleClass="w-full"/>
+          <span class="hint">{{ 'account.password.hint' | translate }}</span>
+        </label>
+        <div class="flex justify-end">
+          <p-button type="submit" [label]="'account.password.submit' | translate" [loading]="busy"
+                    [disabled]="!current || password.length < 8"/>
+        </div>
+      </form>
+
+      <app-two-factor/>
+    }
+
+    <!-- Single sign-on -->
+    @if (user.sso || sso()) {
+      <h3 class="section-title px-1 mb-2">{{ 'account.sso.title' | translate }}</h3>
+      <div class="card p-4 mb-6 flex flex-col gap-3">
+        @if (ssoErrorKey(ssoError()); as error) {
+          <p class="error-text" role="alert"><i class="pi pi-exclamation-circle"></i> {{ error | translate }}</p>
+        }
+        @if (user.sso) {
+          <div class="font-semibold"><i class="pi pi-check-circle text-green-500"></i> {{ 'account.sso.linked' | translate }}</div>
+          @if (user.hasPassword) {
+            <div class="flex justify-end">
+              <p-button [label]="'account.sso.unlink' | translate" severity="danger" [text]="true" (onClick)="unlinkSso()"/>
+            </div>
+          } @else {
+            <p class="hint">{{ 'account.sso.no-password' | translate }}</p>
+          }
+        } @else if (!user.hasPassword) {
+          <p class="hint">{{ 'account.sso.no-password' | translate }}</p>
+        } @else {
+          <p class="hint">{{ 'account.sso.text' | translate:{name: sso()?.name} }}</p>
+          <form class="flex flex-col gap-3" (ngSubmit)="linkSso()">
+            <input type="email" name="username" [value]="user.email" autocomplete="username" hidden/>
+            <label class="flex flex-col gap-1.5">
+              <span class="field-label">{{ 'account.password.current' | translate }}</span>
+              <p-password name="ssoPassword" [(ngModel)]="ssoPassword" [feedback]="false" [toggleMask]="true"
+                          autocomplete="current-password" styleClass="w-full" inputStyleClass="w-full"/>
+            </label>
+            @if (user.twoFactor) {
+              <label class="flex flex-col gap-1.5">
+                <span class="field-label">{{ 'auth.code.label' | translate }}</span>
+                <input pInputText name="ssoCode" [(ngModel)]="ssoCode" autocomplete="one-time-code" autocapitalize="none" spellcheck="false"/>
+                <span class="hint">{{ 'auth.code.hint' | translate }}</span>
+              </label>
+            }
+            <div class="flex justify-end">
+              <p-button type="submit" [label]="'account.sso.link' | translate" [loading]="busy"
+                        [disabled]="!ssoPassword || (user.twoFactor && !ssoCode.trim())"/>
+            </div>
+          </form>
+        }
       </div>
-    </form>
+    }
 
     @if (user.admin) {
-      <!-- Invitations -->
-      <h3 class="section-title px-1 mb-2">{{ 'account.invites.title' | translate }}</h3>
-      <div class="card mb-6">
-        <form class="item" (ngSubmit)="createInvite()">
-          <input pInputText name="note" [(ngModel)]="inviteNote" class="flex-1" autocomplete="off"
-                 [placeholder]="'account.invites.note-placeholder' | translate"/>
-          <p-button type="submit" icon="pi pi-plus" [label]="'account.invites.create' | translate"/>
-        </form>
-        @if (newInvite; as created) {
-          <div class="item new-link">
-            <div class="flex-1 min-w-0">
-              <div class="font-bold">{{ 'account.invites.ready' | translate:{note: created.note || '…'} }}</div>
-              <div class="link-text">{{ created.url }}</div>
-              <div class="hint">{{ 'account.invites.once' | translate }}</div>
-            </div>
-            <p-button icon="pi pi-share-alt" [rounded]="true" (onClick)="shareInvite()" [ariaLabel]="'share.share' | translate"/>
-          </div>
-        }
-        @for (invite of invites(); track invite.id) {
-          <div class="item">
-            <i class="pi" [class.pi-check-circle]="!!invite.usedAt" [class.pi-clock]="!invite.usedAt"
-               [class.text-green-500]="!!invite.usedAt"></i>
-            <div class="flex-1 min-w-0">
-              <div class="font-semibold truncate">{{ invite.note || ('account.invites.no-note' | translate) }}</div>
-              <div class="hint">
-                @if (invite.usedAt) {
-                  {{ 'account.invites.used' | translate:{name: invite.usedBy} }}
-                } @else if (expired(invite)) {
-                  {{ 'account.invites.expired' | translate }}
-                } @else {
-                  {{ 'account.invites.pending' | translate:{date: (invite.expiresAt | date:'d MMM')} }}
-                }
-              </div>
-            </div>
-            @if (!invite.usedAt) {
-              <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" (onClick)="revokeInvite(invite)"
-                        [ariaLabel]="'account.invites.revoke' | translate"/>
-            }
-          </div>
-        }
-      </div>
-
-      <!-- Accounts -->
-      <h3 class="section-title px-1 mb-2">{{ 'account.users' | translate }}</h3>
-      <div class="card mb-6">
-        @if (newReset; as created) {
-          <div class="item new-link">
-            <div class="flex-1 min-w-0">
-              <div class="font-bold">{{ 'account.reset.ready' | translate:{name: created.name} }}</div>
-              <div class="link-text">{{ created.url }}</div>
-              <div class="hint">{{ 'account.reset.once' | translate:{date: (created.expiresAt | date:'d MMM, HH:mm')} }}</div>
-            </div>
-            <p-button icon="pi pi-share-alt" [rounded]="true" (onClick)="shareReset()" [ariaLabel]="'share.share' | translate"/>
-          </div>
-        }
-        @for (u of users(); track u.id) {
-          <div class="item">
-            <i class="pi pi-user"></i>
-            <div class="flex-1 min-w-0">
-              <div class="font-semibold truncate">{{ u.name }} @if (u.admin) { <span class="hint">· admin</span> }</div>
-              <div class="hint truncate">{{ u.email }}</div>
-            </div>
-            @if (u.id !== user.id) {
-              <p-button icon="pi pi-key" [text]="true" [rounded]="true" severity="secondary" (onClick)="createReset(u)"
-                        [ariaLabel]="'account.reset.create' | translate:{name: u.name}" [pTooltip]="'account.reset.create' | translate:{name: u.name}"/>
-            }
-          </div>
-        }
-      </div>
+      <a routerLink="/admin" class="card card-clickable p-4 mb-6 flex items-center gap-3 no-underline text-inherit">
+        <i class="pi pi-shield"></i>
+        <span class="flex-1 font-semibold">{{ 'admin.title' | translate }}</span>
+        <i class="pi pi-chevron-right text-light"></i>
+      </a>
     }
 
     <p-button [label]="'account.logout' | translate" icon="pi pi-sign-out" severity="secondary" [outlined]="true"

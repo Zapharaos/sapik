@@ -29,6 +29,12 @@ Self-hosted, multi-currency, and installable on your phone. An open-source alter
 - **No account needed to join a trip**: send each participant their secret link
 - **Private expenses**: what you pay only for yourself is visible only to you
 
+**Accounts and security**
+- **Two-factor authentication** with an authenticator app, and recovery codes
+- **Single sign-on** with an OpenID Connect provider (Authelia, Authentik, Keycloak...), set up in the app
+- **Administration**: manage accounts, and open or close sign-ups by invitation and by SSO
+- **Audit log** of sign-ins and administrator actions
+
 **Your data**
 - **Import** a trip from a Tricount share link
 - **Export** to Excel or CSV, or back up a whole trip to a file you can import again
@@ -41,12 +47,12 @@ You need Docker with Compose v2, and a reverse proxy with HTTPS.
 ```sh
 git clone https://github.com/Zapharaos/sapik.git
 cd sapik/deploy
-cp .env.example .env && chmod 600 .env   # then set SAPIK_PUBLIC_URL
+cp .env.example .env && chmod 600 .env   # then set SAPIK_PUBLIC_URL and SAPIK_AUTH_ENCRYPTION_KEY
 ./deploy.sh <version>                    # a tag from the releases, e.g. v1.0.0-rc.3
 docker compose logs backend              # shows the link that creates the administrator account
 ```
 
-The app listens on `127.0.0.1:8080`: point your reverse proxy to it. The [deployment guide](deploy/README.md) covers updates, rollbacks and backups.
+The app listens on `127.0.0.1:8080`: point your reverse proxy to it. The [deployment guide](deploy/README.md) covers two-factor authentication, SSO, updates, rollbacks and backups.
 
 ## Development
 
@@ -66,6 +72,8 @@ npm start
 ```
 
 Open the link the backend prints on its first start to create your account; after that, the app is on `http://localhost:4200`.
+
+To try two-factor authentication or SSO with a client secret, start the API with `SAPIK_AUTH_ENCRYPTION_KEY` set to a key made with `openssl rand -base64 32`. Reuse the same key each time: the stored secrets cannot be read with another one.
 
 ## Repository
 

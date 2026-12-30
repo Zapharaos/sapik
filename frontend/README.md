@@ -15,6 +15,7 @@
 - **Two amounts per expense**: type one and the other is converted at the rate of the expense's date and time; type both and the rate is derived from them
 - **Balances** with suggested reimbursements, recorded in one tap
 - **Stats** by category, by day and by person, in either currency
+- **Accounts**: two-factor authentication, single sign-on, and an administration page (accounts, sign-ups, SSO, audit log)
 - Mobile-first, installable (PWA), French and English
 
 ## 🛠️ Technologies
@@ -41,6 +42,7 @@ The app runs on `http://localhost:4200` and expects the [backend](../backend) on
 src/app
 ├── core            # API client and models, locale and currency configuration
 ├── modules
+│   ├── auth        # Sign-in, sign-up, my account (2FA, SSO), administration
 │   ├── common      # Not found page
 │   └── trips       # Trip list, trip tabs (expenses, balances, stats, settings), expense form and detail
 └── shared          # Layout, avatar, currency picker, money pipe, date and money helpers

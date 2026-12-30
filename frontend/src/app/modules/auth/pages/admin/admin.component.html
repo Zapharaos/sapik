@@ -1,0 +1,100 @@
+<app-basic-layout [title]="'admin.title' | translate" back="/account" [backToRoute]="true">
+  @if (session.user(); as user) {
+    <div class="mb-6">
+      <p-selectbutton [options]="tabs" [(ngModel)]="tab" [allowEmpty]="false">
+        <ng-template #item let-t>{{ 'admin.tab.' + t | translate }}</ng-template>
+      </p-selectbutton>
+    </div>
+
+    @if (tab === 'accounts') {
+      <!-- Sign-ups -->
+      <h3 class="section-title px-1 mb-2">{{ 'admin.signup.title' | translate }}</h3>
+      <div class="card mb-6">
+        <label class="item">
+          <p-checkbox [binary]="true" [ngModel]="settings()?.signup" (ngModelChange)="saveSignup({signup: $event})" [disabled]="!settings()"/>
+          <span class="flex-1">{{ 'admin.signup.invites' | translate }}<br/><span class="hint">{{ 'admin.signup.invites-hint' | translate }}</span></span>
+        </label>
+        <label class="item">
+          <p-checkbox [binary]="true" [ngModel]="settings()?.ssoSignup" (ngModelChange)="saveSignup({ssoSignup: $event})" [disabled]="!settings()"/>
+          <span class="flex-1">{{ 'admin.signup.sso' | translate }}<br/><span class="hint">{{ 'admin.signup.sso-hint' | translate }}</span></span>
+        </label>
+      </div>
+
+      <!-- Invitations -->
+      <h3 class="section-title px-1 mb-2">{{ 'account.invites.title' | translate }}</h3>
+      <div class="card mb-6">
+        <form class="item" (ngSubmit)="createInvite()">
+          <input pInputText name="note" [(ngModel)]="inviteNote" class="flex-1" autocomplete="off"
+                 [placeholder]="'account.invites.note-placeholder' | translate"/>
+          <p-button type="submit" icon="pi pi-plus" [label]="'account.invites.create' | translate" [disabled]="settings()?.signup === false"/>
+        </form>
+        @if (newInvite; as created) {
+          <div class="item new-link">
+            <div class="flex-1 min-w-0">
+              <div class="font-bold">{{ 'account.invites.ready' | translate:{note: created.note || '…'} }}</div>
+              <div class="link-text">{{ created.url }}</div>
+              <div class="hint">{{ 'account.invites.once' | translate }}</div>
+            </div>
+            <p-button icon="pi pi-share-alt" [rounded]="true" (onClick)="shareInvite()" [ariaLabel]="'share.share' | translate"/>
+          </div>
+        }
+        @for (invite of invites(); track invite.id) {
+          <div class="item">
+            <i class="pi" [class.pi-check-circle]="!!invite.usedAt" [class.pi-clock]="!invite.usedAt"
+               [class.text-green-500]="!!invite.usedAt"></i>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold truncate">{{ invite.note || ('account.invites.no-note' | translate) }}</div>
+              <div class="hint">
+                @if (invite.usedAt) {
+                  {{ 'account.invites.used' | translate:{name: invite.usedBy} }}
+                } @else if (expired(invite)) {
+                  {{ 'account.invites.expired' | translate }}
+                } @else {
+                  {{ 'account.invites.pending' | translate:{date: (invite.expiresAt | date:'d MMM')} }}
+                }
+              </div>
+            </div>
+            @if (!invite.usedAt) {
+              <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="danger" (onClick)="revokeInvite(invite)"
+                        [ariaLabel]="'account.invites.revoke' | translate"/>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Accounts -->
+      <h3 class="section-title px-1 mb-2">{{ 'account.users' | translate }}</h3>
+      <div class="card mb-6">
+        @if (newReset; as created) {
+          <div class="item new-link">
+            <div class="flex-1 min-w-0">
+              <div class="font-bold">{{ 'account.reset.ready' | translate:{name: created.name} }}</div>
+              <div class="link-text">{{ created.url }}</div>
+              <div class="hint">{{ 'account.reset.once' | translate:{date: (created.expiresAt | date:'d MMM, HH:mm')} }}</div>
+            </div>
+            <p-button icon="pi pi-share-alt" [rounded]="true" (onClick)="shareReset()" [ariaLabel]="'share.share' | translate"/>
+          </div>
+        }
+        @for (u of users(); track u.id) {
+          <div class="item" [class.disabled]="u.disabled">
+            <i class="pi" [class.pi-user]="!u.disabled" [class.pi-ban]="u.disabled"></i>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold truncate">{{ u.name }}</div>
+              <div class="hint truncate">{{ u.email }}</div>
+              <div class="hint">{{ badges(u) }}</div>
+            </div>
+            @if (u.id !== user.id) {
+              <p-button icon="pi pi-ellipsis-v" [text]="true" [rounded]="true" severity="secondary" (onClick)="openMenu($event, u)"
+                        [ariaLabel]="'admin.users.actions' | translate:{name: u.name}"/>
+            }
+          </div>
+        }
+      </div>
+      <p-menu #menu [model]="actions" [popup]="true" appendTo="body"/>
+    } @else if (tab === 'sso') {
+      <app-admin-sso/>
+    } @else {
+      <app-admin-audit/>
+    }
+  }
+</app-basic-layout>

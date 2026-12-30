@@ -442,7 +442,9 @@
       "invalid-title": "Invitation invalide",
       "invalid-text": "Ce lien a expiré, a déjà servi ou n'existe pas. Demandez-en un nouveau.",
       "email-taken": "Cet e-mail a déjà un compte : connectez-vous",
-      "refused": "Vérifiez les champs, ou l'invitation n'est plus valable"
+      "refused": "Vérifiez les champs, ou l'invitation n'est plus valable",
+      "closed-title": "Inscriptions fermées",
+      "closed-text": "Sapik n'accepte pas de nouveaux comptes pour le moment. Demandez à la personne qui vous a invité·e."
     },
     "join": {
       "opening": "Ouverture du voyage…",
@@ -460,6 +462,27 @@
       "refused": "Ce lien n'est plus valable, ou le mot de passe est trop court",
       "invalid-title": "Lien invalide",
       "invalid-text": "Ce lien a expiré, a déjà servi ou a été remplacé. Demandez-en un nouveau à l'administrateur."
+    },
+    "code": {
+      "label": "Code de vérification",
+      "hint": "Celui de votre application d'authentification, ou un code de secours.",
+      "submit": "Valider",
+      "wrong": "Code incorrect ou déjà utilisé",
+      "expired": "Trop de temps a passé, reconnectez-vous"
+    },
+    "sso": {
+      "or": "ou",
+      "with": "Continuer avec {{name}}",
+      "error": {
+        "failed": "La connexion a échoué, réessayez",
+        "too-many": "Trop de tentatives, réessayez dans un quart d'heure",
+        "exists": "Un compte Sapik utilise déjà cet e-mail : connectez-vous avec son mot de passe, puis liez-le depuis Mon compte",
+        "closed": "Aucun compte Sapik n'est lié à cette identité, et les inscriptions par ce moyen sont fermées",
+        "email": "Ce fournisseur n'a pas transmis d'e-mail vérifié",
+        "taken": "Cette identité est déjà liée à un autre compte Sapik",
+        "denied": "Vous ne faites pas partie des groupes autorisés",
+        "disabled": "Ce compte est désactivé"
+      }
     }
   },
   "account": {
@@ -497,6 +520,38 @@
       "ready": "Lien de nouveau mot de passe pour {{name}}",
       "once": "À envoyer à cette personne uniquement. Il sert une fois, jusqu'au {{date}}.",
       "share-text": "Voici ton lien pour choisir un nouveau mot de passe Sapik :"
+    },
+    "two-factor": {
+      "title": "Double authentification",
+      "text": "Protégez votre compte avec un code à usage unique, généré par une application (Aegis, 2FAS, Google Authenticator…).",
+      "setup": "Configurer",
+      "scan": "Scannez ce QR code avec votre application, puis saisissez le code qu'elle affiche.",
+      "qr": "QR code à scanner",
+      "secret": "Ou saisissez cette clé :",
+      "app-code": "Code de l'application",
+      "enable": "Activer",
+      "on": "Activée",
+      "codes-left": "Codes de secours restants : {{count}}",
+      "change-hint": "Demandé pour renouveler vos codes de secours ou désactiver la double authentification.",
+      "renew": "Nouveaux codes de secours",
+      "disable": "Désactiver",
+      "disabled": "Double authentification désactivée",
+      "codes-title": "Vos codes de secours",
+      "codes-text": "Gardez-les en lieu sûr : ils ne seront plus affichés. Chacun remplace une fois le code de l'application si vous perdez votre téléphone.",
+      "copy": "Copier",
+      "copied": "Codes copiés",
+      "copy-failed": "Copie impossible, notez les codes",
+      "codes-saved": "C'est noté",
+      "unavailable": "Indisponible : l'administrateur doit définir la clé de chiffrement du serveur"
+    },
+    "sso": {
+      "title": "Connexion unique (SSO)",
+      "text": "Liez votre compte pour vous connecter avec {{name}}, sans mot de passe ni code Sapik.",
+      "link": "Lier mon compte",
+      "linked": "Compte lié",
+      "unlink": "Délier",
+      "unlink-confirm": "Vous ne pourrez plus vous connecter par ce moyen, seulement avec votre mot de passe.",
+      "no-password": "Ce compte n'a pas de mot de passe. Pour en choisir un, demandez un lien à l'administrateur."
     }
   },
   "share": {
@@ -630,5 +685,93 @@
     "submit": "Importer ({{count}})",
     "done": "{{categories}} catégorie(s) et {{tags}} tag(s) importés",
     "error": "Impossible d’importer"
+  },
+  "admin": {
+    "title": "Administration",
+    "tab": {
+      "accounts": "Comptes",
+      "sso": "SSO",
+      "audit": "Journal"
+    },
+    "signup": {
+      "title": "Inscriptions",
+      "invites": "Inscriptions sur invitation",
+      "invites-hint": "Si décoché, même les invitations déjà envoyées sont refusées.",
+      "sso": "Inscriptions par SSO",
+      "sso-hint": "Toute personne acceptée par le fournisseur obtient un compte à sa première connexion, sans invitation."
+    },
+    "users": {
+      "actions": "Actions pour {{name}}",
+      "password-link": "Lien de nouveau mot de passe",
+      "reset-two-factor": "Désactiver la double authentification",
+      "reset-two-factor-confirm": "{{name}} pourra se connecter avec son seul mot de passe. Vérifiez que la demande vient bien de cette personne.",
+      "make-admin": "Nommer administrateur",
+      "make-admin-confirm": "{{name}} pourra gérer les comptes, les inscriptions et le SSO.",
+      "remove-admin": "Retirer l'administration",
+      "remove-admin-confirm": "{{name}} ne pourra plus administrer Sapik.",
+      "disable": "Désactiver le compte",
+      "disable-confirm": "{{name}} sera déconnecté·e partout et ne pourra plus se connecter. Ses voyages sont conservés.",
+      "enable": "Réactiver le compte",
+      "enable-confirm": "{{name}} pourra de nouveau se connecter.",
+      "badge": {
+        "admin": "Administrateur",
+        "disabled": "Désactivé",
+        "two-factor": "2FA",
+        "sso": "SSO",
+        "no-password": "Sans mot de passe"
+      }
+    },
+    "sso": {
+      "enabled": "Proposer la connexion avec ce fournisseur",
+      "redirect": "Adresse de redirection",
+      "redirect-hint": "À autoriser chez le fournisseur (OpenID Connect).",
+      "copy": "Copier l'adresse",
+      "name": "Nom affiché",
+      "issuer": "Émetteur (issuer)",
+      "clientId": "Identifiant client",
+      "clientSecret": "Secret client",
+      "secret-set": "Enregistré, laissez vide pour le garder (effacé si l'émetteur change)",
+      "optional": "Facultatif pour un client public",
+      "iconUrl": "Adresse de l'icône (facultatif)",
+      "allowedGroups": "Groupes autorisés",
+      "allowedGroups-hint": "Séparés par des virgules. Vide : tout le monde.",
+      "adminGroups": "Groupes administrateurs",
+      "adminGroups-hint": "À chaque connexion SSO, leurs membres deviennent administrateurs et les autres ne le sont plus. Vide : Sapik décide.",
+      "scopes": "Scopes supplémentaires",
+      "scopes-hint": "En plus de openid, profile et email, si le fournisseur en demande un pour envoyer les groupes.",
+      "groupsClaim": "Champ des groupes",
+      "groupsClaim-hint": "« groups » par défaut ; un chemin comme realm_access.roles est possible.",
+      "refused": "Réglages refusés"
+    },
+    "audit": {
+      "all": "Tous les événements",
+      "search": "E-mail ou adresse IP",
+      "failed": "échec",
+      "empty": "Aucun événement",
+      "event": {
+        "login": "Connexion",
+        "sso-login": "Connexion SSO",
+        "logout": "Déconnexion",
+        "two-factor-code": "Code de vérification",
+        "signup": "Inscription",
+        "sso-signup": "Inscription SSO",
+        "password-changed": "Changement de mot de passe",
+        "password-link": "Lien de nouveau mot de passe créé",
+        "password-reset": "Nouveau mot de passe par lien",
+        "two-factor-enabled": "Double authentification activée",
+        "two-factor-disabled": "Double authentification désactivée",
+        "recovery-codes-renewed": "Codes de secours renouvelés",
+        "sso-linked": "Compte lié au SSO",
+        "sso-unlinked": "Compte délié du SSO",
+        "invite-created": "Invitation créée",
+        "invite-revoked": "Invitation révoquée",
+        "admin-granted": "Administrateur nommé",
+        "admin-removed": "Administrateur retiré",
+        "account-disabled": "Compte désactivé",
+        "account-enabled": "Compte réactivé",
+        "signup-settings": "Réglages des inscriptions",
+        "sso-settings": "Réglages du SSO"
+      }
+    }
   }
 }

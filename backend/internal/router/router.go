@@ -72,7 +72,11 @@ func New(handler *handlers.Handler) *Router {
 
 		r.Route("/auth", func(r chi.Router) {
 			r.Get("/me", h.Me)
+			r.Get("/config", h.AuthConfig)
 			r.Post("/login", h.Login)
+			r.Post("/login/2fa", h.LoginSecondFactor)
+			r.Get("/sso/login", h.SSOLogin)
+			r.Get("/sso/callback", h.SSOCallback)
 			r.Post("/logout", h.Logout)
 			r.Get("/invites/{token}", h.CheckInvite)
 			r.Post("/signup", h.Signup)
@@ -81,15 +85,27 @@ func New(handler *handlers.Handler) *Router {
 			r.Post("/reset", h.ResetPassword)
 			r.With(handlers.RequireUser).Put("/me", h.UpdateMe)
 			r.With(handlers.RequireUser).Post("/password", h.ChangePassword)
+			r.With(handlers.RequireUser).Post("/sso/link", h.SSOLink)
+			r.With(handlers.RequireUser).Delete("/sso/link", h.SSOUnlink)
+			r.With(handlers.RequireUser).Post("/2fa/setup", h.BeginTwoFactor)
+			r.With(handlers.RequireUser).Post("/2fa/enable", h.EnableTwoFactor)
+			r.With(handlers.RequireUser).Post("/2fa/disable", h.DisableTwoFactor)
+			r.With(handlers.RequireUser).Post("/2fa/recovery-codes", h.RenewRecoveryCodes)
 		})
 
 		r.Route("/admin", func(r chi.Router) {
 			r.Use(handlers.RequireAdmin)
 			r.Get("/users", h.ListUsers)
+			r.Put("/users/{userID}", h.UpdateUser)
 			r.Post("/users/{userID}/reset", h.CreateReset)
+			r.Delete("/users/{userID}/2fa", h.ResetTwoFactor)
 			r.Get("/invites", h.ListInvites)
 			r.Post("/invites", h.CreateInvite)
 			r.Delete("/invites/{inviteID}", h.DeleteInvite)
+			r.Get("/settings", h.GetSettings)
+			r.Put("/settings/signup", h.UpdateSignupSettings)
+			r.Put("/settings/sso", h.UpdateSSOSettings)
+			r.Get("/audit", h.ListAudit)
 		})
 
 		// Everything else needs an account or a participant link.

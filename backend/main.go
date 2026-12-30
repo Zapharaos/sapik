@@ -64,12 +64,34 @@ func main() {
 		return
 	}
 
+	// sapik-backend disable-2fa <email>: for an administrator who lost their
+	// authenticator app and their recovery codes.
+	if len(os.Args) == 3 && os.Args[1] == "disable-2fa" {
+		if err := handler.DisableTwoFactorOf(context.Background(), os.Args[2]); err != nil {
+			fmt.Fprintln(os.Stderr, "Two-factor authentication not disabled for", os.Args[2]+":", err)
+			os.Exit(1)
+		}
+		fmt.Println("Two-factor authentication disabled for", os.Args[2])
+		return
+	}
+
 	if err := handler.Bootstrap(context.Background()); err != nil {
 		zap.L().Fatal("Failed to prepare the first account", zap.Error(err))
 	}
 
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
+	// Apart from the backups, which can be disabled.
+	go func() {
+		for {
+			handler.Tidy(ctx)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(24 * time.Hour):
+			}
+		}
+	}()
 	if viper.GetBool("backup.enabled") {
 		cfg := backup.Config{
 			Dir:        viper.GetString("backup.dir"),
@@ -77,7 +99,7 @@ func main() {
 			At:         viper.GetString("backup.at"),
 			Keep:       viper.GetInt("backup.keep"),
 		}
-		if err := backup.Schedule(ctx, db, cfg, handler.Tidy); err != nil {
+		if err := backup.Schedule(ctx, db, cfg); err != nil {
 			zap.L().Fatal("Failed to schedule backups", zap.Error(err))
 		}
 		zap.L().Info("Nightly backups scheduled", zap.String("at", cfg.At), zap.String("dir", cfg.Dir))

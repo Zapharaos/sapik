@@ -15,6 +15,8 @@ type Store struct {
 	db *sql.DB
 	// SessionTTL is how long a session lasts without being used.
 	SessionTTL time.Duration
+	// Cipher encrypts the secrets stored (no key by default: they are refused).
+	Cipher Cipher
 }
 
 // NewStore creates an auth store.
@@ -22,12 +24,16 @@ func NewStore(db *sql.DB, sessionTTL time.Duration) *Store {
 	return &Store{db: db, SessionTTL: sessionTTL}
 }
 
-const userColumns = `id, email, name, admin, created_at`
+const userColumns = `id, email, name, admin, disabled, password_hash <> '',
+	EXISTS (SELECT 1 FROM user_two_factor t WHERE t.user_id = users.id AND t.enabled_at <> ''),
+	(SELECT COUNT(*) FROM recovery_codes c WHERE c.user_id = users.id),
+	EXISTS (SELECT 1 FROM user_identities i WHERE i.user_id = users.id
+		AND i.issuer = (SELECT json_extract(value, '$.issuer') FROM app_settings WHERE key = '` + ssoKey + `')), created_at`
 
 func scanUser(row interface{ Scan(...any) error }, extra ...any) (User, error) {
 	var u User
 	var id, createdAt string
-	if err := row.Scan(append([]any{&id, &u.Email, &u.Name, &u.Admin, &createdAt}, extra...)...); err != nil {
+	if err := row.Scan(append([]any{&id, &u.Email, &u.Name, &u.Admin, &u.Disabled, &u.HasPassword, &u.TwoFactor, &u.RecoveryCodes, &u.SSO, &createdAt}, extra...)...); err != nil {
 		return User{}, err
 	}
 	u.ID = uuid.MustParse(id)
@@ -83,6 +89,50 @@ func (s *Store) Authenticate(ctx context.Context, email, password string) (User,
 	return u, nil
 }
 
+// CheckPassword tells whether a password is the one of an account.
+func (s *Store) CheckPassword(ctx context.Context, id uuid.UUID, password string) error {
+	var hash string
+	if err := s.db.QueryRowContext(ctx, `SELECT password_hash FROM users WHERE id = ?`, id.String()).Scan(&hash); err != nil {
+		return err
+	}
+	if !checkPassword(hash, password) {
+		return ErrInvalidCredentials
+	}
+	return nil
+}
+
+// SetAccess makes an account an administrator or not, and enables or disables
+// it (then signed out everywhere); nil leaves as is. An active administrator always remains.
+func (s *Store) SetAccess(ctx context.Context, id uuid.UUID, admin, disabled *bool) (User, error) {
+	if _, err := s.GetUser(ctx, id); err != nil {
+		return User{}, err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return User{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `UPDATE users SET admin = COALESCE(?, admin), disabled = COALESCE(?, disabled) WHERE id = ?`, admin, disabled, id.String()); err != nil {
+		return User{}, err
+	}
+	var admins int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM users WHERE admin = 1 AND disabled = 0`).Scan(&admins); err != nil {
+		return User{}, err
+	}
+	if admins == 0 {
+		return User{}, ErrLastAdmin
+	}
+	if disabled != nil && *disabled {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM sessions WHERE user_id = ?`, id.String()); err != nil {
+			return User{}, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return User{}, err
+	}
+	return s.GetUser(ctx, id)
+}
+
 // UpdateName renames an account.
 func (s *Store) UpdateName(ctx context.Context, id uuid.UUID, name string) (User, error) {
 	if _, err := s.db.ExecContext(ctx, `UPDATE users SET name = ? WHERE id = ?`, name, id.String()); err != nil {
@@ -97,12 +147,8 @@ func (s *Store) ChangePassword(ctx context.Context, session Session, current, ne
 	if session.User == nil {
 		return ErrNotFound
 	}
-	var hash string
-	if err := s.db.QueryRowContext(ctx, `SELECT password_hash FROM users WHERE id = ?`, session.User.ID.String()).Scan(&hash); err != nil {
+	if err := s.CheckPassword(ctx, session.User.ID, current); err != nil {
 		return err
-	}
-	if !checkPassword(hash, current) {
-		return ErrInvalidCredentials
 	}
 	if err := ValidatePassword(next); err != nil {
 		return err
@@ -159,6 +205,13 @@ func (s *Store) Invite(ctx context.Context, token string) (Invite, error) {
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && !inv.Valid(time.Now())) {
 		return Invite{}, ErrInviteInvalid
 	}
+	if err != nil {
+		return Invite{}, err
+	}
+	settings, err := s.SignupSettings(ctx)
+	if err == nil && !settings.Signup && !inv.Admin {
+		err = ErrSignupClosed
+	}
 	return inv, err
 }
 
@@ -201,6 +254,9 @@ func (s *Store) DeleteUnusedAdminInvites(ctx context.Context) error {
 
 // Signup creates an account with an invitation, which is then used up.
 func (s *Store) Signup(ctx context.Context, in SignupInput) (User, error) {
+	if _, err := s.Invite(ctx, in.Token); err != nil {
+		return User{}, err
+	}
 	hash, err := HashPassword(in.Password)
 	if err != nil {
 		return User{}, err
@@ -235,7 +291,7 @@ func (s *Store) Signup(ctx context.Context, in SignupInput) (User, error) {
 	}
 
 	now := time.Now().UTC()
-	u := User{ID: uuid.New(), Email: in.Email, Name: in.Name, Admin: admin, CreatedAt: now}
+	u := User{ID: uuid.New(), Email: in.Email, Name: in.Name, Admin: admin, HasPassword: true, CreatedAt: now}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO users (id, email, name, password_hash, admin, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
 		u.ID.String(), u.Email, u.Name, hash, u.Admin, now.Format(time.RFC3339Nano)); err != nil {
 		return User{}, err
@@ -300,6 +356,9 @@ func (s *Store) Session(ctx context.Context, token string) (Session, error) {
 		u, err := s.GetUser(ctx, uuid.MustParse(userID.String))
 		if err != nil {
 			return Session{}, err
+		}
+		if u.Disabled {
+			return Session{}, ErrNotFound
 		}
 		session.User = &u
 	}

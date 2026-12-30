@@ -16,6 +16,8 @@ services:
       TZ: ${TZ:-Europe/Paris}
       SAPIK_AUTH_PUBLIC_URL: ${SAPIK_PUBLIC_URL:?}
       SAPIK_AUTH_SECURE_COOKIE: "true"
+      # Needed by two-factor authentication and by SSO with a client secret; both stay off without it
+      SAPIK_AUTH_ENCRYPTION_KEY: ${SAPIK_AUTH_ENCRYPTION_KEY:-}
       SAPIK_LOGGER_PRODUCTION: "true"
       # Proxies in front of the API, the frontend included: reverse proxy + frontend = 2
       SAPIK_SERVER_TRUSTED_PROXIES: ${SAPIK_TRUSTED_PROXIES:-2}
