@@ -1,6 +1,6 @@
-name: Deploy
+name: Frontend deploy
 
-# On every push to main: publish the image on the registry (the Dockerfile
+# On every push to main that touches frontend/: publish the image on the registry (the Dockerfile
 # builds the app; secrets REGISTRY_USER and REGISTRY_PASSWORD), then ask Komodo to redeploy the stack. Set the repository secrets
 # KOMODO_WEBHOOK_URL (the stack's deploy webhook) and KOMODO_WEBHOOK_SECRET;
 # without them the image is published but nothing is redeployed.
@@ -9,10 +9,11 @@ on:
   push:
     branches:
       - main
+    paths: ["frontend/**", "!**.md", ".github/workflows/frontend-*.yml"]
   workflow_dispatch:
 
 concurrency:
-  group: deploy
+  group: frontend-deploy
   cancel-in-progress: false
 
 permissions:
@@ -41,7 +42,7 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: frontend
           push: true
           platforms: linux/amd64
           tags: |
@@ -50,8 +51,8 @@ jobs:
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
 
   deploy:
     needs: image

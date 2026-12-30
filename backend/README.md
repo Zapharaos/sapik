@@ -1,6 +1,6 @@
-**Frontend:** [sapik-ui](https://github.com/Zapharaos/sapik-ui)
+**Frontend:** [frontend/](../frontend)
 
-![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/Zapharaos/sapik-backend/golang.yml) ![GitHub License](https://img.shields.io/github/license/Zapharaos/sapik-backend)
+![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/Zapharaos/sapik/backend-deploy.yml) ![GitHub License](https://img.shields.io/github/license/Zapharaos/sapik)
 
 # Sapik Backend
 
@@ -45,8 +45,8 @@ No API key is needed. Every rate is cached in the database.
 ## 🚀 Getting Started
 
 ```bash
-git clone https://github.com/Zapharaos/sapik-backend.git
-cd sapik-backend
+git clone https://github.com/Zapharaos/sapik.git
+cd sapik/backend
 go mod download
 cp .env.example .env
 go run .
@@ -65,7 +65,7 @@ make docker-build docker-up
 
 ## 🌍 Deploying
 
-Every push to `main` publishes a Docker image on registry.schawnndev.fr and redeploys the Komodo stack in `deploy/`, behind caddy-docker-proxy: see [deploy/README.md](deploy/README.md).
+Every push to `main` that changes the backend publishes a Docker image on registry.schawnndev.fr and redeploys the Komodo stack in `../deploy/`, behind caddy-docker-proxy: see [deploy/README.md](../deploy/README.md).
 
 Sign-up is by invitation: on the first start, the backend prints a link that creates the administrator account, who then invites the others. People can also join a single trip through the secret link of one of its participants, without an account.
 

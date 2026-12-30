@@ -1,8 +1,8 @@
 # Deploying Sapik
 
 ```
-push to main (sapik-backend or sapik-ui)
-  → GitHub Actions: tests, Docker image published on registry.schawnndev.fr (tags latest and sha-<commit>; a v* tag publishes :<version>)
+push to main (backend/ or frontend/, each builds only its own image; deploy/ also redeploys)
+  → GitHub Actions: tests, Docker image published on registry.schawnndev.fr (tags latest and sha-<commit>; a v* tag publishes :<version> of the backend)
   → signed call to the Komodo webhook
   → Komodo pulls the new images and restarts the stack
 ```
@@ -18,7 +18,7 @@ The stack ([`compose.yaml`](compose.yaml)) serves https://sapik.freits.fr with t
 
 ## 1. The Komodo stack
 
-- **Source**: Git repo `Zapharaos/sapik-backend`, branch `main`, run directory `deploy`, file `compose.yaml`.
+- **Source**: Git repo `Zapharaos/sapik`, branch `main`, run directory `deploy`, file `compose.yaml`.
 - **Variables**: `BACK_TAG=latest` and `FRONT_TAG=latest`.
 - **Registry**: the Komodo account of `registry.schawnndev.fr`.
 
@@ -27,7 +27,7 @@ the labels once the stack runs.
 
 ### Bringing your existing data
 
-Before the first deployment, create the folders and copy your local `sapik-backend/data` folder
+Before the first deployment, create the folders and copy your local `backend/data` folder
 (`sapik.db`, `uploads`, `brands`) into them, with the local backend stopped:
 
 ```bash
@@ -35,7 +35,7 @@ ssh dev@server mkdir -p /home/dev/matthieu/sapik/data /home/dev/matthieu/sapik/l
 ```
 
 ```bash
-scp -r data/* dev@server:/home/dev/matthieu/sapik/data/
+scp -r backend/data/* dev@server:/home/dev/matthieu/sapik/data/
 ```
 
 ### The first account
@@ -65,7 +65,7 @@ docker exec sapik-backend-1 ./sapik-backend reset-password you@example.com
 ## 2. Deploying on every push
 
 In the stack's **Config → Webhooks**, copy the **deploy** URL
-(`https://<komodo>/listener/github/stack/<id>/deploy`). Then, in **both** GitHub repositories,
+(`https://<komodo>/listener/github/stack/<id>/deploy`). Then, in the GitHub repository,
 **Settings → Secrets and variables → Actions**, add:
 
 - `KOMODO_WEBHOOK_URL`: that URL;
@@ -80,13 +80,14 @@ Database migrations run by themselves when the backend starts.
 
 ### Rolling back
 
-Set `BACK_TAG` or `FRONT_TAG` to an older image of that repository, `sha-<commit>` or a version tag
-(`v1.2.0`, published by pushing that git tag), and deploy; set it back to `latest` afterwards.
+Set `BACK_TAG` or `FRONT_TAG` to an older image: `sha-<commit>` or, for the backend, a version tag
+(`v1.2.0`, published by pushing that git tag), and deploy; set it back to `latest`
+afterwards. A push only publishes an image of the parts it changed.
 
 ## Backups
 
 Every night at 03:30 (Paris time), the backend copies the database and the pictures to
-`/home/dev/matthieu/sapik/data/backups/<date>`, keeping the last 14 (`backup.*` in `config/config.yaml`,
+`/home/dev/matthieu/sapik/data/backups/<date>`, keeping the last 14 (`backup.*` in `backend/config/config.yaml`,
 or `SAPIK_BACKUP_*` variables).
 
 These copies stay on the same disk: also copy them elsewhere now and then, e.g. from your computer:

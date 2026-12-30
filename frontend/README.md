@@ -1,7 +1,7 @@
-![GitHub License](https://img.shields.io/github/license/Zapharaos/sapik-ui)
+![GitHub License](https://img.shields.io/github/license/Zapharaos/sapik)
 ![Angular](https://img.shields.io/badge/Angular-19-DD0031?logo=angular&logoColor=white)
 
-**Backend:** [sapik-backend](https://github.com/Zapharaos/sapik-backend)
+**Backend:** [backend/](../backend)
 
 # Sapik 🌵
 
@@ -27,13 +27,13 @@
 ## 🚀 Getting Started
 
 ```bash
-git clone https://github.com/Zapharaos/sapik-ui.git
-cd sapik-ui
+git clone https://github.com/Zapharaos/sapik.git
+cd sapik/frontend
 npm install
 npm start
 ```
 
-The app runs on `http://localhost:4200` and expects [sapik-backend](https://github.com/Zapharaos/sapik-backend) on `http://localhost:3000` (see `src/environments`).
+The app runs on `http://localhost:4200` and expects the [backend](../backend) on `http://localhost:3000` (see `src/environments`).
 
 ## 📁 Structure
 

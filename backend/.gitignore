@@ -44,5 +44,3 @@ nginx.conf
 # Local data (database, pictures) and logs
 /data
 /logs
-/deploy/data
-/deploy/logs
