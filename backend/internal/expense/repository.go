@@ -273,13 +273,24 @@ func (r *Repository) Get(ctx context.Context, tripID, id uuid.UUID) (Expense, er
 
 // Save inserts the expense when its ID is nil, or replaces it otherwise.
 func (r *Repository) Save(ctx context.Context, e Expense) (Expense, error) {
-	now := time.Now().UTC().Format(time.RFC3339Nano)
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return Expense{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if e.ID, err = SaveTx(ctx, tx, e); err != nil {
+		return Expense{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return Expense{}, err
+	}
+	return r.Get(ctx, e.TripID, e.ID)
+}
 
+// SaveTx is Save within a transaction; it returns the ID of the expense.
+func SaveTx(ctx context.Context, tx *sql.Tx, e Expense) (uuid.UUID, error) {
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	var err error
 	if e.ID == uuid.Nil {
 		e.ID = uuid.New()
 		_, err = tx.ExecContext(ctx, `INSERT INTO expenses (`+expenseColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -294,46 +305,43 @@ func (r *Repository) Save(ctx context.Context, e Expense) (Expense, error) {
 			e.Rate, string(e.RateSource), e.RateDate, e.BaseAmount, e.BaseRate, e.SplitMode, e.Personal, now, e.ID.String(), e.TripID.String())
 		if err == nil {
 			if n, _ := res.RowsAffected(); n == 0 {
-				return Expense{}, ErrNotFound
+				return uuid.Nil, ErrNotFound
 			}
 		}
 	}
 	if err != nil {
-		return Expense{}, err
+		return uuid.Nil, err
 	}
 
 	if _, err := tx.ExecContext(ctx, `DELETE FROM expense_shares WHERE expense_id = ?`, e.ID.String()); err != nil {
-		return Expense{}, err
+		return uuid.Nil, err
 	}
 	for _, s := range e.Shares {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO expense_shares (expense_id, participant_id, value, owed) VALUES (?, ?, ?, ?)`,
 			e.ID.String(), s.ParticipantID.String(), s.Value, s.Owed); err != nil {
-			return Expense{}, err
+			return uuid.Nil, err
 		}
 	}
 
 	if _, err := tx.ExecContext(ctx, `DELETE FROM expense_categories WHERE expense_id = ?`, e.ID.String()); err != nil {
-		return Expense{}, err
+		return uuid.Nil, err
 	}
 	for _, id := range e.CategoryIDs {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO expense_categories (expense_id, category_id) VALUES (?, ?)`, e.ID.String(), id.String()); err != nil {
-			return Expense{}, err
+			return uuid.Nil, err
 		}
 	}
 
 	if _, err := tx.ExecContext(ctx, `DELETE FROM expense_tags WHERE expense_id = ?`, e.ID.String()); err != nil {
-		return Expense{}, err
+		return uuid.Nil, err
 	}
 	for _, id := range e.TagIDs {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO expense_tags (expense_id, tag_id) VALUES (?, ?)`, e.ID.String(), id.String()); err != nil {
-			return Expense{}, err
+			return uuid.Nil, err
 		}
 	}
 
-	if err := tx.Commit(); err != nil {
-		return Expense{}, err
-	}
-	return r.Get(ctx, e.TripID, e.ID)
+	return e.ID, nil
 }
 
 // Delete removes an expense. Its image rows go with it; files are the caller's concern.

@@ -1,0 +1,2 @@
+# Run in Linux containers: a CRLF would break them.
+*.sh text eol=lf

@@ -88,7 +88,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := strings.ToLower(strings.TrimSpace(in.Email))
-	if !h.loginLimiter.Allow("ip:"+clientIP(r)) || !h.loginLimiter.Allow("email:"+email) {
+	if !h.loginLimiter.Allow("ip:"+clientIP(r)) || !h.accountLimiter.Allow(email) {
 		render.TooManyRequests(w, r)
 		return
 	}
@@ -388,6 +388,7 @@ type JoinResponse struct {
 //	@Produce	json
 //	@Param		body	body		joinInput	true	"Link token"
 //	@Success	200		{object}	JoinResponse
+//	@Failure	403		{object}	render.ErrorResponse	"The participant is an account: sign in with it"
 //	@Failure	404		{object}	render.ErrorResponse
 //	@Router		/api/v1/auth/join [post]
 func (h *Handler) Join(w http.ResponseWriter, r *http.Request) {
@@ -411,17 +412,22 @@ func (h *Handler) Join(w http.ResponseWriter, r *http.Request) {
 	resp := JoinResponse{TripID: p.TripID, ParticipantID: p.ID}
 
 	s := sessionFrom(r)
-	if s != nil && s.User != nil {
-		if p.UserID != nil && *p.UserID == s.User.ID {
+	if p.UserID != nil {
+		// Once an account, the participant is opened by signing in: the link alone no longer does.
+		if u := userFrom(r); u != nil && *p.UserID == u.ID {
 			render.JSON(w, r, resp)
 			return
 		}
+		render.Forbidden(w, r)
+		return
+	}
+	if s != nil && s.User != nil {
 		t, err := h.trips.Get(r.Context(), p.TripID)
 		if err != nil {
 			renderRepoError(w, r, err, "Get trip")
 			return
 		}
-		if p.UserID == nil && accessFor(&auth.Session{User: s.User}, t).Me == uuid.Nil {
+		if accessFor(&auth.Session{User: s.User}, t).Me == uuid.Nil {
 			if err := h.trips.Claim(r.Context(), p.TripID, p.ID, s.User.ID); err != nil {
 				renderRepoError(w, r, err, "Claim participant")
 				return

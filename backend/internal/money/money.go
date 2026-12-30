@@ -1,9 +1,17 @@
 package money
 
 import (
+	"errors"
 	"math"
 	"strings"
 )
+
+// MaxAmount bounds the amounts typed: beyond, their sums and conversions could
+// leave what a float64, and so JSON, can hold.
+const MaxAmount = 1e12
+
+// ErrTooLarge is returned for an amount above MaxAmount.
+var ErrTooLarge = errors.New("the amount is too large")
 
 // zeroDecimal lists the ISO 4217 currencies that have no minor unit in practice.
 var zeroDecimal = map[string]bool{

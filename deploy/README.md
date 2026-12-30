@@ -22,7 +22,8 @@ openssl rand -base64 32                  # for SAPIK_AUTH_ENCRYPTION_KEY
 ```
 
 The app listens on `127.0.0.1:SAPIK_PORT` (default port `8080`): point your reverse proxy to it, or use an override (below).
-The database, the pictures and the nightly backups live in `deploy/data`.
+The database, the pictures and the nightly backups live in `deploy/data`, readable only by the user of the container
+(uid 1000) and root: copy them elsewhere with `sudo`.
 
 ### The first account
 

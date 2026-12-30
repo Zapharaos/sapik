@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/Zapharaos/sapik-backend/internal/activity"
@@ -36,13 +37,18 @@ type Handler struct {
 	budgets  *budget.Repository
 	// loginLimiter slows down password guessing, tokenLimiter token guessing.
 	loginLimiter *auth.Limiter
-	tokenLimiter *auth.Limiter
+	// accountLimiter bounds the sign-ins tried on an account from everywhere:
+	// high enough for one address, stopped by loginLimiter, not to lock its owner out.
+	accountLimiter *auth.Limiter
+	tokenLimiter   *auth.Limiter
 	// codeLimiter bounds the two-factor codes tried on an account.
 	codeLimiter *auth.Limiter
 	// challenges are the accounts waiting for their second factor, ssoFlows
 	// the sign-ins under way at the identity provider.
 	challenges *auth.Pending[uuid.UUID]
 	ssoFlows   *auth.Pending[ssoFlow]
+	// tripLocks holds a *sync.RWMutex per trip, see tripLock.
+	tripLocks  sync.Map
 	uploadsDir string
 	maxUpload  int64
 	// maxImport bounds the backup file of an import.
@@ -55,7 +61,7 @@ func NewHandler(db *sql.DB) (*Handler, error) {
 	if uploadsDir == "" {
 		uploadsDir = "data/uploads"
 	}
-	if err := os.MkdirAll(uploadsDir, 0o755); err != nil {
+	if err := os.MkdirAll(uploadsDir, 0o700); err != nil {
 		return nil, fmt.Errorf("create uploads directory: %w", err)
 	}
 
@@ -85,29 +91,33 @@ func NewHandler(db *sql.DB) (*Handler, error) {
 	}
 
 	return &Handler{
-		db:           db,
-		trips:        trip.NewRepository(db),
-		expenses:     expense.NewRepository(db),
-		rates:        rates.NewService(db),
-		brands:       brands,
-		auth:         store,
-		tricount:     archive.NewTricount(),
-		activity:     activity.NewRepository(db),
-		budgets:      budget.NewRepository(db),
-		loginLimiter: auth.NewLimiter(10, 15*time.Minute),
-		tokenLimiter: auth.NewLimiter(30, 15*time.Minute),
-		codeLimiter:  auth.NewLimiter(10, 15*time.Minute),
-		challenges:   auth.NewPending[uuid.UUID](5 * time.Minute),
-		ssoFlows:     auth.NewPending[ssoFlow](10 * time.Minute),
-		uploadsDir:   uploadsDir,
-		maxUpload:    maxUploadMB << 20,
-		maxImport:    maxImportMB << 20,
+		db:             db,
+		trips:          trip.NewRepository(db),
+		expenses:       expense.NewRepository(db),
+		rates:          rates.NewService(db),
+		brands:         brands,
+		auth:           store,
+		tricount:       archive.NewTricount(),
+		activity:       activity.NewRepository(db),
+		budgets:        budget.NewRepository(db),
+		loginLimiter:   auth.NewLimiter(10, 15*time.Minute),
+		accountLimiter: auth.NewLimiter(100, 15*time.Minute),
+		tokenLimiter:   auth.NewLimiter(30, 15*time.Minute),
+		codeLimiter:    auth.NewLimiter(10, 15*time.Minute),
+		challenges:     auth.NewPending[uuid.UUID](5 * time.Minute),
+		ssoFlows:       auth.NewPending[ssoFlow](10 * time.Minute),
+		uploadsDir:     uploadsDir,
+		maxUpload:      maxUploadMB << 20,
+		maxImport:      maxImportMB << 20,
 	}, nil
 }
 
+// maxJSON bounds a JSON request body: files are sent as multipart forms.
+const maxJSON = 1 << 20
+
 // decodeJSON decodes a JSON request body, answering 400 on failure.
 func decodeJSON(w http.ResponseWriter, r *http.Request, out any) bool {
-	if err := json.NewDecoder(r.Body).Decode(out); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSON)).Decode(out); err != nil {
 		render.BadRequest(w, r, fmt.Errorf("invalid JSON body: %w", err))
 		return false
 	}

@@ -23,7 +23,8 @@ FROM alpine:latest
 # Use alpine for a lightweight base with shell utilities
 
 # Timezone data and CA certificates for the exchange rate providers
-RUN apk --no-cache add tzdata ca-certificates
+# su-exec: the entrypoint leaves root for the sapik user
+RUN apk --no-cache add tzdata ca-certificates su-exec && adduser -D -H -u 1000 sapik && chmod 755 /root
 
 WORKDIR /root/
 
@@ -35,6 +36,7 @@ COPY --from=build /app/bin/sapik-backend .
 
 # Copy config files from the build stage
 COPY --from=build /app/config ./config
+COPY docker-entrypoint.sh /usr/local/bin/
 
 # Volumes for logs, and for the database and pictures
 VOLUME /root/logs
@@ -43,5 +45,6 @@ VOLUME /root/data
 # Expose the port the app runs on
 EXPOSE 3000
 
-# Command to run
+# Command to run, as the sapik user
+ENTRYPOINT ["sh", "/usr/local/bin/docker-entrypoint.sh"]
 CMD ["./sapik-backend"]

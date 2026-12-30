@@ -1,6 +1,7 @@
 name: Backend
 
 on:
+  workflow_call: # by docker.yml, before it publishes the images
   push:
     branches:
       - main

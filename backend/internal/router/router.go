@@ -1,8 +1,8 @@
 package router
 
 import (
-	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/Zapharaos/sapik-backend/internal/handlers"
@@ -37,7 +37,7 @@ func New(handler *handlers.Handler) *Router {
 	// Set a timeout value on the request context (ctx), that will signal
 	// through ctx.Done() that the request has timed out and further
 	// processing should be stopped.
-	r.Use(middleware.Timeout(60 * time.Second))
+	r.Use(timeout)
 
 	// Apply CORS middleware only if enabled in config
 	if viper.GetBool("cors.enabled") {
@@ -190,14 +190,15 @@ func noStore(next http.Handler) http.Handler {
 	})
 }
 
-// PrintAllRoutes prints all routes to the console
-func (router *Router) PrintAllRoutes() {
-	walkFunc := func(method string, route string, handler http.Handler, middlewares ...func(http.Handler) http.Handler) error {
-		fmt.Printf("%s %s\n", method, route)
-		return nil
-	}
-
-	if err := chi.Walk(router.Router, walkFunc); err != nil {
-		fmt.Printf("Logging err: %s\n", err.Error())
-	}
+// timeout ends the requests after a minute, except the uploads and imports:
+// they last as long as the connection of the sender needs.
+func timeout(next http.Handler) http.Handler {
+	limited := middleware.Timeout(60 * time.Second)(next)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && (strings.HasSuffix(r.URL.Path, "/images") || strings.HasPrefix(r.URL.Path, "/api/v1/trips/import")) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		limited.ServeHTTP(w, r)
+	})
 }

@@ -167,6 +167,7 @@
       "deleted": "Dépense supprimée",
       "load-error": "Dépense introuvable",
       "error": "Impossible d'enregistrer la dépense",
+      "attachments-error": "Dépense enregistrée, mais pas toutes ses pièces jointes : réessayez",
       "rate-error": "Taux de change introuvable pour cette date : saisissez les deux montants pour fixer le taux vous-même",
       "no-alt-short": "Aucune",
       "date-time-placeholder": "jj/mm/aaaa hh:mm",
@@ -447,6 +448,8 @@
       "closed-text": "Sapik n'accepte pas de nouveaux comptes pour le moment. Demandez à la personne qui vous a invité·e."
     },
     "join": {
+      "account-title": "Ce participant a un compte",
+      "account-text": "Ce lien n'ouvre plus le voyage à lui seul. Connectez-vous avec le compte de ce participant.",
       "opening": "Ouverture du voyage…",
       "invalid-title": "Lien invalide",
       "invalid-text": "Ce lien a été remplacé ou révoqué. Demandez un nouveau lien à l'organisateur du voyage."
@@ -555,6 +558,8 @@
     }
   },
   "share": {
+    "account-text": "{{name}} ouvre le voyage avec son compte : personne d'autre ne voit ses dépenses perso.",
+    "unlink-personal": "Ce compte a des dépenses perso dans ce voyage : lui seul peut s'en délier",
     "title": "Partager avec {{name}}",
     "text": "Avec ce lien, {{name}} ouvre le voyage sans compte : ajouter et modifier des dépenses, voir les équilibres. Seules ses dépenses perso lui sont visibles, pas celles des autres.",
     "once": "Envoyez-le maintenant : il ne sera plus affiché.",
@@ -845,7 +850,7 @@
       "text": "Ouvrez le lien reçu : pour rejoindre un voyage, pas besoin de compte. Si vous en avez déjà un, retrouvez vos voyages ici."
     },
     "footer": {
-      "copyright": "© {{year}} Sapik par",
+      "by": "par",
       "source": "Code source sous licence MIT"
     }
   }

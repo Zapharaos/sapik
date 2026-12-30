@@ -3,6 +3,7 @@
 package export
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -243,9 +244,41 @@ func Write(t Trip, format Format, l Labels) (*spit.FileWriteResult, error) {
 		UseTempFile: true,
 	}
 	if format == FormatCSV {
-		return spit.ExportCSV(l.CSVSeparator, ExpensesTable(t, l, false), params)
+		return spit.ExportCSV(l.CSVSeparator, ExpensesTable(plainText(t), l, false), params)
 	}
 	return spit.ExportXLSXSheets(Workbook(t, l), params)
+}
+
+// plainText returns the trip with the texts people typed safe in a CSV file,
+// where a spreadsheet would run one starting with "=" as a formula.
+func plainText(t Trip) Trip {
+	safe := func(s string) string {
+		if s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
+			return "'" + s
+		}
+		return s
+	}
+	t.Trip.Participants = slices.Clone(t.Trip.Participants)
+	for i := range t.Trip.Participants {
+		t.Trip.Participants[i].Name = safe(t.Trip.Participants[i].Name)
+	}
+	t.Trip.Categories = slices.Clone(t.Trip.Categories)
+	for i := range t.Trip.Categories {
+		t.Trip.Categories[i].Name = safe(t.Trip.Categories[i].Name)
+	}
+	t.Trip.Tags = slices.Clone(t.Trip.Tags)
+	for i := range t.Trip.Tags {
+		t.Trip.Tags[i].Name = safe(t.Trip.Tags[i].Name)
+	}
+	t.Expenses = slices.Clone(t.Expenses)
+	for i := range t.Expenses {
+		t.Expenses[i].Title = safe(t.Expenses[i].Title)
+		t.Expenses[i].Notes = safe(t.Expenses[i].Notes)
+	}
+	if name := t.BrandName; name != nil {
+		t.BrandName = func(key string) string { return safe(name(key)) }
+	}
+	return t
 }
 
 // timeOf returns the local time of a stored expense date ("" for a day alone).

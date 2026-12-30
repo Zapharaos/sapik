@@ -86,7 +86,7 @@ func NewService(db *sql.DB, uploadsDir string) (*Service, error) {
 	if cacheDir == "" {
 		cacheDir = "data/brands"
 	}
-	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
+	if err := os.MkdirAll(cacheDir, 0o700); err != nil {
 		return nil, fmt.Errorf("create brand cache directory: %w", err)
 	}
 	sources := viper.GetStringSlice("brands.logo_sources")

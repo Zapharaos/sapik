@@ -25,6 +25,9 @@ func ComputeShares(mode SplitMode, total float64, currency string, inputs []Shar
 		if s.Value < 0 {
 			return nil, errors.New("share values must be positive")
 		}
+		if s.Value > money.MaxAmount {
+			return nil, money.ErrTooLarge
+		}
 		if s.Value > 0 {
 			selected = append(selected, s)
 		}

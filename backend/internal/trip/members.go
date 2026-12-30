@@ -40,19 +40,23 @@ func (r *Repository) AdoptOrphans(ctx context.Context, ownerID uuid.UUID) (int64
 }
 
 // SetLink stores the hash of a participant's new secret link, replacing
-// (revoking) the previous one.
+// (revoking) the previous one. A participant who is an account has no new link:
+// it would open their personal expenses to someone else.
 func (r *Repository) SetLink(ctx context.Context, tripID, participantID uuid.UUID, linkHash string) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	res, err := tx.ExecContext(ctx, `UPDATE participants SET link_hash = ? WHERE id = ? AND trip_id = ?`, linkHash, participantID.String(), tripID.String())
+	current, err := claimedBy(ctx, tx, tripID, participantID)
 	if err != nil {
 		return err
 	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return ErrNotFound
+	if current != "" {
+		return ErrClaimed
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE participants SET link_hash = ? WHERE id = ?`, linkHash, participantID.String()); err != nil {
+		return err
 	}
 	// Whoever opened the previous link loses access.
 	if _, err := tx.ExecContext(ctx, `DELETE FROM session_participants WHERE participant_id = ?`, participantID.String()); err != nil {
@@ -103,8 +107,19 @@ func (r *Repository) ParticipantByLink(ctx context.Context, linkHash string) (Pa
 	return Participant{}, ErrNotFound
 }
 
+// claimedBy returns the account a participant is ("" for none).
+func claimedBy(ctx context.Context, tx *sql.Tx, tripID, participantID uuid.UUID) (string, error) {
+	var user sql.NullString
+	err := tx.QueryRowContext(ctx, `SELECT user_id FROM participants WHERE id = ? AND trip_id = ?`, participantID.String(), tripID.String()).Scan(&user)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	return user.String, err
+}
+
 // Claim links a participant to an account, which is then that participant in
-// the trip (instead of any other one it was).
+// the trip (instead of any other one it was). Browsers that opened the
+// participant's link lose access: only the account sees its expenses.
 func (r *Repository) Claim(ctx context.Context, tripID, participantID, userID uuid.UUID) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -112,29 +127,29 @@ func (r *Repository) Claim(ctx context.Context, tripID, participantID, userID uu
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	var current sql.NullString
-	err = tx.QueryRowContext(ctx, `SELECT user_id FROM participants WHERE id = ? AND trip_id = ?`, participantID.String(), tripID.String()).Scan(&current)
-	if errors.Is(err, sql.ErrNoRows) {
-		return ErrNotFound
-	}
+	current, err := claimedBy(ctx, tx, tripID, participantID)
 	if err != nil {
 		return err
 	}
-	if current.Valid && current.String != userID.String() {
+	if current != "" && current != userID.String() {
 		return ErrClaimed
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE participants SET user_id = NULL WHERE trip_id = ? AND user_id = ?`, tripID.String(), userID.String()); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE participants SET user_id = NULL, link_hash = NULL WHERE trip_id = ? AND user_id = ? AND id <> ?`,
+		tripID.String(), userID.String(), participantID.String()); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE participants SET user_id = ? WHERE id = ?`, userID.String(), participantID.String()); err != nil {
 		return err
 	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM session_participants WHERE participant_id = ?`, participantID.String()); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 
-// Unclaim unlinks a participant from its account.
+// Unclaim unlinks a participant from its account; the link it had stays unusable.
 func (r *Repository) Unclaim(ctx context.Context, tripID, participantID uuid.UUID) error {
-	res, err := r.db.ExecContext(ctx, `UPDATE participants SET user_id = NULL WHERE id = ? AND trip_id = ?`, participantID.String(), tripID.String())
+	res, err := r.db.ExecContext(ctx, `UPDATE participants SET user_id = NULL, link_hash = NULL WHERE id = ? AND trip_id = ?`, participantID.String(), tripID.String())
 	if err != nil {
 		return err
 	}

@@ -22,8 +22,19 @@ concurrency:
 
 jobs:
 
+  # Nothing is published unless the tests pass; pull requests run them in their own workflows.
+  test-backend:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/backend.yml
+
+  test-frontend:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/frontend.yml
+
   image:
     name: Image (${{ matrix.app }})
+    needs: [test-backend, test-frontend]
+    if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

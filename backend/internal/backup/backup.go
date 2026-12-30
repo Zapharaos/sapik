@@ -36,7 +36,7 @@ type Config struct {
 // the uploaded files, then removes the oldest backups beyond Keep.
 func Run(ctx context.Context, db *sql.DB, cfg Config) (string, error) {
 	dir := filepath.Join(cfg.Dir, time.Now().Format(dirLayout))
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
 	dbFile := filepath.Join(dir, "sapik.db")
@@ -58,7 +58,7 @@ func Run(ctx context.Context, db *sql.DB, cfg Config) (string, error) {
 // copyDir copies the files of a directory (uploads are never modified, so a
 // hard link is enough when the file system allows it).
 func copyDir(src, dst string) error {
-	if err := os.MkdirAll(dst, 0o755); err != nil {
+	if err := os.MkdirAll(dst, 0o700); err != nil {
 		return err
 	}
 	entries, err := os.ReadDir(src)

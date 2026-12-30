@@ -29,7 +29,7 @@ Self-hosted, multi-currency, and installable on your phone. An open-source alter
 **Sharing**
 - **Sign-up by invitation**: you choose who gets an account
 - **No account needed to join a trip**: send each participant their secret link
-- **Private expenses**: what you pay only for yourself is visible only to you
+- **Private expenses**: what you pay only for yourself is visible only to you once you have an account; without one, to anyone holding your link
 
 **Accounts and security**
 - **Two-factor authentication** with an authenticator app, and recovery codes

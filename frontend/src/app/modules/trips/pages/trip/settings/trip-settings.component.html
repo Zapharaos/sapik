@@ -230,7 +230,7 @@
   <p-dialog [header]="'share.title' | translate:{name: sharing()?.name}" [visible]="!!sharing()" (visibleChange)="!$event && closeShare()"
             [modal]="true" [draggable]="false" [dismissableMask]="true" [style]="{width: 'min(28rem, 94vw)'}">
     @if (sharing(); as p) {
-      <p class="text-light text-sm mb-4">{{ 'share.text' | translate:{name: p.name} }}</p>
+      <p class="text-light text-sm mb-4">{{ (p.userId ? 'share.account-text' : 'share.text') | translate:{name: p.name} }}</p>
 
       @if (shareUrl) {
         <div class="link-box mb-3">
@@ -241,7 +241,7 @@
           <p-button [label]="'share.share' | translate" icon="pi pi-share-alt" styleClass="w-full" (onClick)="share(p)"/>
           <p-button [label]="'share.copy' | translate" icon="pi pi-copy" [outlined]="true" styleClass="w-full" (onClick)="copy()"/>
         </div>
-      } @else {
+      } @else if (!p.userId) {
         <p-button [label]="(p.hasLink ? 'share.renew' : 'share.create') | translate" [icon]="p.hasLink ? 'pi pi-refresh' : 'pi pi-link'"
                   styleClass="w-full mb-2" (onClick)="createLink(p)"/>
         @if (p.hasLink) {

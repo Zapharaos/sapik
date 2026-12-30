@@ -1,6 +1,7 @@
 name: Frontend
 
 on:
+  workflow_call: # by docker.yml, before it publishes the images
   push:
     branches:
       - main
@@ -33,6 +34,9 @@ jobs:
 
       - name: Build
         run: npx ng build --configuration production
+
+      - name: Test the app
+        run: npx ng test --watch=false --browsers=ChromeHeadless
 
       - name: Test the production server
         run: node --test server.test.mjs
